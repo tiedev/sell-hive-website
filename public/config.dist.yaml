@@ -33,9 +33,12 @@ phpmailer:
         limitRequest: Sell-Hive Limit Request
 
 common:
+    # host + path of the website (frontend), used for links in mails, e.g. sellhive.example.org
+    # basePath: path of the REST API below the host (Slim base path), "" if it is in the root directory
     baseUrl: need2configure
     basePath: need2configure
 
+# settings for the frontend, delivered by GET /backend/configuration/context
 context:
     online: false
     displayTestModeInfo: true

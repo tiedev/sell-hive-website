@@ -1,3 +1,7 @@
+# the frontend (index.html + assets, built from frontend/) is delivered as static files,
+# everything else that is no file goes to the REST API (index.php)
+DirectoryIndex index.html index.php
+
 RewriteEngine on
 
 RewriteCond %{REQUEST_FILENAME} !-d
@@ -6,6 +10,7 @@ RewriteRule . index.php [L]
 
 # restrict folders for public access
 RedirectMatch 403 /controller/.*$
+RedirectMatch 403 /entity/.*$
 RedirectMatch 403 /propel/.*$
 RedirectMatch 403 /response/.*$
 RedirectMatch 403 /service/.*$

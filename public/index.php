@@ -40,39 +40,10 @@ $app->addRoutingMiddleware();
 
 $app->addErrorMiddleware($displayErrorDetails, $logErrors, $logErrorDetails);
 
-// === Pages ===
-$app->get('/', IndexController::class . ':show');
-
-
-// === Content ===
-$app->get('/content/public', PublicController::class . ':show');
-
-$app->get('/content/itemManager', ItemManagerController::class . ':show');
-
-$app->get('/content/labelCreator', LabelCreatorController::class . ':show');
-
-$app->get('/content/itemListCreator', ItemListCreatorController::class . ':show');
-
-$app->get('/content/sellerManager', SellerManagerController::class . ':show');
-
-$app->get('/content/itemTable', ItemTableController::class . ':show');
-
-
-// === Modals ===
-$app->post('/modal/blockedPopUpModal', BlockedPopUpModalController::class . ':show');
-
-$app->get('/modal/infoModal/{event}/{result}', InfoModalController::class . ':show');
-
-$app->get('/modal/itemEditor[/{itemId}]', ItemEditorModalController::class . ':show');
-
-$app->get('/modal/sureModal/{type}', SureModalController::class . ':show');
-
-$app->get('/modal/printSettings', PrintSettingsModalController::class . ':show');
-
-$app->get('/modal/openLimitRequest', OpenLimitRequestModalController::class . ':show');
-
-$app->get('/modal/sellerEditor/{sellerId}', SellerEditorModalController::class . ':show');
-
+// The user interface is a separate JavaScript application (frontend/), this is only the REST API.
+// Where the frontend is deployed next to it, its index.html is delivered for '/' (see .htaccess),
+// otherwise (e.g. the 'app' container in development) '/' leads to the API documentation.
+$app->get('/', fn($request, $response) => $response->withHeader('Location', 'api')->withStatus(302));
 
 // === Swagger ===
 $app->get('/api', SwaggerController::class . ':show');
@@ -154,6 +125,9 @@ $app->get('/backend/pdf', PdfController::class . ':list');
 
 
 /** ConfigController **/
+// settings for the frontend
+$app->get('/backend/configuration/context', ConfigController::class . ':getContext');
+
 $app->get('/backend/configuration/writeProtectionTime', ConfigController::class . ':getWriteProtectionTime');
 
 

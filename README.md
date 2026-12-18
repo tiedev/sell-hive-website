@@ -5,6 +5,18 @@ Multiple sellers are able to add their items (in our case board games) on this w
 On an event (in our case Bremer Spieletage) every seller can bring in their items.
 All items can paid on a single cash point with an electronic register.
 
+## Architecture
+
+| Part     | Directory   | Technology                                   | Purpose                                              |
+|----------|-------------|----------------------------------------------|------------------------------------------------------|
+| Frontend | `frontend/` | Vue 3, TypeScript, Vite, Bootstrap 5         | user interface (single page application)             |
+| Backend  | `public/`   | PHP 8.3, Slim 4, Propel, MariaDB             | REST API (`/backend/...`), API docs (`/api`), PDFs   |
+
+The frontend only talks to the backend via the JSON REST API. In production both are delivered from the same
+web server and directory (same origin): the frontend as static files (`index.html`, `assets/`, `img/`, `data/`),
+everything else goes to `index.php` (see `public/.htaccess`). Same origin means the PHP session cookie works without
+CORS or cross-site cookie settings, and nothing else has to be hosted. PHP is not involved in delivering the frontend.
+
 ## Service Description
 
 ### Cashpoint Connection
@@ -180,8 +192,8 @@ Errors:
 
 ## Development
 
-Only [Docker](https://www.docker.com/products/docker-desktop/) is required. PHP, Composer, Apache
-and MariaDB run in containers (see `compose.yaml` and `docker/php/Dockerfile`).
+Only [Docker](https://www.docker.com/products/docker-desktop/) is required. PHP, Composer, Apache,
+MariaDB and Node.js run in containers (see `compose.yaml` and `docker/php/Dockerfile`).
 
 ### Start (one click in IntelliJ)
 
@@ -189,8 +201,8 @@ The run configurations in `.run/` are picked up by IntelliJ automatically (run c
 
 | Run configuration | What it does                                                                                     |
 |-------------------|--------------------------------------------------------------------------------------------------|
-| **Local: Start**  | starts Docker Desktop if needed, starts the containers, installs dependencies, generates the propel config/model, initializes the database on first start (only if it has no tables) and opens Website, Mailpit and phpMyAdmin in the browser |
-| **Local: Build**  | runs `composer build` (install, propel config/sql/model, unit tests) in the `app` container (started without database if needed) and syncs `vendor` for IntelliJ; shows success / failure by exit code |
+| **Local: Start**  | starts Docker Desktop if needed, starts the containers (incl. the frontend dev server), installs dependencies, generates the propel config/model, initializes the database on first start (only if it has no tables) and opens Website, API docs, Mailpit and phpMyAdmin in the browser |
+| **Local: Build**  | runs `composer build` (install, propel config/sql/model, unit tests) in the `app` container (started without database if needed), the frontend build (type check + vite build) and syncs `vendor` for IntelliJ; shows success / failure by exit code |
 | **Local: Logs**   | follows the application logs live                                                                |
 | **Local: Stop**   | stops the containers (data is kept)                                                              |
 
@@ -212,13 +224,40 @@ docker compose exec app composer db:init   # create tables in the (empty) dev da
 
 | Service       | Access                                                                         |
 |---------------|--------------------------------------------------------------------------------|
-| Website       | http://localhost:8080 (admin login: mail `admin`, password `admin`)            |
+| Website       | http://localhost:5173 (admin login: mail `admin`, password `admin`)            |
+| REST API      | http://localhost:8080 (API docs: http://localhost:8080/api)                    |
 | Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
 | phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
 | Cashpoint API | secret `dev`, e.g. http://localhost:8080/backend/cashpoint/export/sellers/dev  |
 
-Ports can be changed with the environment variables `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
+Ports can be changed with the environment variables `FRONTEND_PORT`, `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
+
+### Frontend
+
+The frontend (`frontend/`) is a Vue 3 single page application written in TypeScript and built with Vite.
+
+| File / directory          | Content                                                                        |
+|---------------------------|--------------------------------------------------------------------------------|
+| `src/api.ts`, `types.ts`  | all calls of the REST API and their data structures                            |
+| `src/router.ts`           | pages (hash URLs like `#/items`) and which role (guest / seller / admin) may see them |
+| `src/session.ts`          | logged in role and the frontend settings (`context` section of the configuration) |
+| `src/views/`              | pages; `src/components/` dialogs                                               |
+| `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)        |
+
+The container `frontend` runs the Vite dev server on http://localhost:5173 with hot reload: changes in
+`frontend/src` show up in the browser immediately. It forwards `/backend`, `/pdf`, `/api` and `/swagger.json` to the
+`app` container, so the browser only sees one origin, as in production. On the first start it installs the npm
+packages into `frontend/node_modules` (also used by IntelliJ for code completion), which takes a while.
+
+```
+docker compose logs -f frontend                                                    # dev server log
+docker compose run --rm --no-deps frontend npm run build                           # type check + build into frontend/dist
+docker compose run --rm --no-deps frontend npm install <package>                   # add a package
+```
+
+The base URL of the REST API can be set at build time with `VITE_API_BASE_URL` (default: same origin and directory).
+The backend would then additionally need CORS headers and a `SameSite=None` session cookie.
 
 ### Logs
 
@@ -354,11 +393,15 @@ Steps:
    environment stay untouched
 3. **Build** there with `composer build:prod`: `composer install --no-dev`, propel config / sql / model with the
    production database (container `prod-build`)
-4. **Upload** `build/prod/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
+4. **Build the frontend** with `npm ci` and `npm run build` (container `frontend-build`) and copy
+   `build/prod/frontend/dist` into `build/prod/public`, next to `index.php`
+5. **Upload** `build/prod/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
 
 Upload rules:
 
-- only new and changed files are uploaded, **nothing is deleted** on the server
+- only new and changed files are uploaded, **nothing is deleted** on the server; files that are not needed anymore
+  stay there (e.g. old `assets/*.js` of earlier frontend builds, or `bootstrap/`, `js/`, `custom.css` and
+  `templates/content`, `templates/modal` of the former Twig user interface) and can be deleted by hand
 - never uploaded and never touched on the server: `config.yaml`, `config.dev.yaml`, `pdf/`, `twigcache/`,
   `propel/sql/`, `propel/diff/`
 - the server needs its own `config.yaml` with the production values (see *Application configuration*)

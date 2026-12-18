@@ -1,0 +1,128 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import BaseModal from './BaseModal.vue'
+import { api } from '../api'
+import { errorDialog } from '../dialogs'
+import type { Item, ItemSaveResult } from '../types'
+
+/** itemId: edit this item, without: add a new item */
+const props = defineProps<{ itemId?: number }>()
+const emit = defineEmits<{ close: []; saved: [item: Item] }>()
+
+const isNew = props.itemId === undefined
+
+const form = reactive({
+  name: '',
+  publisher: '',
+  price: null as number | null, // in euro
+  boxed_as_new: false,
+  comment: '',
+})
+const result = ref<ItemSaveResult | null>(null)
+const saving = ref(false)
+
+const invalidText = 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.'
+
+onMounted(async () => {
+  if (props.itemId === undefined) {
+    return
+  }
+  try {
+    const item = await api.item(props.itemId)
+    form.name = item.name
+    form.publisher = item.publisher ?? ''
+    form.price = item.price / 100
+    form.boxed_as_new = item.boxed_as_new
+    form.comment = item.comment ?? ''
+  } catch {
+    emit('close')
+    errorDialog()
+  }
+})
+
+function state(field: keyof ItemSaveResult): string {
+  if (!result.value) {
+    return ''
+  }
+  return result.value[field] ? 'is-invalid' : 'is-valid'
+}
+
+async function save(): Promise<void> {
+  if (saving.value) {
+    return
+  }
+  saving.value = true
+  const input = {
+    name: form.name,
+    publisher: form.publisher,
+    price: Math.round((form.price ?? 0) * 100),
+    boxed_as_new: form.boxed_as_new,
+    comment: form.comment,
+  }
+  try {
+    const answer = props.itemId === undefined
+      ? await api.createItem(input)
+      : await api.editItem(props.itemId, input)
+    if (answer.valid && answer.item) {
+      emit('saved', answer.item)
+    } else {
+      result.value = answer
+    }
+  } catch {
+    emit('close')
+    errorDialog()
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <BaseModal :title="isNew ? 'Spiel hinzufügen' : 'Spiel bearbeiten'" @close="emit('close')" @enter="save">
+    <div v-if="result?.limit" class="alert alert-danger" role="alert">
+      Du hast leider dein Limit an Spielen erreicht.
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="itemName">Spielename</label>
+      <input id="itemName" v-model="form.name" type="text" class="form-control" :class="state('name')"
+             placeholder="gültige Zeichen (A-Za-z0-9 /_+&.-), max. 30 Zeichen" maxlength="30">
+      <div class="invalid-feedback">{{ invalidText }}</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="itemPublisher">Verlag oder Autor</label>
+      <input id="itemPublisher" v-model="form.publisher" type="text" class="form-control" :class="state('publisher')"
+             placeholder="gültige Zeichen (A-Za-z0-9 /_+&.-), max. 20 Zeichen" maxlength="20">
+      <div class="invalid-feedback">{{ invalidText }}</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="itemPrice">Preis</label>
+      <div class="input-group has-validation">
+        <input id="itemPrice" v-model.number="form.price" type="number" min="1" max="100" step="0.5"
+               class="form-control" :class="state('price')" placeholder="min. 1 Euro, max. 100 Euro">
+        <span class="input-group-text">€</span>
+        <div class="invalid-feedback">
+          Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.
+        </div>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="itemBoxedAsNew">Ist das Spiel Originalverpackt (OVP)?</label>
+      <select id="itemBoxedAsNew" v-model="form.boxed_as_new" class="form-select">
+        <option :value="false">Nein, das Spiel ist nicht mehr eingeschweißt.</option>
+        <option :value="true">Ja, das Spiel ist noch eingeschweißt.</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="itemComment">Eigene Notizen</label>
+      <textarea id="itemComment" v-model="form.comment" class="form-control" :class="state('comment')" rows="3"
+                maxlength="512" placeholder="optional, wird nicht aufs Label gedruckt"></textarea>
+      <div class="invalid-feedback">{{ invalidText }}</div>
+    </div>
+    <template #footer>
+      <button type="button" class="btn btn-primary btn-sm" :disabled="saving" @click="save">
+        {{ isNew ? 'hinzufügen' : 'übernehmen' }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" @click="emit('close')">abbrechen</button>
+    </template>
+  </BaseModal>
+</template>

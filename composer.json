@@ -14,7 +14,6 @@
     "slim/twig-view": "^3.4",
     "symfony/yaml": "^7.4",
     "twig/twig": "^3.31",
-    "twitter/bootstrap": "~4.6.2",
     "zircote/swagger-php": "^7.15"
   },
   "require-dev": {
@@ -36,11 +35,6 @@
     ]
   },
   "scripts": {
-    "post-install-cmd": ["@assets"],
-    "post-update-cmd": ["@assets"],
-
-    "assets": "@php scripts/copy-bootstrap.php",
-
     "propel:config": "propel config:convert --config-dir=config --output-dir=public/propel",
     "propel:sql": [
       "@propel:config",
@@ -80,7 +74,6 @@
     ]
   },
   "scripts-descriptions": {
-    "assets": "Copy bootstrap dist files from vendor to public/bootstrap",
     "propel:config": "Generate public/propel/config.php from config/propel.xml.dist + DB_* environment variables",
     "propel:sql": "Generate SQL from config/schema.xml",
     "propel:model": "Clean and regenerate Propel model classes",
