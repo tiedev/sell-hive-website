@@ -1,26 +1,30 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import ItemEditorModal from '../components/ItemEditorModal.vue'
+import ItemTable from '../components/ItemTable.vue'
 import LimitRequestModal from '../components/LimitRequestModal.vue'
 import { api } from '../api'
 import { confirmDialog, errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
-import { itemStateReached } from '../itemState'
+import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
 import { session } from '../session'
-import type { Item, ItemState } from '../types'
+import type { Item } from '../types'
+
+type ViewMode = 'cards' | 'table'
+const VIEW_MODE_KEY = 'sell-hive.itemView'
 
 const items = ref<Item[]>([])
 const limit = ref<number | null>(null)
+/** cards or table, remembered in the browser */
+const viewMode = ref<ViewMode>(localStorage.getItem(VIEW_MODE_KEY) === 'table' ? 'table' : 'cards')
 
 /** item editor: null = closed, 'new' = add item, number = edit item with this id */
 const editor = ref<'new' | number | null>(null)
 const limitRequestOpen = ref(false)
 
-const stateIcons: { state: ItemState; icon: string; yes: string; no: string }[] = [
-  { state: 'labeled', icon: 'tag_blue', yes: 'Etikett wurde bereits erzeugt.', no: 'Etikett wurde noch nicht erzeugt.' },
-  { state: 'transfered', icon: 'shop', yes: 'Spiel abgegeben.', no: 'Spiel nicht abgegeben.' },
-  { state: 'sold', icon: 'coins', yes: 'Spiel wurde verkauft.', no: 'Spiel nicht verkauft.' },
-]
+const canAdd = computed(() => limit.value === null || items.value.length < limit.value)
+
+watch(viewMode, (mode) => localStorage.setItem(VIEW_MODE_KEY, mode))
 
 async function load(): Promise<void> {
   try {
@@ -83,9 +87,34 @@ onMounted(load)
 </script>
 
 <template>
-  <h1 class="mb-4">Spiele eingeben und verwalten</h1>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="mb-0">Spiele eingeben und verwalten</h1>
+    <div class="btn-group" role="group" aria-label="Ansicht">
+      <button type="button" class="btn btn-sm" :class="viewMode === 'cards' ? 'btn-secondary' : 'btn-outline-secondary'"
+              :aria-pressed="viewMode === 'cards'" @click="viewMode = 'cards'">Karten</button>
+      <button type="button" class="btn btn-sm" :class="viewMode === 'table' ? 'btn-secondary' : 'btn-outline-secondary'"
+              :aria-pressed="viewMode === 'table'" @click="viewMode = 'table'">Tabelle</button>
+    </div>
+  </div>
 
-  <div class="row g-3">
+  <!-- table view: inline editing, for entering many items -->
+  <template v-if="viewMode === 'table'">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="fw-bold me-2">{{ items.length }} / {{ limit ?? '?' }} Spiele</span>
+      <button type="button" class="btn btn-sm btn-success" :disabled="session.config.itemsTransferred"
+              @click="limitRequestOpen = true">mehr Spiele?</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">alle Etiketten nochmal?</button>
+    </div>
+    <p v-if="session.config.itemsTransferred">
+      Die eingetragenen Daten wurden ins Kassensystem übernommen, Spiele hinzuzufügen oder zu bearbeiten ist leider
+      nicht mehr möglich.
+    </p>
+    <ItemTable :items="items" :readonly="session.config.itemsTransferred" :can-add="canAdd"
+               @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" />
+  </template>
+
+  <!-- card view -->
+  <div v-else class="row g-3">
 
     <div v-for="item in items" :key="item.id" class="col-sm-12 col-md-6 col-lg-4">
       <div class="card h-100">
@@ -100,9 +129,8 @@ onMounted(load)
           <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
                :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
           <span>
-            <img v-for="icon in stateIcons" :key="icon.state"
-                 :src="`img/icons/${icon.icon}${itemStateReached(item.state, icon.state) ? '' : '_inactive'}.png`"
-                 :title="itemStateReached(item.state, icon.state) ? icon.yes : icon.no" :alt="icon.state">
+            <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
+                 :title="stateIconTitle(item.state, icon)" :alt="icon.state">
           </span>
         </div>
         <div class="card-footer">
