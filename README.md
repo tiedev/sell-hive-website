@@ -190,6 +190,7 @@ The run configurations in `.run/` are picked up by IntelliJ automatically (run c
 | Run configuration | What it does                                                                                     |
 |-------------------|--------------------------------------------------------------------------------------------------|
 | **Local: Start**  | starts Docker Desktop if needed, starts the containers, installs dependencies, generates the propel config/model, initializes the database on first start (only if it has no tables) and opens Website, Mailpit and phpMyAdmin in the browser |
+| **Local: Build**  | runs `composer build` (install, propel config/sql/model, unit tests) – in the running `app` container, or in a temporary one if the containers are not started; shows success / failure by exit code |
 | **Local: Logs**   | follows the application logs live                                                                |
 | **Local: Stop**   | stops the containers (data is kept)                                                              |
 
