@@ -36,6 +36,7 @@ Invoke-Step 'Start containers' { docker compose up -d --build --wait }
 # --- build ----------------------------------------------------------------------
 Invoke-Step 'Install dependencies' { docker compose exec -T app composer install }
 Invoke-Step 'Generate propel config and model' { docker compose exec -T app composer propel:build }
+Invoke-Step 'Sync vendor for IntelliJ' { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sync-vendor.ps1') }
 
 # --- database -------------------------------------------------------------------
 $tableCount = docker compose exec -T db mariadb -uroot -proot -N -e `

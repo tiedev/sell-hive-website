@@ -1,6 +1,6 @@
 # Builds the project in the Docker container: composer install, propel config/sql/model, unit tests.
-# Uses the running 'app' container if there is one, otherwise a temporary container
-# (no database needed for the build).
+# Then copies vendor to public/vendor on Windows for IntelliJ (scripts/sync-vendor.ps1).
+# Starts the 'app' container if it is not running (without the database - not needed for the build).
 #
 # usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
 
@@ -15,14 +15,22 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $running = docker compose ps --status running --quiet app
-if ($running) {
-    Write-Host "=== composer build (running container) ===" -ForegroundColor Cyan
-    docker compose exec -T app composer build
-} else {
-    Write-Host "=== composer build (temporary container) ===" -ForegroundColor Cyan
-    docker compose run --rm --no-deps app composer build
+if (-not $running) {
+    Write-Host "=== Start app container (without database) ===" -ForegroundColor Cyan
+    docker compose up -d --no-deps --build app
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "`n=== Build FAILED: app container could not be started ===" -ForegroundColor Red
+        exit 1
+    }
 }
+
+Write-Host "=== composer build ===" -ForegroundColor Cyan
+docker compose exec -T app composer build
 $exitCode = $LASTEXITCODE
+
+# also after a failed build: dependencies may have been installed already
+Write-Host "`n=== Sync vendor for IntelliJ ===" -ForegroundColor Cyan
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'sync-vendor.ps1')
 
 if ($exitCode -eq 0) {
     Write-Host "`n=== Build successful ===" -ForegroundColor Green

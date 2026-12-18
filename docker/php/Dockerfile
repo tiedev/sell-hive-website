@@ -10,6 +10,10 @@ RUN apt-get update \
     && docker-php-ext-install -j"$(nproc)" gd intl pdo_mysql zip \
     && rm -rf /var/lib/apt/lists/*
 
+# Xdebug for local debugging (configured in xdebug.ini, switched by the env variable XDEBUG_MODE)
+RUN pecl install xdebug \
+    && docker-php-ext-enable xdebug
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # serve /app/public, allow .htaccess (rewrite rules + access restrictions)
@@ -20,5 +24,6 @@ RUN a2enmod rewrite \
     && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf
 
 COPY php.ini /usr/local/etc/php/conf.d/zz-sell-hive.ini
+COPY xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
 
 WORKDIR /app

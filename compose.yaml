@@ -7,6 +7,9 @@ services:
       - "${APP_PORT:-8080}:80"
     volumes:
       - .:/app
+      # vendor in a Docker volume: reading ~5000 PHP files from the Windows file system is very slow
+      # (~10 s per request). scripts/sync-vendor.ps1 copies it to public/vendor on Windows for IntelliJ.
+      - vendor:/app/public/vendor
       - composer-cache:/root/.composer/cache
     environment:
       # loads public/config.dev.yaml (local dev values)
@@ -17,6 +20,10 @@ services:
       DB_USER: ${DB_USER:-sellhive}
       DB_PASSWORD: ${DB_PASSWORD:-sellhive}
       DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-Propel\Runtime\Connection\DebugPDO}
+      # Xdebug: 'debug' (connects to IntelliJ for requests with XDEBUG_TRIGGER, see README) or 'off'
+      XDEBUG_MODE: ${XDEBUG_MODE:-debug}
+      # name of the server configuration in IntelliJ (Settings > PHP > Servers), used for the path mapping
+      PHP_IDE_CONFIG: serverName=sell-hive
     depends_on:
       db:
         condition: service_healthy
@@ -72,6 +79,7 @@ services:
       DB_USER: ${DB_USER:-}
       DB_PASSWORD: ${DB_PASSWORD:-}
       DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-}
+      XDEBUG_MODE: "off"
 
   # uploads build/prod/public to the web server
   ftp-upload:
@@ -92,3 +100,4 @@ services:
 volumes:
   composer-cache:
   db-data:
+  vendor:

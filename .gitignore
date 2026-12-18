@@ -3,6 +3,7 @@
 Corel Auto-Preserve
 /build
 /config/propel.xml
+/.env
 /.env.prod
 /.phpunit.cache
 /public/bootstrap

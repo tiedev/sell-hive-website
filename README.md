@@ -190,7 +190,7 @@ The run configurations in `.run/` are picked up by IntelliJ automatically (run c
 | Run configuration | What it does                                                                                     |
 |-------------------|--------------------------------------------------------------------------------------------------|
 | **Local: Start**  | starts Docker Desktop if needed, starts the containers, installs dependencies, generates the propel config/model, initializes the database on first start (only if it has no tables) and opens Website, Mailpit and phpMyAdmin in the browser |
-| **Local: Build**  | runs `composer build` (install, propel config/sql/model, unit tests) – in the running `app` container, or in a temporary one if the containers are not started; shows success / failure by exit code |
+| **Local: Build**  | runs `composer build` (install, propel config/sql/model, unit tests) in the `app` container (started without database if needed) and syncs `vendor` for IntelliJ; shows success / failure by exit code |
 | **Local: Logs**   | follows the application logs live                                                                |
 | **Local: Stop**   | stops the containers (data is kept)                                                              |
 
@@ -246,6 +246,54 @@ like `@localhost` and the mail is not sent at all. If a mail does not arrive, th
 ```
 docker compose logs -f app | Select-String "mail"          # look for "mailing failed"
 ```
+
+### Dependencies (`public/vendor`)
+
+The container uses `public/vendor` from a Docker volume, not from the Windows file system: reading the
+~5000 PHP files through the Docker Desktop file sharing made every request take ~10 s (now ~0.1 s).
+
+`public/vendor` on Windows is only a **copy for IntelliJ** (autocompletion, debugging into libraries).
+`Local: Start` and `Local: Build` update it automatically when the installed packages changed
+(takes about a minute). After running composer commands manually (e.g. `composer update`):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-vendor.ps1 [-Force]
+```
+
+Changes to files in `public/vendor` on Windows have no effect on the application.
+To reinstall everything from scratch: `docker compose down`, `docker volume rm sell-hive_vendor`, `Local: Start`.
+
+### Debugging (Xdebug)
+
+The `app` container contains Xdebug 3 (`docker/php/xdebug.ini`). It connects to IntelliJ on port 9003 only for
+requests that ask for it (trigger), so normal requests are not slowed down.
+
+One-time setup in IntelliJ:
+
+0. IntelliJ IDEA Ultimate: install the **PHP** plugin (JetBrains) from the Marketplace – it is not bundled
+1. *Settings → PHP → Debug*: Xdebug port `9003` (default)
+2. *Settings → PHP → Servers*: add a server named **`sell-hive`** (must match `PHP_IDE_CONFIG` in `compose.yaml`),
+   host `localhost`, port `8080`, debugger Xdebug, *Use path mappings*: project root → `/app`
+   (alternatively IntelliJ offers to create it on the first incoming connection)
+3. Browser extension *Xdebug helper* (Chrome / Firefox), IDE key irrelevant – it sets the trigger cookie
+
+Debugging:
+
+1. IntelliJ: *Run → Start Listening for PHP Debug Connections* (telephone icon)
+2. Browser: enable debugging in the Xdebug helper (sets the cookie for all requests incl. AJAX),
+   or append `?XDEBUG_TRIGGER=1` to a URL
+3. Set breakpoints and reload the page
+
+CLI (e.g. a PHPUnit test):
+
+```
+docker compose exec -e XDEBUG_TRIGGER=1 app php public/vendor/bin/phpunit
+```
+
+Xdebug can be switched off completely with `XDEBUG_MODE=off` (e.g. in a `.env` file next to `compose.yaml`)
+and `docker compose up -d`. For the production build it is always off.
+
+If no connection arrives in IntelliJ: allow IntelliJ in the Windows firewall (private networks).
 
 ### Application configuration
 
