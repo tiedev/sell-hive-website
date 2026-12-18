@@ -37,6 +37,19 @@ services:
       interval: 5s
       retries: 20
 
+  # database UI with automatic login (dev only): http://localhost:8081
+  phpmyadmin:
+    image: phpmyadmin
+    ports:
+      - "${PMA_PORT:-8081}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: root
+    depends_on:
+      db:
+        condition: service_healthy
+
   # catches all outgoing mails, web UI: http://localhost:8025
   mailpit:
     image: axllent/mailpit

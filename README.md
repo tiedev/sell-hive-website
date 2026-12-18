@@ -114,24 +114,68 @@ HTTP Status 200 without data
 Only [Docker](https://www.docker.com/products/docker-desktop/) is required. PHP, Composer, Apache
 and MariaDB run in containers (see `compose.yaml` and `docker/php/Dockerfile`).
 
-### First start
+### Start (one click in IntelliJ)
+
+The run configurations in `.run/` are picked up by IntelliJ automatically (run configuration dropdown, top right):
+
+| Run configuration | What it does                                                                                     |
+|-------------------|--------------------------------------------------------------------------------------------------|
+| **Local: Start**  | starts Docker Desktop if needed, starts the containers, installs dependencies, generates the propel config/model, initializes the database on first start (only if it has no tables) and opens Website, Mailpit and phpMyAdmin in the browser |
+| **Local: Logs**   | follows the application logs live                                                                |
+| **Local: Stop**   | stops the containers (data is kept)                                                              |
+
+`Local: Start` runs `scripts/dev-start.ps1`. It can be run repeatedly and also works without IntelliJ:
 
 ```
-docker compose up -d                       # web server on http://localhost:8080, MariaDB on localhost:3306
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-start.ps1 [-NoBrowser]
+```
+
+### Start (manually)
+
+```
+docker compose up -d                       # start all containers
 docker compose exec app composer build     # install dependencies, generate propel config/model, run tests
 docker compose exec app composer db:init   # create tables in the (empty) dev database - drops existing tables!
 ```
 
-That's it, the website runs on http://localhost:8080.
+### Local services
 
 | Service       | Access                                                                         |
 |---------------|--------------------------------------------------------------------------------|
 | Website       | http://localhost:8080 (admin login: mail `admin`, password `admin`)            |
 | Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
+| phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
 | Cashpoint API | secret `dev`, e.g. http://localhost:8080/backend/cashpoint/export/sellers/dev  |
 
-Ports can be changed with the environment variables `APP_PORT`, `DB_PORT` and `MAILPIT_PORT`.
+Ports can be changed with the environment variables `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
+
+### Logs
+
+The application logs (monolog, level `DEBUG` in dev) go to the Apache error log, i.e. to the log of the `app` container:
+
+```
+docker compose logs -f app                                 # follow live (Ctrl+C to stop), or run configuration 'Local: Logs'
+docker compose logs -f --tail 50 app                       # only the last 50 lines, then follow
+docker compose logs -f app | Select-String "sell-hive"     # only application logs, without Apache access lines (PowerShell)
+docker compose logs -f app | Select-String "ERROR"         # only errors
+docker compose logs -f                                     # all containers
+```
+
+Alternatively: Docker Desktop → *Containers* → `sell-hive` → `app` → *Logs*,
+or the IntelliJ *Services* tool window (`Alt+8`) with a Docker connection.
+
+### Mails
+
+All mails sent by the application are caught by Mailpit and shown on http://localhost:8025 –
+the inbox updates live, nothing is delivered for real. *Delete all* clears it between tests.
+
+The sender address must look like a real domain (e.g. `@example.org`); PHPMailer rejects addresses
+like `@localhost` and the mail is not sent at all. If a mail does not arrive, the log shows why:
+
+```
+docker compose logs -f app | Select-String "mail"          # look for "mailing failed"
+```
 
 ### Application configuration
 
