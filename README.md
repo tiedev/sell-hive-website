@@ -9,13 +9,16 @@ All items can paid on a single cash point with an electronic register.
 
 ### Cashpoint Connection
 
-{secret} is a preshared secret which must be set for every call to cashpoint connection service.
+`<base url>` is the URL of the website including `common.basePath` (e.g. `http://localhost:8080` locally).
+
+{secret} is a preshared secret (`cashpoint.secret` in the configuration, `dev` locally) which must be set
+for every call to cashpoint connection service. A call with an invalid secret is answered with HTTP Status 403.
 
 #### Export all sellers
 
 Call (GET):
 ```
-<base url>/cashpoint/export/sellers/{secret}
+<base url>/backend/cashpoint/export/sellers/{secret}
 ```
 
 Result:
@@ -39,7 +42,7 @@ Result:
 
 Call (GET):
 ```
-<base url>/cashpoint/export/items/{secret}
+<base url>/backend/cashpoint/export/items/{secret}
 ```
 
 Result:
@@ -79,24 +82,45 @@ Result:
 
 Call (POST):
 ```
-<base url>/cashpoint/confirm/transfer/{secret}
+<base url>/backend/cashpoint/confirm/transfer/{secret}
 ```
 
-POST data:
+POST data (JSON, header `Content-Type: application/json`):
 ```
 {
 	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>]
 }
 ```
 
-Result:<br>
-HTTP Status 200 without data
+- `item_ids`: ids of registered items, which are set to state `transfered`.
+
+Invalid entries do not abort the request: they are skipped, counted in the result and logged.
+
+Result (HTTP Status 200):
+```
+{
+	"item_ids" : {
+		"transfered" : <number of items set to transfered>,
+		"unknown" : <number of item ids without an item>,
+		"invalid" : <number of item ids that are no positive number>
+	},
+	"timestamp" : <time of transfer as unix timestamp>
+}
+```
+
+Errors:
+
+| HTTP Status | Body                       | Reason                                  |
+|-------------|----------------------------|-----------------------------------------|
+| 403         | –                          | invalid secret                          |
+| 400         | `{"body" : "missing"}`     | no or no parsable request body          |
+| 400         | `{"item_ids" : "missing"}` | `item_ids` is missing or not a list     |
 
 #### Confirm that items are sold
 
 Call (POST):
 ```
-<base url>/cashpoint/confirm/sold/{secret}
+<base url>/backend/cashpoint/confirm/sold/{secret}
 ```
 
 POST data (JSON, header `Content-Type: application/json`):
