@@ -398,6 +398,10 @@ class ItemController
      *     @OA\Response(
      *         response="403",
      *         description="no user session or no item with this id for active user"
+     *     ),
+     *     @OA\Response(
+     *         response="409",
+     *         description="item is not in state 'created' (already labeled, transferred or sold)"
      *     )
      * )
      */
@@ -423,6 +427,12 @@ class ItemController
         if (!isset($item)) {
             $this->logger->debug('found no item with id ' . $itemId . ' for user ' . $userId);
             return $response->withStatus(403);
+        }
+
+        // labeled, transferred or sold items must not be deleted anymore
+        if ($item->getState() !== 'created') {
+            $this->logger->debug('item ' . $itemId . ' can not be deleted in state ' . $item->getState());
+            return $response->withStatus(409);
         }
 
         $this->logger->debug('delete item (user id : ' . $userId . ', item id : ' . $itemId . ')');
