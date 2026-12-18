@@ -56,6 +56,39 @@ services:
     ports:
       - "${MAILPIT_PORT:-8025}:8025"
 
+  # --- production build & deployment (scripts/deploy-prod.ps1) ---------------------------
+  # only used with 'docker compose --env-file .env.prod --profile deploy run ...',
+  # not started by 'docker compose up'
+
+  # builds the copy of the project in build/prod with the production database settings
+  prod-build:
+    build: docker/php
+    profiles: [deploy]
+    volumes:
+      - ./build/prod:/app
+      - composer-cache:/root/.composer/cache
+    environment:
+      DB_DSN: ${DB_DSN:-}
+      DB_USER: ${DB_USER:-}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-}
+
+  # uploads build/prod/public to the web server
+  ftp-upload:
+    build: docker/deploy
+    profiles: [deploy]
+    volumes:
+      - ./build/prod/public:/src:ro
+      - ./scripts/ftp-upload.sh:/ftp-upload.sh:ro
+    environment:
+      FTP_HOST: ${FTP_HOST:-}
+      FTP_PORT: ${FTP_PORT:-21}
+      FTP_USER: ${FTP_USER:-}
+      LFTP_PASSWORD: ${FTP_PASSWORD:-}
+      FTP_REMOTE_DIR: ${FTP_REMOTE_DIR:-}
+      FTP_SSL: ${FTP_SSL:-true}
+      FTP_VERIFY_CERT: ${FTP_VERIFY_CERT:-true}
+
 volumes:
   composer-cache:
   db-data:

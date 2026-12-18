@@ -282,14 +282,38 @@ All build steps are composer scripts (`composer.json`), run them with `docker co
 `DB_DSN`, `DB_USER`, `DB_PASSWORD` and `DB_CONNECTION_CLASS`.
 For development they are set in `compose.yaml`, no local `config/propel.xml` is needed.
 
-### Production build
+### Production build & deployment
 
-Copy `.env.prod.dist` to `.env.prod` (not versioned) and enter the production database credentials. Then:
+Copy `.env.prod.dist` to `.env.prod` (not versioned) and enter the production database credentials and the
+FTP access. If a value contains `$`, put it in single quotes.
+
+| Run configuration          | What it does                                                                      |
+|----------------------------|-----------------------------------------------------------------------------------|
+| **Prod: Deploy (dry run)** | builds and connects to the server, but only shows which files would be uploaded   |
+| **Prod: Deploy**           | builds and uploads – asks for confirmation (type `deploy`)                        |
+
+Both run `scripts/deploy-prod.ps1` (`-DryRun` for the dry run), which can also be used without IntelliJ:
 
 ```
-docker compose --env-file .env.prod run --rm --no-deps app composer build:prod
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-prod.ps1 [-DryRun]
 ```
 
-The content of `public/` can be deployed afterwards. Note: `public/vendor` no longer contains the dev
-dependencies (PHPUnit) – run `composer build` again to continue developing.
-If a value contains `$`, put it in single quotes in `.env.prod`.
+Steps:
+
+1. **Checks** – Docker running, all values in `.env.prod` configured; shows version (branch / commit),
+   uncommitted changes (they are deployed, too!), database and target
+2. **Copy** the project into `build/prod` (not versioned) – the working directory and the local dev
+   environment stay untouched
+3. **Build** there with `composer build:prod`: `composer install --no-dev`, propel config / sql / model with the
+   production database (container `prod-build`)
+4. **Upload** `build/prod/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
+
+Upload rules:
+
+- only new and changed files are uploaded, **nothing is deleted** on the server
+- never uploaded and never touched on the server: `config.yaml`, `config.dev.yaml`, `pdf/`, `twigcache/`,
+  `propel/sql/`, `propel/diff/`
+- the server needs its own `config.yaml` with the production values (see *Application configuration*)
+
+After each run (also the dry run) the complete production build is available in `build/prod/public`,
+e.g. to check it or to upload it manually.

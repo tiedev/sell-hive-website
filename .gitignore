@@ -1,6 +1,7 @@
 .idea
 .vscode
 Corel Auto-Preserve
+/build
 /config/propel.xml
 /.env.prod
 /.phpunit.cache

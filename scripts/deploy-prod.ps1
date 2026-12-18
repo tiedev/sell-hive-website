@@ -1,0 +1,139 @@
+# Production build & deployment:
+#   1. checks (Docker, .env.prod, git state) and confirmation
+#   2. copies the project into build/prod (the working directory stays untouched)
+#   3. builds it there: composer install --no-dev, propel config/sql/model with the production database
+#   4. uploads build/prod/public to the web server via FTP(S) - only new / changed files, nothing is deleted
+#
+# Configuration: .env.prod (template: .env.prod.dist)
+#
+# usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/deploy-prod.ps1 [-DryRun] [-EnvFile <path>]
+#   -DryRun   build, but only show what would be uploaded (no confirmation needed)
+#   -EnvFile  other configuration file than .env.prod
+
+param(
+    [switch] $DryRun,
+    [string] $EnvFile = '.env.prod'
+)
+
+# exit codes of docker are checked explicitly ('Stop' would abort on any stderr output in PowerShell 5.1)
+$ErrorActionPreference = 'Continue'
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+function Stop-Deployment([string] $message) {
+    Write-Host "`nABORTED: $message" -ForegroundColor Red
+    exit 1
+}
+
+function Invoke-Step([string] $title, [scriptblock] $command) {
+    Write-Host "`n=== $title ===" -ForegroundColor Cyan
+    & $command
+    if ($LASTEXITCODE -ne 0) {
+        Stop-Deployment "$title failed (exit code $LASTEXITCODE)"
+    }
+}
+
+# robocopy: exit codes below 8 mean success
+function Copy-Directory([string] $source, [string] $target, [string[]] $excludeDirs = @(), [string[]] $excludeFiles = @()) {
+    $arguments = @($source, $target, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+    if ($excludeDirs) { $arguments += '/XD'; $arguments += $excludeDirs }
+    if ($excludeFiles) { $arguments += '/XF'; $arguments += $excludeFiles }
+    robocopy @arguments | Out-Null
+    if ($LASTEXITCODE -ge 8) {
+        Stop-Deployment "copying $source failed (robocopy exit code $LASTEXITCODE)"
+    }
+    $global:LASTEXITCODE = 0
+}
+
+# --- checks -----------------------------------------------------------------------------
+Write-Host "=== Checks ===" -ForegroundColor Cyan
+
+docker info *> $null
+if ($LASTEXITCODE -ne 0) {
+    Stop-Deployment "Docker is not running. Please start Docker Desktop (or run configuration 'Local: Start')."
+}
+
+if (-not (Test-Path $EnvFile)) {
+    Stop-Deployment "$EnvFile not found. Copy .env.prod.dist to .env.prod and fill in the values."
+}
+
+# read env file (KEY=VALUE, comments, optional quotes)
+$envValues = @{}
+foreach ($line in Get-Content $EnvFile) {
+    if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+        $envValues[$Matches[1]] = $Matches[2].Trim().Trim("'").Trim('"')
+    }
+}
+
+$required = 'DB_DSN', 'DB_USER', 'DB_PASSWORD', 'DB_CONNECTION_CLASS', 'FTP_HOST', 'FTP_USER', 'FTP_PASSWORD', 'FTP_REMOTE_DIR'
+$missing = $required | Where-Object { -not $envValues[$_] -or $envValues[$_] -match 'need2configure' }
+if ($missing) {
+    Stop-Deployment "please configure in ${EnvFile}: $($missing -join ', ')"
+}
+
+$ftpSsl = if ($envValues['FTP_SSL']) { $envValues['FTP_SSL'] } else { 'true' }
+$ftpPort = if ($envValues['FTP_PORT']) { $envValues['FTP_PORT'] } else { '21' }
+$protocol = if ($ftpSsl -eq 'true') { 'ftps' } else { 'ftp (UNENCRYPTED)' }
+
+# git state: deploy what is in the working directory, but warn about uncommitted changes
+$commit = (git rev-parse --short HEAD 2>$null)
+$branch = (git rev-parse --abbrev-ref HEAD 2>$null)
+$changes = @(git status --porcelain 2>$null)
+
+Write-Host "Version:  $branch @ $commit"
+if ($changes.Count -gt 0) {
+    Write-Host "WARNING:  $($changes.Count) uncommitted change(s) - they WILL be deployed:" -ForegroundColor Yellow
+    $changes | Select-Object -First 15 | ForEach-Object { Write-Host "          $_" -ForegroundColor Yellow }
+    if ($changes.Count -gt 15) { Write-Host "          ..." -ForegroundColor Yellow }
+}
+Write-Host "Database: $($envValues['DB_DSN'])"
+Write-Host "Target:   ${protocol}://$($envValues['FTP_USER'])@$($envValues['FTP_HOST']):$ftpPort$($envValues['FTP_REMOTE_DIR'])"
+
+if ($DryRun) {
+    Write-Host "Mode:     DRY RUN - nothing is uploaded" -ForegroundColor Green
+} else {
+    Write-Host ""
+    $answer = Read-Host "Deploy to PRODUCTION? Type 'deploy' to continue"
+    if ($answer -ne 'deploy') {
+        Stop-Deployment 'not confirmed'
+    }
+}
+
+# --- 1. copy project into build/prod -----------------------------------------------------------
+Write-Host "`n=== Copy project to build/prod ===" -ForegroundColor Cyan
+$buildDir = Join-Path $root 'build\prod'
+New-Item -ItemType Directory -Force (Join-Path $buildDir 'public') | Out-Null
+
+# local / generated / user data is not copied; vendor and bootstrap are kept in build/prod (faster installs)
+Copy-Directory (Join-Path $root 'public') (Join-Path $buildDir 'public') `
+    -excludeDirs 'vendor', 'bootstrap', 'twigcache', 'pdf' `
+    -excludeFiles 'config.yaml', 'config.dev.yaml'
+Copy-Directory (Join-Path $root 'config') (Join-Path $buildDir 'config') -excludeFiles 'propel.xml'
+Copy-Directory (Join-Path $root 'scripts') (Join-Path $buildDir 'scripts')
+Copy-Item (Join-Path $root 'composer.json'), (Join-Path $root 'composer.lock') $buildDir -Force
+Write-Host "done."
+
+# --- 2. production build -------------------------------------------------------------------------
+Invoke-Step 'Production build (composer build:prod)' {
+    docker compose --env-file $EnvFile --profile deploy run --rm --build prod-build composer build:prod
+}
+
+# make sure the production database is configured in the generated propel config
+$propelConfig = Get-Content (Join-Path $buildDir 'public\propel\config.php') -Raw
+if ($propelConfig -notmatch [regex]::Escape("'dsn' => '$($envValues['DB_DSN'])'")) {
+    Stop-Deployment 'generated public/propel/config.php does not contain the production DB_DSN'
+}
+
+# --- 3. upload ---------------------------------------------------------------------------------------
+$uploadArgs = @()
+if ($DryRun) { $uploadArgs += '--dry-run' }
+
+Invoke-Step $(if ($DryRun) { 'Upload (DRY RUN - shows what would be uploaded)' } else { 'Upload via FTP' }) {
+    docker compose --env-file $EnvFile --profile deploy run --rm --build ftp-upload sh /ftp-upload.sh @uploadArgs
+}
+
+if ($DryRun) {
+    Write-Host "`n=== Dry run finished - nothing was uploaded ===" -ForegroundColor Green
+} else {
+    Write-Host "`n=== Deployment finished ($branch @ $commit) ===" -ForegroundColor Green
+}
