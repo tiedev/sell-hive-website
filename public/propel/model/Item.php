@@ -25,7 +25,6 @@ class Item extends BaseItem
         $array['publisher'] = $this->getPublisher();
         $array['price'] = $this->getPrice();
         $array['boxed_as_new'] = $this->getBoxedAsNew();
-        $array['comment'] = $this->getComment();
         $array['labeled'] = $this->isLabeled();
         $array['transfered'] = $this->isTransfered();
         $array['sold'] = $this->isSold();

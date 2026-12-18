@@ -35,7 +35,6 @@ interface Draft {
   publisher: string
   price: string // euro as text, e.g. "12,50"
   boxed_as_new: boolean
-  comment: string
 }
 
 /** item the draft was made from: a new object from the parent means the item changed on the server */
@@ -46,7 +45,7 @@ const errors = reactive<Record<number | 'new', Partial<Record<Field | 'limit', b
 /** fields that were just saved (green for a moment) */
 const saved = reactive<Record<number, Partial<Record<Field, boolean>>>>({})
 
-const emptyDraft = (): Draft => ({ name: '', publisher: '', price: '', boxed_as_new: false, comment: '' })
+const emptyDraft = (): Draft => ({ name: '', publisher: '', price: '', boxed_as_new: false })
 const newDraft = reactive<Draft>(emptyDraft())
 const creating = ref(false)
 const table = ref<HTMLTableElement>()
@@ -57,7 +56,6 @@ function toDraft(item: Item): Draft {
     publisher: item.publisher ?? '',
     price: centToEuroText(item.price),
     boxed_as_new: item.boxed_as_new,
-    comment: item.comment ?? '',
   }
 }
 
@@ -129,7 +127,6 @@ async function create(): Promise<void> {
       publisher: newDraft.publisher,
       price: euroToCent(newDraft.price),
       boxed_as_new: newDraft.boxed_as_new,
-      comment: newDraft.comment,
     })
     if (result.valid && result.item) {
       emit('saved', result.item)
@@ -140,7 +137,7 @@ async function create(): Promise<void> {
     } else {
       errors.new = {
         name: !!result.name, publisher: !!result.publisher, price: !!result.price,
-        boxed_as_new: !!result.boxed_as_new, comment: !!result.comment, limit: !!result.limit,
+        boxed_as_new: !!result.boxed_as_new, limit: !!result.limit,
       }
     }
   } catch {
@@ -183,7 +180,6 @@ function onEnter(row: number, col: number): void {
           <th>Verlag oder Autor</th>
           <th>Preis</th>
           <th title="Originalverpackt">OVP</th>
-          <th>Eigene Notizen</th>
           <th>Status</th>
           <th></th>
         </tr>
@@ -223,13 +219,6 @@ function onEnter(row: number, col: number): void {
                      :data-row="row" :data-col="3" @change="saveField(item, 'boxed_as_new')"
                      @keydown.enter.prevent="onEnter(row, 3)">
             </td>
-            <td>
-              <input v-model="drafts[item.id].comment" type="text" class="form-control form-control-sm"
-                     :class="fieldClass(item.id, 'comment')" :maxlength="itemLimits.commentMaxLength"
-                                          :title="errors[item.id]?.comment ? itemInvalidTexts.comment : ''" :data-row="row"
-                     :data-col="4" @change="saveField(item, 'comment')" @keydown.enter.prevent="onEnter(row, 4)"
-                     @keydown.esc="revertField(item, 'comment')">
-            </td>
           </template>
 
           <template v-else>
@@ -240,7 +229,6 @@ function onEnter(row: number, col: number): void {
               <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
                    :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
             </td>
-            <td class="text-muted">{{ item.comment }}</td>
           </template>
 
           <td class="text-nowrap">
@@ -283,13 +271,6 @@ function onEnter(row: number, col: number): void {
                    title="Spiel ist noch eingeschweißt (OVP)" :data-row="items.length" :data-col="3"
                    @keydown.enter.prevent="create">
           </td>
-          <td>
-            <input v-model="newDraft.comment" type="text" class="form-control form-control-sm"
-                   :class="fieldClass('new', 'comment')" :maxlength="itemLimits.commentMaxLength"
-                   placeholder="wird nicht aufs Label gedruckt"
-                   :title="errors.new.comment ? itemInvalidTexts.comment : ''" :data-row="items.length"
-                   :data-col="4" @keydown.enter.prevent="create">
-          </td>
           <td></td>
           <td class="text-end">
             <button type="button" class="btn btn-sm btn-primary text-nowrap" :disabled="creating" @click="create">
@@ -306,7 +287,7 @@ function onEnter(row: number, col: number): void {
     <template v-if="errors.new.limit">{{ itemInvalidTexts.limit }}</template>
     <template v-else>
       Rot markierte Felder sind ungültig (Details beim Darüberfahren mit der Maus) und wurden nicht gespeichert.
-      <br>Spielename, Verlag und Notizen: nur Buchstaben (auch Umlaute), Zahlen, Leerzeichen und /_+&amp;.-
+      <br>Spielename und Verlag: nur Buchstaben (auch Umlaute), Zahlen, Leerzeichen und /_+&amp;.-
       · Preis: 1 bis 100 Euro in Schritten von 50 Cent.
     </template>
   </div>

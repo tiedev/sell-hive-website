@@ -10,7 +10,6 @@ export interface Item {
   publisher: string | null
   price: number // in cent
   boxed_as_new: boolean
-  comment: string | null
   labeled: boolean
   transfered: boolean
   sold: boolean
@@ -22,7 +21,6 @@ export interface ItemInput {
   publisher: string
   price: number // in cent
   boxed_as_new: boolean
-  comment: string
 }
 
 /** answer of create / edit item: field name -> 'invalid' for each invalid field */
@@ -33,7 +31,6 @@ export interface ItemSaveResult {
   publisher?: 'invalid'
   price?: 'invalid'
   boxed_as_new?: 'invalid'
-  comment?: 'invalid'
   limit?: 'invalid'
 }
 

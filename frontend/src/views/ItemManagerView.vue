@@ -119,7 +119,6 @@ onMounted(load)
     <div v-for="item in items" :key="item.id" class="col-sm-12 col-md-6 col-lg-4">
       <div class="card h-100">
         <div class="card-header fw-bold">
-          <img v-if="item.comment" src="img/icons/comment.png" class="float-end" :title="item.comment" alt="Notiz">
           {{ item.name }} ({{ item.publisher }})
         </div>
         <div class="card-body">

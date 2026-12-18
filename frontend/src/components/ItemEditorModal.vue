@@ -17,7 +17,6 @@ const form = reactive({
   publisher: '',
   price: '', // euro as text, e.g. "12,50"
   boxed_as_new: false,
-  comment: '',
 })
 const result = ref<ItemSaveResult | null>(null)
 const saving = ref(false)
@@ -34,7 +33,6 @@ onMounted(async () => {
     form.publisher = item.publisher ?? ''
     form.price = centToEuroText(item.price)
     form.boxed_as_new = item.boxed_as_new
-    form.comment = item.comment ?? ''
   } catch {
     emit('close')
     errorDialog()
@@ -58,7 +56,6 @@ async function save(): Promise<void> {
     publisher: form.publisher,
     price: euroToCent(form.price),
     boxed_as_new: form.boxed_as_new,
-    comment: form.comment,
   }
   try {
     const answer = props.itemId === undefined
@@ -112,12 +109,6 @@ async function save(): Promise<void> {
         <option :value="false">Nein, das Spiel ist nicht mehr eingeschweißt.</option>
         <option :value="true">Ja, das Spiel ist noch eingeschweißt.</option>
       </select>
-    </div>
-    <div class="mb-3">
-      <label class="form-label" for="itemComment">Eigene Notizen</label>
-      <textarea id="itemComment" v-model="form.comment" class="form-control" :class="state('comment')" rows="3"
-                maxlength="512" placeholder="optional, wird nicht aufs Label gedruckt"></textarea>
-      <div class="invalid-feedback">{{ invalidText }}</div>
     </div>
     <template #footer>
       <button type="button" class="btn btn-primary btn-sm" :disabled="saving" @click="save">

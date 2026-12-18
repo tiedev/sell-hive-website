@@ -3,14 +3,12 @@
 export const itemLimits = {
   nameMaxLength: 30,
   publisherMaxLength: 20,
-  commentMaxLength: 512,
 }
 
 export const itemInvalidTexts = {
   name: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
   publisher: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
   price: 'Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.',
-  comment: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
   boxed_as_new: 'Ungültiger Wert.',
   limit: 'Du hast leider dein Limit an Spielen erreicht.',
 }

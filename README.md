@@ -67,7 +67,6 @@ Result:
 	"name" : "<item name>",
 	"price" : <item price in cent>,
 	"boxed_as_new" : <true or false>,
-	"comment" : "<item comment>",
 	"labeled" : <true or false>,
 	"transfered" : <true or false>,
 	"sold" : <true or false>,
@@ -80,7 +79,6 @@ Result:
 	"name" : "<item name>",
 	"price" : <item price in cent>,
 	"boxed_as_new" : <true or false>,
-	"comment" : "<item comment>",
 	"labeled" : <true or false>,
 	"transfered" : <true or false>,
 	"sold" : <true or false>,
@@ -408,3 +406,15 @@ Upload rules:
 
 After each run (also the dry run) the complete production build is available in `build/prod/public`,
 e.g. to check it or to upload it manually.
+
+### Database changes in production
+
+The deployment does not change the production database. Schema changes in `config/schema.xml` have to be applied
+by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of the code that needs them:
+
+| Change                                   | SQL                                       |
+|------------------------------------------|-------------------------------------------|
+| item notes removed (field `comment`)     | `ALTER TABLE item DROP COLUMN comment;`   |
+
+Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
+still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
