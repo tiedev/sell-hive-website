@@ -375,7 +375,7 @@ class ItemController
     }
 
     /**
-     * @OA\Get(
+     * @OA\Delete(
      *     path="/backend/item/{id}",
      *     summary="delete item for active user",
      *     @OA\Parameter(
@@ -392,8 +392,12 @@ class ItemController
      *         description="successful operation"
      *     ),
      *     @OA\Response(
+     *         response="400",
+     *         description="invalid item id"
+     *     ),
+     *     @OA\Response(
      *         response="403",
-     *         description="no user session"
+     *         description="no user session or no item with this id for active user"
      *     )
      * )
      */
@@ -406,11 +410,23 @@ class ItemController
             return $response->withStatus(403);
         }
 
+        $userId = $_SESSION['user'];
+
         $itemId = RouteContext::fromRequest($request)->getRoute()->getArgument('id');
+        if (!v::intVal()->positive()->validate($itemId)) {
+            $this->logger->debug('id ' . $itemId . ' is not valid');
+            return $response->withStatus(400);
+        }
 
-        $this->logger->debug('delete item (item id : ' . $itemId . ')');
+        // only items of the active user can be deleted
+        $item = ItemQuery::create()->filterByFkSellerId($userId)->findPK($itemId);
+        if (!isset($item)) {
+            $this->logger->debug('found no item with id ' . $itemId . ' for user ' . $userId);
+            return $response->withStatus(403);
+        }
 
-        $item = ItemQuery::create()->findPK($itemId);
+        $this->logger->debug('delete item (user id : ' . $userId . ', item id : ' . $itemId . ')');
+
         $item->delete();
 
         $this->logger->debug('item deleted');
