@@ -99,15 +99,60 @@ Call (POST):
 <base url>/cashpoint/confirm/sold/{secret}
 ```
 
-POST data:
+POST data (JSON, header `Content-Type: application/json`):
 ```
 {
-	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>]
+	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>],
+	"analog_items" : [
+		{
+			"seller_name" : "<seller name>",
+			"item_name" : "<item name>",
+			"item_price" : <item price in cent>
+		},
+		...
+	]
 }
 ```
 
-Result:<br>
-HTTP Status 200 without data
+Both fields are required, even if one of them has no entries: send an empty list (`[]`) in that case.
+
+- `item_ids`: ids of registered items, which are set to state `sold`.
+- `analog_items`: items without a registered item (e.g. labeled by hand), which are stored as sold analog items.
+  - `seller_name`, `item_name`: 1 to 128 characters, only letters and the characters configured in
+    `validation.additionalAllowedChars` (no digits).
+  - `item_price`: price in cent, between 100 and 10000, a multiple of 50.
+
+Invalid entries do not abort the request: they are skipped, counted in the result and logged.
+
+> **Known issue:** storing analog items is not implemented on the server side yet (there is no
+> `AnalogItem` model / table). A request with at least one *valid* analog item fails with HTTP 500 –
+> the registered items of `item_ids` are already set to `sold` at that point. Until this is fixed,
+> send `"analog_items" : []`.
+
+Result (HTTP Status 200):
+```
+{
+	"item_ids" : {
+		"sold" : <number of items set to sold>,
+		"unknown" : <number of item ids without an item>,
+		"invalid" : <number of item ids that are no positive number>
+	},
+	"analog_items" : {
+		"added" : <number of stored analog items>,
+		"invalid" : <number of analog items failing the validation>
+	},
+	"timestamp" : <time of sale as unix timestamp>
+}
+```
+
+Errors:
+
+| HTTP Status | Body                           | Reason                                     |
+|-------------|--------------------------------|--------------------------------------------|
+| 403         | –                              | invalid secret                             |
+| 400         | `{"body" : "missing"}`         | no or no parsable request body             |
+| 400         | `{"item_ids" : "missing"}`     | `item_ids` is missing or not a list        |
+| 400         | `{"analog_items" : "missing"}` | `analog_items` is missing or not a list    |
 
 ## Development
 

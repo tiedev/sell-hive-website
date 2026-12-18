@@ -144,7 +144,7 @@ class SellerLimitController
         $valid = v::equals($validSecret)->validate($submittedSecret);
 
         if (!$valid) {
-            $this->logger->warn('invalid secret "' . $submittedSecret . '"');
+            $this->logger->warning('invalid secret "' . $submittedSecret . '"');
         }
 
         return !$valid;
