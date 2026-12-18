@@ -1,33 +1,45 @@
 <?xml version="1.0" encoding="ISO-8859-1" standalone="no"?>
+<!--
+    Propel configuration (versioned).
+
+    All connection values are read from environment variables when the configuration
+    is converted (composer propel:config / build / build:prod):
+
+      DB_DSN, DB_USER, DB_PASSWORD, DB_CONNECTION_CLASS
+
+    - dev:  set by compose.yaml (MariaDB container 'db')
+    - prod: set in the local, non-versioned '.env.prod' (see '.env.prod.dist')
+
+    A local 'config/propel.xml' is still merged over this file if present,
+    but should not be necessary anymore.
+
+    NOTE: the connection id must match the database name in schema.xml ("dev"),
+    because the generated model classes always use that name to get their connection.
+-->
 <config>
     <propel>
+        <paths>
+            <!-- table map loader, required by the generated public/propel/config.php -->
+            <loaderScriptDir>public/propel</loaderScriptDir>
+        </paths>
         <database>
             <connections>
                 <connection id="dev">
                     <adapter>mysql</adapter>
-                    <classname>Propel\Runtime\Connection\DebugPDO</classname>
-                    <dsn><!-- specify in local config 'propel.xml' --></dsn>
-                    <user><!-- specify in local config 'propel.xml' --></user>
-                    <password><!-- specify in local config 'propel.xml' --></password>
-                </connection>
-                <connection id="prod">
-                    <adapter>mysql</adapter>
-                    <classname>Propel\Runtime\Connection\ConnectionWrapper</classname>
-                    <dsn><!-- specify in local config 'propel.xml' --></dsn>
-                    <user><!-- specify in local config 'propel.xml' --></user>
-                    <password><!-- specify in local config 'propel.xml' --></password>
+                    <classname>%env.DB_CONNECTION_CLASS%</classname>
+                    <dsn>%env.DB_DSN%</dsn>
+                    <user>%env.DB_USER%</user>
+                    <password>%env.DB_PASSWORD%</password>
                 </connection>
             </connections>
         </database>
         <runtime>
             <defaultConnection>dev</defaultConnection>
             <connection>dev</connection>
-            <connection>prod</connection>
         </runtime>
         <generator>
             <defaultConnection>dev</defaultConnection>
             <connection>dev</connection>
-            <connection>prod</connection>
         </generator>
     </propel>
 </config>

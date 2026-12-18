@@ -109,9 +109,57 @@ POST data:
 Result:<br>
 HTTP Status 200 without data
 
-## Prepare for Development
+## Development
 
-You need composer to prepare this component project:
-https://getcomposer.org/download/
+Only [Docker](https://www.docker.com/products/docker-desktop/) is required. PHP, Composer, Apache
+and MariaDB run in containers (see `compose.yaml` and `docker/php/Dockerfile`).
 
-Rest should be done by gradle task ```build```.
+### First start
+
+```
+docker compose up -d                       # web server on http://localhost:8080, MariaDB on localhost:3306
+docker compose exec app composer build     # install dependencies, generate propel config/model, run tests
+docker compose exec app composer db:init   # create tables in the (empty) dev database - drops existing tables!
+```
+
+Copy `public/config.dist.yaml` to `public/config.yaml` and set all `need2configure` values
+(for local development `common.basePath` can be empty).
+
+Dev database: host `localhost`, port `3306`, database/user/password `sellhive`, root password `root`.
+Ports can be changed with the environment variables `APP_PORT` and `DB_PORT`.
+
+### Composer scripts
+
+All build steps are composer scripts (`composer.json`), run them with `docker compose exec app composer <script>`:
+
+| Script           | Description                                                          |
+|------------------|----------------------------------------------------------------------|
+| `build`          | `composer install`, propel config/sql/model, unit tests              |
+| `build:prod`     | `composer install --no-dev`, propel config/sql/model                 |
+| `test`           | PHPUnit tests in `tests/`                                            |
+| `propel:config`  | generate `public/propel/config.php` (+ `loadDatabase.php`)           |
+| `propel:sql`     | generate SQL from `config/schema.xml` into `public/propel/sql`       |
+| `propel:model`   | clean and regenerate the propel model classes                        |
+| `propel:diff`    | generate a migration diff (schema.xml vs. database)                  |
+| `propel:migrate` | apply generated migrations                                           |
+| `db:init`        | create all tables from `schema.xml` (drops existing tables!)         |
+
+`composer list` shows all of them with descriptions.
+
+### Database configuration
+
+`config/propel.xml.dist` reads the connection from the environment variables
+`DB_DSN`, `DB_USER`, `DB_PASSWORD` and `DB_CONNECTION_CLASS`.
+For development they are set in `compose.yaml`, no local `config/propel.xml` is needed.
+
+### Production build
+
+Copy `.env.prod.dist` to `.env.prod` (not versioned) and enter the production database credentials. Then:
+
+```
+docker compose --env-file .env.prod run --rm --no-deps app composer build:prod
+```
+
+The content of `public/` can be deployed afterwards. Note: `public/vendor` no longer contains the dev
+dependencies (PHPUnit) – run `composer build` again to continue developing.
+If a value contains `$`, put it in single quotes in `.env.prod`.

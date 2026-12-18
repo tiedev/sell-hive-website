@@ -1,9 +1,9 @@
-.gradle
 .idea
 .vscode
 Corel Auto-Preserve
-/build
 /config/propel.xml
+/.env.prod
+/.phpunit.cache
 /public/bootstrap
 /public/config.yaml
 /public/pdf
@@ -12,8 +12,8 @@ Corel Auto-Preserve
 /public/propel/model/Map
 /public/propel/sql
 /public/propel/config.php
+/public/propel/loadDatabase.php
 /public/vendor
-gradle.properties
 /public/twigcache
 /resources/diagrams/*.png
 /.db_dumps

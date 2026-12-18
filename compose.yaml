@@ -1,0 +1,40 @@
+name: sell-hive
+
+services:
+  app:
+    build: docker/php
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      - .:/app
+      - composer-cache:/root/.composer/cache
+    environment:
+      # dev defaults; for a production build these are overridden by
+      # 'docker compose --env-file .env.prod ...' (see README)
+      DB_DSN: ${DB_DSN:-mysql:host=db;port=3306;dbname=sellhive;charset=utf8mb4}
+      DB_USER: ${DB_USER:-sellhive}
+      DB_PASSWORD: ${DB_PASSWORD:-sellhive}
+      DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-Propel\Runtime\Connection\DebugPDO}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: sellhive
+      MARIADB_USER: sellhive
+      MARIADB_PASSWORD: sellhive
+      MARIADB_ROOT_PASSWORD: root
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  composer-cache:
+  db-data:
