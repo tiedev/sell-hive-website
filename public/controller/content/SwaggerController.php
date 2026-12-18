@@ -4,8 +4,15 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Log\LoggerInterface as Logger;
 use Slim\Views\Twig as Twig;
-use function OpenApi\scan;
+use OpenApi\Builder;
+use OpenApi\Utils\Pipeline;
 
+/**
+ * Swagger PHP: https://github.com/zircote/swagger-php
+ * OpenAPI Specification: https://swagger.io/specification/
+ *
+ * @OA\Info(title="Sell-Hive API", version="1.0.0")
+ */
 class SwaggerController
 {
     private ContextService $contextService;
@@ -34,8 +41,16 @@ class SwaggerController
     {
         $this->logger->debug('=== SwaggerController:config(...) ===');
 
-        $openapi = scan(['index.php', 'controller/backend', 'entity']);
-        $response->getBody()->write($openapi->toYaml());
+        $result = (new Builder($this->logger))
+            ->addSource('index.php')
+            ->addSource('controller/backend')
+            ->addSource('controller/content/SwaggerController.php') // @OA\Info
+            ->addSource('entity')
+            ->setVersion('3.0.0')
+            // keep all schemas, also those not referenced by an endpoint (e.g. PdfFile)
+            ->withAugmenters(fn(Pipeline $augmenters) => $augmenters->configure(['cleanup' => ['enabled' => false]]))
+            ->build();
+        $response->getBody()->write($result->toYaml());
 
         return $response;
     }

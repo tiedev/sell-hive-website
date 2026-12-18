@@ -5,13 +5,6 @@ use Psr\Log\LoggerInterface as Logger;
 use Slim\Factory\AppFactory;
 use Noodlehaus\Config;
 
-/**
- * Swagger PHP: https://github.com/zircote/swagger-php
- * OpenAPI Specification: https://swagger.io/specification/
- *
- * @OA\Info(title="Sell-Hive API", version="1.0.0")
- */
-
 session_start();
 
 require_once 'vendor/autoload.php';

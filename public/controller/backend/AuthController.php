@@ -84,7 +84,7 @@ class AuthController
 
         $this->logger->debug('input', $in ?? array());
 
-        if (v::not(v::keySet(v::key('mail'), v::key('password')))->validate($in)) {
+        if (!v::keySet(v::key('mail'), v::key('password'))->validate($in)) {
             $this->logger->debug('missing input "mail" and/or "password"');
             return $response->withStatus(400);
         }
