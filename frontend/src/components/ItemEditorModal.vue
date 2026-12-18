@@ -3,6 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
+import { centToEuroText, euroToCent } from '../itemValidation'
 import type { Item, ItemSaveResult } from '../types'
 
 /** itemId: edit this item, without: add a new item */
@@ -14,7 +15,7 @@ const isNew = props.itemId === undefined
 const form = reactive({
   name: '',
   publisher: '',
-  price: null as number | null, // in euro
+  price: '', // euro as text, e.g. "12,50"
   boxed_as_new: false,
   comment: '',
 })
@@ -31,7 +32,7 @@ onMounted(async () => {
     const item = await api.item(props.itemId)
     form.name = item.name
     form.publisher = item.publisher ?? ''
-    form.price = item.price / 100
+    form.price = centToEuroText(item.price)
     form.boxed_as_new = item.boxed_as_new
     form.comment = item.comment ?? ''
   } catch {
@@ -55,7 +56,7 @@ async function save(): Promise<void> {
   const input = {
     name: form.name,
     publisher: form.publisher,
-    price: Math.round((form.price ?? 0) * 100),
+    price: euroToCent(form.price),
     boxed_as_new: form.boxed_as_new,
     comment: form.comment,
   }
@@ -97,8 +98,8 @@ async function save(): Promise<void> {
     <div class="mb-3">
       <label class="form-label" for="itemPrice">Preis</label>
       <div class="input-group has-validation">
-        <input id="itemPrice" v-model.number="form.price" type="number" min="1" max="100" step="0.5"
-               class="form-control" :class="state('price')" placeholder="min. 1 Euro, max. 100 Euro">
+        <input id="itemPrice" v-model="form.price" type="text" inputmode="decimal" maxlength="6"
+               class="form-control" :class="state('price')" placeholder="z. B. 12,50 (min. 1 Euro, max. 100 Euro)">
         <span class="input-group-text">€</span>
         <div class="invalid-feedback">
           Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.
