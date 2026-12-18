@@ -122,11 +122,27 @@ docker compose exec app composer build     # install dependencies, generate prop
 docker compose exec app composer db:init   # create tables in the (empty) dev database - drops existing tables!
 ```
 
-Copy `public/config.dist.yaml` to `public/config.yaml` and set all `need2configure` values
-(for local development `common.basePath` can be empty).
+That's it, the website runs on http://localhost:8080.
 
-Dev database: host `localhost`, port `3306`, database/user/password `sellhive`, root password `root`.
-Ports can be changed with the environment variables `APP_PORT` and `DB_PORT`.
+| Service       | Access                                                                         |
+|---------------|--------------------------------------------------------------------------------|
+| Website       | http://localhost:8080 (admin login: mail `admin`, password `admin`)            |
+| Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
+| Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
+| Cashpoint API | secret `dev`, e.g. http://localhost:8080/backend/cashpoint/export/sellers/dev  |
+
+Ports can be changed with the environment variables `APP_PORT`, `DB_PORT` and `MAILPIT_PORT`.
+
+### Application configuration
+
+The configuration is merged from these files in `public/`:
+
+1. `config.dist.yaml` – defaults (versioned); secrets are `need2configure`, the app refuses to start until they are set
+2. `config.dev.yaml` – local development values (versioned), **only loaded if `APP_ENV=dev`**, which `compose.yaml` sets
+3. `config.yaml` – local overrides / production values (not versioned)
+
+For production create `public/config.yaml` on the server with all `need2configure` values.
+`config.dev.yaml` is ignored there because `APP_ENV` is not set.
 
 ### Composer scripts
 

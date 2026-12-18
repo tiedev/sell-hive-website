@@ -12,4 +12,5 @@ RedirectMatch 403 /service/.*$
 RedirectMatch 403 /templates/.*$
 RedirectMatch 403 /vendor/.*$
 RedirectMatch 403 /config.dist.yaml$
+RedirectMatch 403 /config.dev.yaml$
 RedirectMatch 403 /config.yaml$

@@ -1,0 +1,52 @@
+# Local development values (Docker, see compose.yaml).
+# Only loaded if the environment variable APP_ENV is "dev", which is set by compose.yaml.
+# Order: config.dist.yaml < config.dev.yaml < config.yaml (local overrides, not versioned)
+
+monolog:
+    level: DEBUG
+
+slim:
+    displayErrorDetails: true
+    logErrors: true
+    logErrorDetails: true
+
+twig:
+    cache: false
+    debug: true
+    autoReload: true
+
+# all mails are caught by Mailpit: http://localhost:8025
+phpmailer:
+    host: mailpit
+    port: 1025
+    auth: false
+    encryption: ""
+    username: ""
+    password: ""
+    from:
+        mail: sell-hive@example.org
+        name: Sell-Hive (dev)
+
+common:
+    baseUrl: localhost:8080
+    basePath: ""
+
+context:
+    online: true
+    displayTestModeInfo: true
+    enableRegistration: true
+    itemsTransferred: false
+
+cashpoint:
+    secret: dev
+
+seller:
+    limit:
+        initTill: 2099-12-31
+        secret: dev
+
+# login with mail "admin" and this password
+admin:
+    active: true
+    password: admin
+    mail: admin@example.org

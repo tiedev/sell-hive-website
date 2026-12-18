@@ -9,6 +9,8 @@ services:
       - .:/app
       - composer-cache:/root/.composer/cache
     environment:
+      # loads public/config.dev.yaml (local dev values)
+      APP_ENV: ${APP_ENV:-dev}
       # dev defaults; for a production build these are overridden by
       # 'docker compose --env-file .env.prod ...' (see README)
       DB_DSN: ${DB_DSN:-mysql:host=db;port=3306;dbname=sellhive;charset=utf8mb4}
@@ -34,6 +36,12 @@ services:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       retries: 20
+
+  # catches all outgoing mails, web UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
 
 volumes:
   composer-cache:

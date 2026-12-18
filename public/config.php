@@ -13,7 +13,12 @@ use Twig\Loader\FilesystemLoader;
 return [
 
     Config::class => DI\factory(function (ContainerInterface $c) {
-        $config = Config::load(['config.dist.yaml', '?config.yaml']);
+        $files = ['config.dist.yaml'];
+        if (getenv('APP_ENV') === 'dev') {
+            $files[] = 'config.dev.yaml';
+        }
+        $files[] = '?config.yaml';
+        $config = Config::load($files);
 
         $data = $config->all();
         array_walk_recursive($data, function ($value, $key): void {
