@@ -26,7 +26,7 @@ class SaleLogController
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(
      *             @OA\Property(property="id", type="integer"),
-     *             @OA\Property(property="reported_at", type="string", description="ISO 8601"),
+     *             @OA\Property(property="created_at", type="string", description="time of the report, ISO 8601"),
      *             @OA\Property(property="client_ip", type="string", nullable=true),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="reported_id", type="string", description="item id as sent by the cashpoint"),
@@ -51,7 +51,7 @@ class SaleLogController
         }
 
         $reports = SaleReportQuery::create()
-            ->orderByReportedAt(Criteria::DESC)
+            ->orderByCreatedAt(Criteria::DESC)
             ->orderById(Criteria::DESC)
             ->find();
         // load all entries at once instead of one query per report

@@ -142,7 +142,7 @@ function countText(report: SaleReport): string {
         <tbody v-for="{ report, items } in shownReports" :key="report.id">
           <tr class="table-light">
             <th colspan="5" class="fw-normal">
-              <b>{{ dateTime.format(new Date(report.reported_at)) }}</b>
+              <b>{{ dateTime.format(new Date(report.created_at)) }}</b>
               <span class="text-body-secondary ms-2">
                 Meldung {{ report.id }}<template v-if="report.client_ip"> von {{ report.client_ip }}</template>:
                 {{ countText(report) }}

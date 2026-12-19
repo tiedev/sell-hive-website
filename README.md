@@ -452,11 +452,12 @@ Sales log: until the tables exist, the cashpoint cannot report sold items (HTTP 
 ```sql
 CREATE TABLE sale_report
 (
-    id          INTEGER   NOT NULL AUTO_INCREMENT,
-    reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    client_ip   VARCHAR(45),
+    id         INTEGER NOT NULL AUTO_INCREMENT,
+    client_ip  VARCHAR(45),
+    created_at TIMESTAMP NULL,
+    updated_at TIMESTAMP NULL,
     PRIMARY KEY (id),
-    INDEX sale_report_reported_at (reported_at)
+    INDEX sale_report_created_at (created_at)
 ) ENGINE = InnoDB;
 
 CREATE TABLE sale_report_item
@@ -469,6 +470,8 @@ CREATE TABLE sale_report_item
     seller_id         INTEGER,
     item_name         VARCHAR(128),
     item_price        SMALLINT,
+    created_at        TIMESTAMP NULL,
+    updated_at        TIMESTAMP NULL,
     PRIMARY KEY (id),
     INDEX sale_report_item_item_id (item_id),
     INDEX sale_report_item_fi_832a6c (fk_sale_report_id),

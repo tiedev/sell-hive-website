@@ -78,12 +78,12 @@
     <!-- sales log: one report per call of the cashpoint (confirm/sold) -->
     <table name="sale_report">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
-        <!-- time of the report, also stored as sold time of the items -->
-        <column name="reported_at" type="timestamp" required="true"/>
         <!-- ip address of the cashpoint -->
         <column name="client_ip" type="varchar" size="45"/>
-        <index name="sale_report_reported_at">
-            <index-column name="reported_at"/>
+        <!-- created_at: time of the report, also stored as sold time of the items -->
+        <behavior name="timestampable"/>
+        <index name="sale_report_created_at">
+            <index-column name="created_at"/>
         </index>
     </table>
 
@@ -100,6 +100,7 @@
         <column name="seller_id" type="integer"/>
         <column name="item_name" type="varchar" size="128"/>
         <column name="item_price" type="smallint"/>
+        <behavior name="timestampable"/>
         <foreign-key foreignTable="sale_report" onDelete="cascade">
             <reference local="fk_sale_report_id" foreign="id"/>
         </foreign-key>

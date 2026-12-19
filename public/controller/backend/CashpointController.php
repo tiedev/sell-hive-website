@@ -162,17 +162,18 @@ class CashpointController
             $this->logger->warning('analog_items are not supported anymore and ignored');
         }
 
-        $transferTime = time();
-
-        $out = ['item_ids' => ['sold' => 0, 'already_sold' => 0, 'unknown' => 0, 'invalid' => 0], 'timestamp' => $transferTime];
-
         // sales log: every report with every reported id, stored together with the items (all or nothing)
         $connection = Propel::getWriteConnection(Map\SaleReportTableMap::DATABASE_NAME);
         $connection->beginTransaction();
         try {
             $report = new SaleReport();
-            $report->setReportedAt($transferTime);
             $report->setClientIp($request->getServerParams()['REMOTE_ADDR'] ?? null);
+            $report->save($connection);
+
+            // time of the report (created_at, set by timestampable) is the sold time of the items
+            $transferTime = $report->getCreatedAt()->getTimestamp();
+
+            $out = ['item_ids' => ['sold' => 0, 'already_sold' => 0, 'unknown' => 0, 'invalid' => 0], 'timestamp' => $transferTime];
 
             foreach ($in['item_ids'] as $itemId) {
                 $logEntry = new SaleReportItem();

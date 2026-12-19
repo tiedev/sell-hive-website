@@ -229,7 +229,7 @@ export interface SaleReportItem {
 /** sales log: one call of the cashpoint reporting sold items */
 export interface SaleReport {
   id: number
-  reported_at: string // ISO 8601
+  created_at: string // time of the report, ISO 8601
   client_ip: string | null
   items: SaleReportItem[]
 }

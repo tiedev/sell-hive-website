@@ -11,7 +11,7 @@ class SaleReport extends BaseSaleReport
     {
         $array = array();
         $array['id'] = $this->getId();
-        $array['reported_at'] = $this->getReportedAt('c');
+        $array['created_at'] = $this->getCreatedAt('c');
         $array['client_ip'] = $this->getClientIp();
         $array['items'] = array();
         foreach ($this->getSaleReportItems() as $item) {
