@@ -18,7 +18,7 @@ async function doLogin(): Promise<void> {
     const result = await api.login(login.mail, login.password)
     if (result.login) {
       const role = result.admin ? 'admin' : 'seller'
-      setRole(role)
+      await setRole(role)
       await router.push(homeOf(role))
     } else {
       loginFailed.value = true
@@ -48,15 +48,13 @@ async function doRemind(mail: string): Promise<void> {
 }
 
 // --- registration -------------------------------------------------------------------------
-const emptyRegistration = (): RegisterInput => ({ mail: '', firstName: '', lastName: '', limit: '', contract: false })
+const emptyRegistration = (): RegisterInput => ({ mail: '', limit: '', contract: false })
 const register = reactive(emptyRegistration())
 const registerResult = ref<RegisterResult | null>(null)
 
 const registerMessages = {
   mailInvalid: 'E-Mail-Adresse ist nicht gültig.',
   mailExists: 'E-Mail-Adresse ist bereits registriert.',
-  firstName: 'Vorname ist nicht gültig.',
-  lastName: 'Nachname ist nicht gültig.',
   limit: 'Wunschkontingent muss zwischen 1 und 50 liegen.',
 }
 
@@ -200,17 +198,6 @@ async function doRegister(): Promise<void> {
             <span class="invalid-feedback">
               {{ registerResult?.mail === 'exists' ? registerMessages.mailExists : registerMessages.mailInvalid }}
             </span>
-          </div>
-          <div class="mb-3">
-            <input v-model="register.firstName" type="text" class="form-control"
-                   :class="registerState('firstName')" placeholder="Vorname" title="Vorname:"
-                   autocomplete="given-name">
-            <span class="invalid-feedback">{{ registerMessages.firstName }}</span>
-          </div>
-          <div class="mb-3">
-            <input v-model="register.lastName" type="text" class="form-control" :class="registerState('lastName')"
-                   placeholder="Nachname" title="Nachname:" autocomplete="family-name">
-            <span class="invalid-feedback">{{ registerMessages.lastName }}</span>
           </div>
           <div class="mb-3">
             <input v-model="register.limit" type="text" inputmode="numeric" class="form-control"

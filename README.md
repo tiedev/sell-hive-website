@@ -44,6 +44,16 @@ Every report of sold items is stored in the sales log (tables `sale_report` and 
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
 its first report. The former field `analog_items` (items without registration) is not supported anymore.
 
+### Seller profile
+
+Sellers register with mail address, desired number of items and the contract only. After the login they enter first
+name, name, street, house number, postal code, city and IBAN on the page *Meine Daten* (first menu entry, start page
+as long as a field is missing). The mail address can not be changed there; the other fields can be changed until the
+first item of the seller is marked as handed over (`transfered`). Every field may be left empty and completed later.
+The IBAN is checked with its check digits and stored without spaces. The admin sees the data in the dialog
+*Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales
+log, item list, cashpoint export) show the mail address instead.
+
 ### Donations and multiple sales
 
 The admin enables per seller (dialog *Verkäufer bearbeiten*) that the seller may mark items that
@@ -314,6 +324,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | fee rules (table `fee_rule`)             | see below                                 |
 | sales log (tables `sale_report`, `sale_report_item`) | see below                     |
 | donations and multiple sales (table `item_sale`, new columns) | see below            |
+| seller profile (address, IBAN; name optional) | see below                            |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -406,4 +417,18 @@ CREATE TABLE item_sale
 
 INSERT INTO item_sale (fk_item_id, price, donation, created_at, updated_at)
     SELECT id, price, 0, sold, sold FROM item WHERE sold IS NOT NULL;
+```
+
+Seller profile: until the columns exist, the seller management, the login status and the page *Meine Daten* fail;
+until the names are optional, registering fails (the registration does not ask for the name anymore).
+
+```sql
+ALTER TABLE seller
+    MODIFY last_name VARCHAR(64) NULL,
+    MODIFY first_name VARCHAR(64) NULL,
+    ADD street       VARCHAR(128) NULL AFTER first_name,
+    ADD house_number VARCHAR(16)  NULL AFTER street,
+    ADD zip          VARCHAR(10)  NULL AFTER house_number,
+    ADD city         VARCHAR(64)  NULL AFTER zip,
+    ADD iban         VARCHAR(34)  NULL AFTER city;
 ```

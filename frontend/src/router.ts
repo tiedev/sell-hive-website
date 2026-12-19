@@ -14,6 +14,7 @@ export const router = createRouter({
   routes: [
     { path: '/', component: PublicView, meta: { role: 'guest' } },
     // seller
+    { path: '/profile', component: () => import('./views/ProfileView.vue'), meta: { role: 'seller' } },
     { path: '/items', component: () => import('./views/ItemManagerView.vue'), meta: { role: 'seller' } },
     { path: '/labels', component: () => import('./views/LabelCreatorView.vue'), meta: { role: 'seller' } },
     { path: '/handover', component: () => import('./views/HandoverView.vue'), meta: { role: 'seller' } },

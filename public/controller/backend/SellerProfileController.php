@@ -61,10 +61,10 @@ class SellerProfileController
      *         @OA\Property(property="city", type="string", nullable=true, description="1 to 64 letters, spaces, the characters of validation.sellerName and . ' ( ) /"),
      *         @OA\Property(property="iban", type="string", nullable=true, description="valid IBAN (check digits), spaces allowed; stored without spaces in upper case", example="DE89 3704 0044 0532 0130 00")
      *     )),
-     *     @OA\Response(response="200", description="valid and the saved profile, or for each invalid field the field name with 'invalid'",
+     *     @OA\Response(response="200", description="valid and the saved profile (profile, only if valid), or for each invalid field the field name with 'invalid'",
      *         @OA\JsonContent(
      *             @OA\Property(property="valid", type="boolean"),
-     *             @OA\Property(property="profile", ref="#/components/schemas/SellerProfile", description="only if valid"),
+     *             @OA\Property(property="profile", ref="#/components/schemas/SellerProfile"),
      *             @OA\Property(property="first_name", type="string", enum={"invalid"}),
      *             @OA\Property(property="last_name", type="string", enum={"invalid"}),
      *             @OA\Property(property="street", type="string", enum={"invalid"}),

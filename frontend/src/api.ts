@@ -1,7 +1,8 @@
 import type {
   AppConfig, AuthState, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount, ItemInput,
   ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
-  SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, Settlement,
+  SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, SellerProfile, SellerProfileInput,
+  SellerProfileSaveResult, Settlement,
 } from './types'
 
 /**
@@ -73,6 +74,10 @@ export const api = {
   editItem: (id: number, input: Partial<ItemInput> | { unlabel: true }) =>
     post<ItemSaveResult>(`backend/item/${id}`, input),
   deleteItem: (id: number) => del<void>(`backend/item/${id}`),
+
+  // name, address and IBAN of the logged in seller
+  profile: () => get<SellerProfile>('backend/seller/profile'),
+  saveProfile: (input: SellerProfileInput) => post<SellerProfileSaveResult>('backend/seller/profile', input),
 
   // limit of the logged in seller
   limit: () => get<SellerLimit>('backend/seller/limit'),

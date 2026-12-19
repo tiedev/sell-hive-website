@@ -9,6 +9,8 @@ interface Session {
   role: Role
   /** enabled for the logged in seller by the admin: may mark items */
   permissions: { donation: boolean; multiSale: boolean }
+  /** the logged in seller has entered name, address and IBAN (page "Meine Daten") */
+  profileComplete: boolean
   config: AppConfig
 }
 
@@ -17,6 +19,7 @@ export const session = reactive<Session>({
   loaded: false,
   role: 'guest',
   permissions: { donation: false, multiSale: false },
+  profileComplete: false,
   config: {
     online: true,
     displayTestModeInfo: false,
@@ -35,20 +38,28 @@ export async function loadSession(): Promise<void> {
   session.loaded = true
 }
 
-export function setRole(role: Role): void {
+export async function setRole(role: Role): Promise<void> {
   session.role = role
   setPermissions({ authenticated: role !== 'guest', admin: role === 'admin' })
   if (role === 'seller') {
-    // after the login: what the admin has enabled for the seller
-    api.auth().then(setPermissions).catch(() => {})
+    // after the login: what the admin has enabled for the seller, whether the profile is complete
+    try {
+      setPermissions(await api.auth())
+    } catch {
+      // keep the defaults
+    }
   }
 }
 
 function setPermissions(auth: AuthState): void {
   session.permissions = { donation: !!auth.donation_enabled, multiSale: !!auth.multi_sale_enabled }
+  session.profileComplete = !!auth.profile_complete
 }
 
-/** start page for a role */
+/** start page for a role: a seller without name, address and IBAN starts on the page "Meine Daten" */
 export function homeOf(role: Role): string {
-  return role === 'admin' ? '/sellers' : role === 'seller' ? '/items' : '/'
+  if (role === 'seller') {
+    return session.profileComplete ? '/items' : '/profile'
+  }
+  return role === 'admin' ? '/sellers' : '/'
 }

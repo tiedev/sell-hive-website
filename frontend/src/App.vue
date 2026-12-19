@@ -12,6 +12,7 @@ const navItems = computed(() => {
   switch (session.role) {
     case 'seller':
       return [
+        { to: '/profile', text: 'Meine Daten' },
         { to: '/items', text: 'Spiele' },
         { to: '/labels', text: 'Etiketten' },
         { to: '/handover', text: 'Abgabe' },
