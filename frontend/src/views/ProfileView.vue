@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
+import { formatIban, splitHouseNumber } from '../profileFormat'
 import { session } from '../session'
 import type { SellerProfile, SellerProfileField, SellerProfileInput, SellerProfileSaveResult } from '../types'
 
@@ -24,24 +25,14 @@ const invalidTexts: Record<SellerProfileField, string> = {
 }
 
 /**
- * Browsers store street and house number as one line (autocomplete "address-line1") and fill it into the street
- * field: if the house number is still empty, a trailing number (e.g. "12a", "12 a", "12-14", "7/1") moves there.
- * Only on leaving the field, so that typing "Straße des 17. Juni" is not split halfway.
+ * A street line filled by the browser contains the house number: it moves to the empty house number field. Only on
+ * leaving the street field, so that typing "Straße des 17. Juni" is not split halfway.
  */
-function splitHouseNumber(): void {
-  if (form.house_number.trim() !== '') {
-    return
+function moveHouseNumber(): void {
+  const split = form.house_number.trim() === '' ? splitHouseNumber(form.street) : null
+  if (split) {
+    [form.street, form.house_number] = split
   }
-  const match = form.street.trim().match(/^(.*\p{L}.*?)\s+(\d+(?:\s?[a-zA-Z])?(?:\s?[-\/]\s?\d+(?:\s?[a-zA-Z])?)?)$/u)
-  if (match) {
-    form.street = match[1]
-    form.house_number = match[2]
-  }
-}
-
-/** IBAN in groups of four, as printed on bank cards */
-function formatIban(iban: string | null): string {
-  return (iban ?? '').replace(/(.{4})/g, '$1 ').trim()
 }
 
 function fill(loaded: SellerProfile): void {
@@ -139,7 +130,7 @@ async function save(): Promise<void> {
         <label class="form-label" for="profileStreet">Straße</label>
         <input id="profileStreet" v-model="form.street" type="text" class="form-control" :class="state('street')"
                maxlength="128" name="address-line1" autocomplete="section-seller address-line1"
-               :disabled="profile.locked" @change="splitHouseNumber">
+               :disabled="profile.locked" @change="moveHouseNumber">
         <div class="invalid-feedback">{{ invalidTexts.street }}</div>
       </div>
       <div class="col-md-3">

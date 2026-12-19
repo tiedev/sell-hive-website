@@ -4,6 +4,7 @@ import BaseModal from './BaseModal.vue'
 import { ApiError, api } from '../api'
 import { errorDialog } from '../dialogs'
 import { phpDateToIso, tomorrowIso } from '../format'
+import { formatIban } from '../profileFormat'
 import type { Seller, SellerEditResult } from '../types'
 
 const props = defineProps<{ sellerId: number }>()
@@ -59,7 +60,7 @@ async function save(): Promise<void> {
         <div>{{ [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '–' }}</div>
         <div>{{ [profile.street, profile.house_number].filter(Boolean).join(' ') || '–' }}</div>
         <div>{{ [profile.zip, profile.city].filter(Boolean).join(' ') || '–' }}</div>
-        <div class="font-monospace">IBAN {{ profile.iban?.replace(/(.{4})/g, '$1 ').trim() || '–' }}</div>
+        <div class="font-monospace">IBAN {{ formatIban(profile.iban) || '–' }}</div>
       </template>
       <div v-else class="text-body-secondary">noch keine Angaben</div>
       <div v-if="!profile.profile_complete" class="text-warning-emphasis">Angaben unvollständig</div>

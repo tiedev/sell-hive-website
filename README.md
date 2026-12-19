@@ -157,6 +157,7 @@ packages into `frontend/node_modules` (also used by IntelliJ for code completion
 ```
 docker compose logs -f frontend                                                    # dev server log
 docker compose run --rm --no-deps frontend npm run build                           # type check + build into frontend/dist
+docker compose run --rm --no-deps frontend npm test                                # unit tests (Vitest, src/**/*.test.ts)
 docker compose run --rm --no-deps frontend npm install <package>                   # add a package
 ```
 
