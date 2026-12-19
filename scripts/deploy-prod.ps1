@@ -2,8 +2,8 @@
 #   1. checks (Docker, .env.prod, git state) and confirmation
 #   2. copies the project into build/prod (the working directory stays untouched)
 #   3. builds it there: composer install --no-dev, propel config/sql/model with the production database,
-#      and the frontend (vite build), which is copied into build/prod/public next to the REST API
-#   4. uploads build/prod/public to the web server via FTP(S) - only new / changed files, nothing is deleted
+#      and the frontend (vite build), which is copied into build/prod/backend/public next to the REST API
+#   4. uploads build/prod/backend/public to the web server via FTP(S) - only new / changed files, nothing is deleted
 #
 # Configuration: .env.prod (template: .env.prod.dist)
 #
@@ -103,18 +103,19 @@ if ($DryRun) {
 # --- 1. copy project into build/prod -----------------------------------------------------------
 Write-Host "`n=== Copy project to build/prod ===" -ForegroundColor Cyan
 $buildDir = Join-Path $root 'build\prod'
-New-Item -ItemType Directory -Force (Join-Path $buildDir 'public') | Out-Null
+$buildBackend = Join-Path $buildDir 'backend'
+New-Item -ItemType Directory -Force (Join-Path $buildBackend 'public') | Out-Null
 
 # local / generated / user data is not copied; vendor and bootstrap are kept in build/prod (faster installs)
-Copy-Directory (Join-Path $root 'public') (Join-Path $buildDir 'public') `
+Copy-Directory (Join-Path $root 'backend\public') (Join-Path $buildBackend 'public') `
     -excludeDirs 'vendor', 'twigcache', 'pdf' `
     -excludeFiles 'config.yaml', 'config.dev.yaml'
-Copy-Directory (Join-Path $root 'config') (Join-Path $buildDir 'config') -excludeFiles 'propel.xml'
-Copy-Directory (Join-Path $root 'scripts') (Join-Path $buildDir 'scripts')
+Copy-Directory (Join-Path $root 'backend\config') (Join-Path $buildBackend 'config') -excludeFiles 'propel.xml'
+Copy-Directory (Join-Path $root 'backend\scripts') (Join-Path $buildBackend 'scripts')
 # node_modules is kept in build/prod/frontend (faster installs), dist is always built new
 Copy-Directory (Join-Path $root 'frontend') (Join-Path $buildDir 'frontend') -excludeDirs 'node_modules', 'dist'
 Remove-Item -Recurse -Force (Join-Path $buildDir 'frontend\dist') -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $root 'composer.json'), (Join-Path $root 'composer.lock') $buildDir -Force
+Copy-Item (Join-Path $root 'backend\composer.json'), (Join-Path $root 'backend\composer.lock') $buildBackend -Force
 Write-Host "done."
 
 # --- 2. production build -------------------------------------------------------------------------
@@ -123,9 +124,9 @@ Invoke-Step 'Production build (composer build:prod)' {
 }
 
 # make sure the production database is configured in the generated propel config
-$propelConfig = Get-Content (Join-Path $buildDir 'public\propel\config.php') -Raw
+$propelConfig = Get-Content (Join-Path $buildBackend 'public\propel\config.php') -Raw
 if ($propelConfig -notmatch [regex]::Escape("'dsn' => '$($envValues['DB_DSN'])'")) {
-    Stop-Deployment 'generated public/propel/config.php does not contain the production DB_DSN'
+    Stop-Deployment 'generated backend/public/propel/config.php does not contain the production DB_DSN'
 }
 
 Invoke-Step 'Frontend build (npm ci, vite build)' {
@@ -137,8 +138,8 @@ if (-not (Test-Path (Join-Path $buildDir 'frontend\dist\index.html'))) {
 }
 
 # the frontend is delivered as static files from the same directory as the REST API (same origin)
-Write-Host "`n=== Copy frontend into build/prod/public ===" -ForegroundColor Cyan
-Copy-Directory (Join-Path $buildDir 'frontend\dist') (Join-Path $buildDir 'public') -Merge
+Write-Host "`n=== Copy frontend into build/prod/backend/public ===" -ForegroundColor Cyan
+Copy-Directory (Join-Path $buildDir 'frontend\dist') (Join-Path $buildBackend 'public') -Merge
 Write-Host "done."
 
 # --- 3. upload ---------------------------------------------------------------------------------------

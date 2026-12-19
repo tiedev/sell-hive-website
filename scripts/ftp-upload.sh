@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uploads /src (= build/prod/public) to the web server via FTP(S).
+# Uploads /src (= build/prod/backend/public) to the web server via FTP(S).
 # Runs in the 'ftp-upload' container, called by scripts/deploy-prod.ps1.
 #
 # Configuration (from .env.prod, see compose.yaml):

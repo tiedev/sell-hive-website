@@ -10,19 +10,34 @@ All items can paid on a single cash point with an electronic register.
 | Part     | Directory   | Technology                                   | Purpose                                              |
 |----------|-------------|----------------------------------------------|------------------------------------------------------|
 | Frontend | `frontend/` | Vue 3, TypeScript, Vite, Bootstrap 5         | user interface (single page application)             |
-| Backend  | `public/`   | PHP 8.3, Slim 4, Propel, MariaDB             | REST API (`/backend/...`), API docs (`/api`), PDFs   |
+| Backend  | `backend/`  | PHP 8.3, Slim 4, Propel, MariaDB             | REST API (`/backend/...`), API docs (`/api`), PDFs   |
 
 The frontend only talks to the backend via the JSON REST API. In production both are delivered from the same
 web server and directory (same origin): the frontend as static files (`index.html`, `assets/`, `img/`, `data/`),
-everything else goes to `index.php` (see `public/.htaccess`). Same origin means the PHP session cookie works without
+everything else goes to `index.php` (see `backend/public/.htaccess`). Same origin means the PHP session cookie works without
 CORS or cross-site cookie settings, and nothing else has to be hosted. PHP is not involved in delivering the frontend.
+
+The backend (`backend/`) is a Composer project of its own; Docker configuration (`compose.yaml`, `docker/`) and the
+scripts for development and deployment (`scripts/`, `.run/`) stay in the project root:
+
+| File / directory              | Content                                                                     |
+|-------------------------------|-----------------------------------------------------------------------------|
+| `composer.json`, `.lock`      | PHP dependencies and all build steps (see *Composer scripts*)               |
+| `config/`                     | Propel: database schema (`schema.xml`) and connection (`propel.xml.dist`)   |
+| `public/`                     | web root: `index.php` (routes), `.htaccess`, application configuration      |
+| `public/controller/`          | REST endpoints with their OpenAPI annotations                               |
+| `public/service/`, `entity/`  | business logic (fees, mails, PDFs, validation) and data structures          |
+| `public/propel/model/`        | Propel model classes (`Base/`, `Map/` are generated)                        |
+| `public/templates/`           | Twig templates: mails, Swagger UI page                                      |
+| `tests/`, `phpunit.xml.dist`  | PHPUnit tests; HTTP requests (`*.http`) and SoapUI project for manual tests |
+| `scripts/clean-dir.php`       | helper of the composer scripts                                              |
 
 ## Service Description
 
 ### API documentation
 
-All endpoints of the REST API are documented with OpenAPI annotations in the controllers (`public/controller/`,
-shared schemas in `public/entity/` and `SwaggerController`) and shown by Swagger UI on `<base url>/api`
+All endpoints of the REST API are documented with OpenAPI annotations in the controllers (`backend/public/controller/`,
+shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by Swagger UI on `<base url>/api`
 (locally http://localhost:8080/api, raw: `/swagger.json`). `<base url>` is the URL of the website including
 `common.basePath`. A new or changed endpoint needs its annotation, otherwise it is missing there.
 
@@ -147,7 +162,7 @@ The frontend (`frontend/`) is a Vue 3 single page application written in TypeScr
 | `src/router.ts`           | pages (hash URLs like `#/items`) and which role (guest / seller / admin) may see them |
 | `src/session.ts`          | logged in role and the frontend settings (`context` section of the configuration) |
 | `src/views/`              | pages; `src/components/` dialogs                                               |
-| `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)        |
+| `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)         |
 
 The container `frontend` runs the Vite dev server on http://localhost:5173 with hot reload: changes in
 `frontend/src` show up in the browser immediately. It forwards `/backend`, `/pdf`, `/api` and `/swagger.json` to the
@@ -191,12 +206,12 @@ like `@localhost` and the mail is not sent at all. If a mail does not arrive, th
 docker compose logs -f app | Select-String "mail"          # look for "mailing failed"
 ```
 
-### Dependencies (`public/vendor`)
+### Dependencies (`backend/public/vendor`)
 
-The container uses `public/vendor` from a Docker volume, not from the Windows file system: reading the
+The container uses `backend/public/vendor` from a Docker volume, not from the Windows file system: reading the
 ~5000 PHP files through the Docker Desktop file sharing made every request take ~10 s (now ~0.1 s).
 
-`public/vendor` on Windows is only a **copy for IntelliJ** (autocompletion, debugging into libraries).
+`backend/public/vendor` on Windows is only a **copy for IntelliJ** (autocompletion, debugging into libraries).
 `Local: Start` and `Local: Build` update it automatically when the installed packages changed
 (takes about a minute). After running composer commands manually (e.g. `composer update`):
 
@@ -204,7 +219,7 @@ The container uses `public/vendor` from a Docker volume, not from the Windows fi
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sync-vendor.ps1 [-Force]
 ```
 
-Changes to files in `public/vendor` on Windows have no effect on the application.
+Changes to files in `backend/public/vendor` on Windows have no effect on the application.
 To reinstall everything from scratch: `docker compose down`, `docker volume rm sell-hive_vendor`, `Local: Start`.
 
 ### Debugging (Xdebug)
@@ -241,24 +256,25 @@ If no connection arrives in IntelliJ: allow IntelliJ in the Windows firewall (pr
 
 ### Application configuration
 
-The configuration is merged from these files in `public/`:
+The configuration is merged from these files in `backend/public/`:
 
 1. `config.dist.yaml` – defaults (versioned); secrets are `need2configure`, the app refuses to start until they are set
 2. `config.dev.yaml` – local development values (versioned), **only loaded if `APP_ENV=dev`**, which `compose.yaml` sets
 3. `config.yaml` – local overrides / production values (not versioned)
 
-For production create `public/config.yaml` on the server with all `need2configure` values.
+For production create `config.yaml` on the server (next to `index.php`) with all `need2configure` values.
 `config.dev.yaml` is ignored there because `APP_ENV` is not set.
 
 ### Composer scripts
 
-All build steps are composer scripts (`composer.json`), run them with `docker compose exec app composer <script>`:
+All build steps are composer scripts (`backend/composer.json`), run them with `docker compose exec app composer <script>`
+(the working directory of the container is `backend/`, all paths below are relative to it):
 
 | Script           | Description                                                          |
 |------------------|----------------------------------------------------------------------|
 | `build`          | `composer install`, propel config/sql/model, unit tests              |
 | `build:prod`     | `composer install --no-dev`, propel config/sql/model                 |
-| `test`           | PHPUnit tests in `tests/`                                            |
+| `test`           | PHPUnit tests in `backend/tests/`                                    |
 | `propel:config`  | generate `public/propel/config.php` (+ `loadDatabase.php`)           |
 | `propel:sql`     | generate SQL from `config/schema.xml` into `public/propel/sql`       |
 | `propel:model`   | clean and regenerate the propel model classes                        |
@@ -270,9 +286,9 @@ All build steps are composer scripts (`composer.json`), run them with `docker co
 
 ### Database configuration
 
-`config/propel.xml.dist` reads the connection from the environment variables
+`backend/config/propel.xml.dist` reads the connection from the environment variables
 `DB_DSN`, `DB_USER`, `DB_PASSWORD` and `DB_CONNECTION_CLASS`.
-For development they are set in `compose.yaml`, no local `config/propel.xml` is needed.
+For development they are set in `compose.yaml`, no local `backend/config/propel.xml` is needed.
 
 ### Production build & deployment
 
@@ -299,8 +315,8 @@ Steps:
 3. **Build** there with `composer build:prod`: `composer install --no-dev`, propel config / sql / model with the
    production database (container `prod-build`)
 4. **Build the frontend** with `npm ci` and `npm run build` (container `frontend-build`) and copy
-   `build/prod/frontend/dist` into `build/prod/public`, next to `index.php`
-5. **Upload** `build/prod/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
+   `build/prod/frontend/dist` into `build/prod/backend/public`, next to `index.php`
+5. **Upload** `build/prod/backend/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
 
 Upload rules:
 
@@ -311,12 +327,12 @@ Upload rules:
   `propel/sql/`, `propel/diff/`
 - the server needs its own `config.yaml` with the production values (see *Application configuration*)
 
-After each run (also the dry run) the complete production build is available in `build/prod/public`,
+After each run (also the dry run) the complete production build is available in `build/prod/backend/public`,
 e.g. to check it or to upload it manually.
 
 ### Database changes in production
 
-The deployment does not change the production database. Schema changes in `config/schema.xml` have to be applied
+The deployment does not change the production database. Schema changes in `backend/config/schema.xml` have to be applied
 by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of the code that needs them:
 
 | Change                                   | SQL                                       |

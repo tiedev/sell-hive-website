@@ -19,6 +19,9 @@ jobs:
   backend:
     name: Backend (PHPUnit)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v7
 
@@ -35,13 +38,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/composer
-          key: composer-${{ hashFiles('composer.lock') }}
+          key: composer-${{ hashFiles('backend/composer.lock') }}
           restore-keys: composer-
 
       - name: Install dependencies
         run: composer install --no-interaction --no-progress
 
-      # the generated model classes (public/propel/model/Base, Map) are not versioned; the unit tests need no database,
+      # the generated model classes (backend/public/propel/model/Base, Map) are not versioned; the unit tests need no database,
       # the connection values only fill the generated configuration
       - name: Generate Propel model
         run: composer propel:model
