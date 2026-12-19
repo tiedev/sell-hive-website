@@ -32,12 +32,6 @@ common:
     baseUrl: localhost:5173
     basePath: ""
 
-context:
-    online: true
-    displayTestModeInfo: true
-    enableRegistration: true
-    itemsTransferred: false
-
 cashpoint:
     secret: dev
 

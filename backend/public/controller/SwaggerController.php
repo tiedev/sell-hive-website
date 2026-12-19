@@ -88,7 +88,12 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till"},
+ *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till"},
+ *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
+ *     @OA\Property(property="test_mode_until", type="string", format="date", nullable=true, example="2027-01-15", description="the start page shows the test mode notice with this date up to and including this day; null: no test mode (default)"),
+ *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
+ *     @OA\Property(property="many_items_message", type="boolean", description="notice on the start page: many registrations, limits only in small steps (default false)"),
+ *     @OA\Property(property="too_much_items_message", type="boolean", description="notice on the start page: no more limit increases (default false)"),
  *     @OA\Property(property="seller_limit_max_step", type="integer", minimum=1, maximum=1000, example=300, description="a seller may ask for at most this many items on the registration, or this many more than he has in a limit request (default 300)"),
  *     @OA\Property(property="seller_limit_auto_accept", type="integer", minimum=0, maximum=1000, example=10, description="a limit up to this value is granted at once on the registration, a higher request is sent to the admin (default 10)"),
  *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)")

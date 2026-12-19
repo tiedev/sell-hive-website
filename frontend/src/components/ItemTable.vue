@@ -16,8 +16,6 @@ import type { Item, ItemInput, ItemSaveResult } from '../types'
  */
 const props = defineProps<{
   items: Item[]
-  /** no changes possible (items already transferred to the cash point system) */
-  readonly: boolean
   /** limit not reached yet */
   canAdd: boolean
 }>()
@@ -81,7 +79,7 @@ watch(() => props.items, (items) => {
   }
 }, { immediate: true, deep: 1 })
 
-const editable = (item: Item) => !props.readonly && item.state === 'created' && item.id in drafts
+const editable = (item: Item) => item.state === 'created' && item.id in drafts
 
 function fieldClass(id: number | 'new', field: Field): Record<string, boolean> {
   return {
@@ -266,7 +264,7 @@ function onEnter(row: number, col: number): void {
         </tr>
 
         <!-- new item -->
-        <tr v-if="!readonly && canAdd" class="table-light">
+        <tr v-if="canAdd" class="table-light">
           <td class="text-end text-muted">{{ items.length + 1 }}</td>
           <td>
             <input v-model="newDraft.name" type="text" class="form-control form-control-sm"
@@ -324,12 +322,12 @@ function onEnter(row: number, col: number): void {
     </template>
   </div>
 
-  <div v-if="!readonly && !canAdd" class="alert alert-warning py-2" role="alert">
+  <div v-if="!canAdd" class="alert alert-warning py-2" role="alert">
     {{ itemInvalidTexts.limit }}
     <button type="button" class="btn btn-sm btn-success ms-2" @click="emit('limitRequest')">mehr Spiele?</button>
   </div>
 
-  <p v-if="!readonly" class="small text-muted">
+  <p class="small text-muted">
     Änderungen werden beim Verlassen eines Feldes gespeichert. Enter springt in die nächste Zeile bzw. fügt das neue
     Spiel hinzu, Esc verwirft die Änderung eines Feldes. Nur Spiele ohne Etikett können bearbeitet werden.
   </p>

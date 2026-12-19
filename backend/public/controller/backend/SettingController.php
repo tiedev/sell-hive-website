@@ -50,6 +50,11 @@ class SettingController
      *         @OA\JsonContent(
      *             @OA\Property(property="valid", type="boolean"),
      *             @OA\Property(property="settings", ref="#/components/schemas/Settings"),
+     *             @OA\Property(property="online", type="string", enum={"invalid"}),
+     *             @OA\Property(property="test_mode_until", type="string", enum={"invalid"}),
+     *             @OA\Property(property="registration_enabled", type="string", enum={"invalid"}),
+     *             @OA\Property(property="many_items_message", type="string", enum={"invalid"}),
+     *             @OA\Property(property="too_much_items_message", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_max_step", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_auto_accept", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"})

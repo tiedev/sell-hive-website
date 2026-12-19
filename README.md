@@ -71,12 +71,21 @@ log, item list, cashpoint export) show the mail address instead.
 
 ### Settings
 
-The admin manages on the page *Einstellungen* the limit of the sellers: the maximum desired number of items
-(registration, and how many more than entered in a limit request), the limit granted at once on the registration
-(a higher request goes to the admin by mail) and the day after which the limit of new sellers is reset to their
-number of items (job `DELETE /backend/seller/limit/{secret}`). They are stored in the table `config`; a setting
-never saved has its default value (300, 10, no reset). Formerly they were `seller.limit.maxStep`, `autoAccept` and
-`initTill` in the configuration file, which are not read anymore.
+The admin manages on the page *Einstellungen* (stored in the table `config`, a setting never saved has the default
+value in brackets):
+
+- **website**: online (yes) – offline the website shows only a notice and a login for the admin, who can still use
+  all pages; registration possible (no); test mode until a day (none) – the start page shows the test mode notice
+  with this date up to and including the day, then it disappears by itself
+- **notices on the start page**: many registrations (no), no more limit increases (no)
+- **limit of the sellers**: the maximum desired number of items (300; registration, and how many more than entered
+  in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
+  mail, the start page names this number) and the day after which the limit of new sellers is reset to their number
+  of items (no reset; job `DELETE /backend/seller/limit/{secret}`)
+
+Formerly these were the section `context` and `seller.limit.maxStep`, `autoAccept`, `initTill` of the configuration
+file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the
+cashpoint) was dropped: items are protected by their state – only items not yet labeled can be changed or deleted.
 
 ### Donations and multiple sales
 
@@ -169,7 +178,7 @@ The frontend (`frontend/`) is a Vue 3 single page application written in TypeScr
 |---------------------------|--------------------------------------------------------------------------------|
 | `src/api.ts`, `types.ts`  | all calls of the REST API and their data structures                            |
 | `src/router.ts`           | pages (hash URLs like `#/items`) and which role (guest / seller / admin) may see them |
-| `src/session.ts`          | logged in role and the frontend settings (`context` section of the configuration) |
+| `src/session.ts`          | logged in role and the frontend settings (`GET /backend/configuration/context`) |
 | `src/views/`              | pages; `src/components/` dialogs                                               |
 | `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)         |
 
@@ -464,7 +473,8 @@ Settings: the table `config` is in the schema since 2024, but may be missing in 
 `IF NOT EXISTS` makes the statement harmless otherwise. Until the table exists, registering, limit requests, the
 frontend start (`GET /backend/configuration/context`) and the page *Einstellungen* fail. After the deployment,
 check the values on the page *Einstellungen*: the former values of the server's `config.yaml`
-(`seller.limit.maxStep`, `autoAccept`, `initTill`) are not taken over, and can be removed there.
+(section `context`, `seller.limit.maxStep`, `autoAccept`, `initTill`) are not taken over and can be removed there;
+without saved settings the website is online and registering is not possible.
 
 ```sql
 CREATE TABLE IF NOT EXISTS `config`

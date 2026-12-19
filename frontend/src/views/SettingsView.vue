@@ -6,23 +6,36 @@ import { session } from '../session'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
 
 const loaded = ref(false)
-const form = reactive({ seller_limit_max_step: '', seller_limit_auto_accept: '', seller_limit_init_till: '' })
+const form = reactive({
+  online: true,
+  test_mode_until: '',
+  registration_enabled: false,
+  many_items_message: false,
+  too_much_items_message: false,
+  seller_limit_max_step: '',
+  seller_limit_auto_accept: '',
+  seller_limit_init_till: '',
+})
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
 const saved = ref(false)
 
-const invalidTexts: Record<SettingField, string> = {
+const invalidTexts: Partial<Record<SettingField, string>> = {
+  test_mode_until: 'Gültiges Datum oder leer.',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
 }
 
 function fill(settings: Settings): void {
+  form.online = settings.online
+  form.test_mode_until = settings.test_mode_until ?? ''
+  form.registration_enabled = settings.registration_enabled
+  form.many_items_message = settings.many_items_message
+  form.too_much_items_message = settings.too_much_items_message
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
-  // the registration form shows the maximum
-  session.config.sellerLimitMaxStep = settings.seller_limit_max_step
 }
 
 onMounted(async () => {
@@ -46,6 +59,11 @@ async function save(): Promise<void> {
   saved.value = false
   try {
     const answer = await api.saveSettings({
+      online: form.online,
+      test_mode_until: form.test_mode_until || null,
+      registration_enabled: form.registration_enabled,
+      many_items_message: form.many_items_message,
+      too_much_items_message: form.too_much_items_message,
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
@@ -54,6 +72,8 @@ async function save(): Promise<void> {
     if (answer.valid && answer.settings) {
       fill(answer.settings)
       saved.value = true
+      // the frontend settings of this session (start page, registration form, offline)
+      session.config = await api.config()
     }
   } catch {
     errorDialog()
@@ -67,6 +87,49 @@ async function save(): Promise<void> {
   <h1 class="mb-3">Einstellungen</h1>
 
   <form v-if="loaded" style="max-width: 48rem" novalidate @submit.prevent="save">
+    <h2 class="h5 mb-3">Website</h2>
+
+    <div class="mb-3 form-check form-switch">
+      <input id="settingOnline" v-model="form.online" type="checkbox" role="switch" class="form-check-input">
+      <label class="form-check-label" for="settingOnline">Website online</label>
+      <div class="form-text">
+        Offline zeigt die Website nur einen Hinweis. Die Administration kann sich weiterhin anmelden.
+      </div>
+    </div>
+
+    <div class="mb-3 form-check form-switch">
+      <input id="settingRegistration" v-model="form.registration_enabled" type="checkbox" role="switch"
+             class="form-check-input">
+      <label class="form-check-label" for="settingRegistration">Registrierung möglich</label>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="settingTestModeUntil">Testbetrieb bis voraussichtlich</label>
+      <input id="settingTestModeUntil" v-model="form.test_mode_until" type="date" class="form-control"
+             :class="state('test_mode_until')" style="max-width: 12rem">
+      <div class="invalid-feedback">{{ invalidTexts.test_mode_until }}</div>
+      <div class="form-text">
+        Die Startseite weist bis einschließlich zu diesem Tag auf den Testbetrieb hin und nennt das Datum.
+        Danach verschwindet der Hinweis von selbst. Leer: kein Testbetrieb.
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Hinweise auf der Startseite</h2>
+
+    <div class="mb-2 form-check form-switch">
+      <input id="settingManyItems" v-model="form.many_items_message" type="checkbox" role="switch"
+             class="form-check-input">
+      <label class="form-check-label" for="settingManyItems">
+        Viele Anmeldungen: Kontingente nur noch in kleinen Schritten
+      </label>
+    </div>
+
+    <div class="mb-4 form-check form-switch">
+      <input id="settingTooMuchItems" v-model="form.too_much_items_message" type="checkbox" role="switch"
+             class="form-check-input">
+      <label class="form-check-label" for="settingTooMuchItems">Keine weitere Erhöhung der Kontingente</label>
+    </div>
+
     <h2 class="h5 mb-3">Kontingent der Verkäufer</h2>
 
     <div class="mb-3">

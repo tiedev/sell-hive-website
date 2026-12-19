@@ -101,15 +101,10 @@ onMounted(load)
   <template v-if="viewMode === 'table'">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <span class="fw-bold me-2">{{ items.length }} / {{ limit ?? '?' }} Spiele</span>
-      <button type="button" class="btn btn-sm btn-success" :disabled="session.config.itemsTransferred"
-              @click="limitRequestOpen = true">mehr Spiele?</button>
+      <button type="button" class="btn btn-sm btn-success" @click="limitRequestOpen = true">mehr Spiele?</button>
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">alle Etiketten nochmal?</button>
     </div>
-    <p v-if="session.config.itemsTransferred">
-      Die eingetragenen Daten wurden ins Kassensystem übernommen, Spiele hinzuzufügen oder zu bearbeiten ist leider
-      nicht mehr möglich.
-    </p>
-    <ItemTable :items="items" :readonly="session.config.itemsTransferred" :can-add="canAdd"
+    <ItemTable :items="items" :can-add="canAdd"
                @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" />
   </template>
 
@@ -138,10 +133,8 @@ onMounted(load)
         </div>
         <div class="card-footer">
           <template v-if="item.state === 'created'">
-            <button type="button" class="btn btn-sm btn-outline-warning me-1"
-                    :disabled="session.config.itemsTransferred" @click="editor = item.id">bearbeiten</button>
-            <button type="button" class="btn btn-sm btn-outline-danger"
-                    :disabled="session.config.itemsTransferred" @click="remove(item)">löschen</button>
+            <button type="button" class="btn btn-sm btn-outline-warning me-1" @click="editor = item.id">bearbeiten</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" @click="remove(item)">löschen</button>
           </template>
           <button v-if="item.state === 'labeled'" type="button" class="btn btn-sm btn-outline-secondary"
                   @click="unlabel(item)">Etikett nochmal?</button>
@@ -155,17 +148,12 @@ onMounted(load)
           {{ items.length }} / {{ limit ?? '?' }} Spiele
         </div>
         <div class="card-body d-flex justify-content-center">
-          <template v-if="session.config.itemsTransferred">
-            Die eingetragenen Daten wurden ins Kassensystem übernommen, Spiele hinzuzufügen oder zu bearbeiten ist
-            leider nicht mehr möglich.
-          </template>
-          <button v-else type="button" class="btn btn-lg btn-primary align-self-center" @click="editor = 'new'">
+          <button type="button" class="btn btn-lg btn-primary align-self-center" @click="editor = 'new'">
             Spiel hinzufügen
           </button>
         </div>
         <div class="card-footer">
-          <button type="button" class="btn btn-sm btn-success me-1" :disabled="session.config.itemsTransferred"
-                  @click="limitRequestOpen = true">mehr Spiele?</button>
+          <button type="button" class="btn btn-sm btn-success me-1" @click="limitRequestOpen = true">mehr Spiele?</button>
           <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">
             alle Etiketten nochmal?
           </button>

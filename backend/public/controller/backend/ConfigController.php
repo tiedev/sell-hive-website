@@ -3,19 +3,16 @@
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
-use Noodlehaus\Config;
 
 class ConfigController
 {
     private Logger $logger;
-    private Config $config;
     private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config, SettingService $settings)
+    public function __construct(Logger $logger, SettingService $settings)
     {
-        $this->settings = $settings;
         $this->logger = $logger;
-        $this->config = $config;
+        $this->settings = $settings;
     }
 
     /**
@@ -23,18 +20,18 @@ class ConfigController
      *     path="/backend/configuration/context",
      *     tags={"configuration"},
      *     security={},
-     *     summary="settings for the frontend (section 'context' of the configuration)",
+     *     summary="settings for the frontend (from the settings of the admin, see GET /backend/settings)",
      *     @OA\Response(
      *         response="200",
      *         description="successful operation",
      *         @OA\JsonContent(
-     *             @OA\Property(property="online", type="boolean"),
-     *             @OA\Property(property="displayTestModeInfo", type="boolean"),
+     *             @OA\Property(property="online", type="boolean", description="false: the frontend shows only a notice and the login for the admin"),
+     *             @OA\Property(property="testModeUntil", type="string", format="date", nullable=true, description="test mode notice on the start page up to and including this day; null: none (also after the day)"),
      *             @OA\Property(property="enableRegistration", type="boolean"),
      *             @OA\Property(property="manyItemsMessage", type="boolean"),
      *             @OA\Property(property="tooMuchItemsMessage", type="boolean"),
-     *             @OA\Property(property="itemsTransferred", type="boolean"),
-             @OA\Property(property="sellerLimitMaxStep", type="integer", description="maximum desired number of items on the registration (setting seller_limit_max_step)")
+     *             @OA\Property(property="sellerLimitMaxStep", type="integer", description="maximum desired number of items on the registration"),
+     *             @OA\Property(property="sellerLimitAutoAccept", type="integer", description="limit granted at once on the registration")
      *         )
      *     )
      * )
@@ -43,13 +40,7 @@ class ConfigController
     {
         $this->logger->debug('=== ConfigController:getContext(...) ===');
 
-        $context = $this->config->get('context');
-        $out = array();
-        foreach (['online', 'displayTestModeInfo', 'enableRegistration', 'manyItemsMessage', 'tooMuchItemsMessage', 'itemsTransferred'] as $key) {
-            $out[$key] = (bool)($context[$key] ?? false);
-        }
-        // the registration form shows the allowed range of the desired number of items
-        $out['sellerLimitMaxStep'] = $this->settings->sellerLimitMaxStep();
+        $out = $this->settings->context((new DateTime('today'))->format('Y-m-d'));
 
         $this->logger->debug('output', $out);
 

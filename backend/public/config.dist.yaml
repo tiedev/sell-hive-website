@@ -38,15 +38,6 @@ common:
     baseUrl: need2configure
     basePath: need2configure
 
-# settings for the frontend, delivered by GET /backend/configuration/context
-context:
-    online: false
-    displayTestModeInfo: true
-    enableRegistration: false
-    manyItemsMessage: true
-    tooMuchItemsMessage: true
-    itemsTransferred: true
-
 cashpoint:
     secret: need2configure
 

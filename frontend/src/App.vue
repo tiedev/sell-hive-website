@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import GlobalDialogs from './components/GlobalDialogs.vue'
+import OfflineNotice from './components/OfflineNotice.vue'
 import { api } from './api'
 import { homeOf, session, setRole } from './session'
 
@@ -73,15 +74,9 @@ async function logout(): Promise<void> {
   </nav>
 
   <main class="container">
-    <RouterView v-if="session.config.online" />
-
-    <template v-else>
-      <h2>Bremer Spiele-Tage – Flohmarkt</h2>
-      <div class="alert alert-warning mt-4" role="alert">
-        <h4 class="alert-heading">Offline<img src="img/icons/error.png" class="float-end" alt=""></h4>
-        <p class="mb-0">Die Anwendung ist aktuell leider offline.</p>
-      </div>
-    </template>
+    <!-- offline: only a notice and the login for the admin, who can still use all pages -->
+    <RouterView v-if="session.config.online || session.role === 'admin'" />
+    <OfflineNotice v-else />
   </main>
 
   <hr>
