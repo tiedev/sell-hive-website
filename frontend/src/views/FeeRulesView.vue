@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import { confirmDialog, errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
-import { centToEuroText, euroToCent } from '../itemValidation'
+import { centToEuroText, euroToCent, parseDecimal } from '../itemValidation'
 import type { FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, FeeType } from '../types'
 
 const feeTypes: { type: FeeType; text: string }[] = [
@@ -59,12 +59,6 @@ async function reload(): Promise<void> {
   if (testResult.value) {
     await calculateTestPrice()
   }
-}
-
-/** decimal input like "3,5" or "0.5" -> number, NaN if no number */
-function parseDecimal(text: string): number {
-  const value = text.replace('%', '').replace('€', '').trim().replace(',', '.')
-  return /^\d+(\.\d*)?$/.test(value) ? parseFloat(value) : NaN
 }
 
 function percentText(percent: number): string {
