@@ -22,6 +22,7 @@ const navItems = computed(() => {
         { to: '/sellers', text: 'Verkäufer' },
         { to: '/search', text: 'Suche' },
         { to: '/fees', text: 'Gebühren' },
+        { to: '/sales', text: 'Verkaufslog' },
       ]
     default:
       return []

@@ -141,6 +141,11 @@ $app->post('/backend/fee/preview', FeeController::class . ':preview');
 $app->get('/backend/settlement', FeeController::class . ':settlement');
 
 
+/** SaleLogController **/
+// reports of sold items by the cashpoint (admin)
+$app->get('/backend/sales/log', SaleLogController::class . ':list');
+
+
 /** ConfigController **/
 // settings for the frontend
 $app->get('/backend/configuration/context', ConfigController::class . ':getContext');

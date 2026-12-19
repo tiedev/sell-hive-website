@@ -22,6 +22,7 @@ export const router = createRouter({
     { path: '/sellers', component: () => import('./views/SellerManagerView.vue'), meta: { role: 'admin' } },
     { path: '/search', component: () => import('./views/ItemSearchView.vue'), meta: { role: 'admin' } },
     { path: '/fees', component: () => import('./views/FeeRulesView.vue'), meta: { role: 'admin' } },
+    { path: '/sales', component: () => import('./views/SalesLogView.vue'), meta: { role: 'admin' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

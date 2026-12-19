@@ -136,44 +136,29 @@ Call (POST):
 POST data (JSON, header `Content-Type: application/json`):
 ```
 {
-	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>],
-	"analog_items" : [
-		{
-			"seller_name" : "<seller name>",
-			"item_name" : "<item name>",
-			"item_price" : <item price in cent>
-		},
-		...
-	]
+	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>]
 }
 ```
 
-Both fields are required, even if one of them has no entries: send an empty list (`[]`) in that case.
-
-- `item_ids`: ids of registered items, which are set to state `sold`.
-- `analog_items`: items without a registered item (e.g. labeled by hand), which are stored as sold analog items.
-  - `seller_name`, `item_name`: 1 to 128 characters, only letters and the characters configured in
-    `validation.additionalAllowedChars` (no digits).
-  - `item_price`: price in cent, between 100 and 10000, a multiple of 50.
+- `item_ids` (required, may be empty): ids of registered items, which are set to state `sold` with the time of
+  the request. An item that is already sold keeps the time of its first report.
 
 Invalid entries do not abort the request: they are skipped, counted in the result and logged.
 
-> **Known issue:** storing analog items is not implemented on the server side yet (there is no
-> `AnalogItem` model / table). A request with at least one *valid* analog item fails with HTTP 500 –
-> the registered items of `item_ids` are already set to `sold` at that point. Until this is fixed,
-> send `"analog_items" : []`.
+Every request is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page *Verkaufslog*):
+time, IP address of the cashpoint and each reported id with its result and the item (name, price, seller) at that
+time – including unknown, invalid and repeated ids.
+
+The former field `analog_items` (items without registration) is not supported anymore: it is ignored if sent.
 
 Result (HTTP Status 200):
 ```
 {
 	"item_ids" : {
 		"sold" : <number of items set to sold>,
+		"already_sold" : <number of items that were sold before (sold time unchanged)>,
 		"unknown" : <number of item ids without an item>,
 		"invalid" : <number of item ids that are no positive number>
-	},
-	"analog_items" : {
-		"added" : <number of stored analog items>,
-		"invalid" : <number of analog items failing the validation>
 	},
 	"timestamp" : <time of sale as unix timestamp>
 }
@@ -181,12 +166,11 @@ Result (HTTP Status 200):
 
 Errors:
 
-| HTTP Status | Body                           | Reason                                     |
-|-------------|--------------------------------|--------------------------------------------|
-| 403         | –                              | invalid secret                             |
-| 400         | `{"body" : "missing"}`         | no or no parsable request body             |
-| 400         | `{"item_ids" : "missing"}`     | `item_ids` is missing or not a list        |
-| 400         | `{"analog_items" : "missing"}` | `analog_items` is missing or not a list    |
+| HTTP Status | Body                       | Reason                                  |
+|-------------|----------------------------|-----------------------------------------|
+| 403         | –                          | invalid secret                          |
+| 400         | `{"body" : "missing"}`     | no or no parsable request body          |
+| 400         | `{"item_ids" : "missing"}` | `item_ids` is missing or not a list     |
 
 ### Fees
 
@@ -439,6 +423,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 |------------------------------------------|-------------------------------------------|
 | item notes removed (field `comment`)     | `ALTER TABLE item DROP COLUMN comment;`   |
 | fee rules (table `fee_rule`)             | see below                                 |
+| sales log (tables `sale_report`, `sale_report_item`) | see below                     |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -458,5 +443,36 @@ CREATE TABLE fee_rule
     created_at  TIMESTAMP NULL,
     updated_at  TIMESTAMP NULL,
     PRIMARY KEY (id)
+) ENGINE = InnoDB;
+```
+
+Sales log: until the tables exist, the cashpoint cannot report sold items (HTTP 500, nothing is stored) and the page
+*Verkaufslog* fails.
+
+```sql
+CREATE TABLE sale_report
+(
+    id          INTEGER   NOT NULL AUTO_INCREMENT,
+    reported_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    client_ip   VARCHAR(45),
+    PRIMARY KEY (id),
+    INDEX sale_report_reported_at (reported_at)
+) ENGINE = InnoDB;
+
+CREATE TABLE sale_report_item
+(
+    id                INTEGER     NOT NULL AUTO_INCREMENT,
+    fk_sale_report_id INTEGER     NOT NULL,
+    reported_id       VARCHAR(32) NOT NULL,
+    result            VARCHAR(16) NOT NULL,
+    item_id           INTEGER,
+    seller_id         INTEGER,
+    item_name         VARCHAR(128),
+    item_price        SMALLINT,
+    PRIMARY KEY (id),
+    INDEX sale_report_item_item_id (item_id),
+    INDEX sale_report_item_fi_832a6c (fk_sale_report_id),
+    CONSTRAINT sale_report_item_fk_832a6c
+        FOREIGN KEY (fk_sale_report_id) REFERENCES sale_report (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 ```

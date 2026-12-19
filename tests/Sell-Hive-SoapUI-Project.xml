@@ -13,12 +13,7 @@
   <con:entry key="what" value="transfer"/>
   <con:entry key="action" value="confirm"/>
 </con:parameters><con:parameterOrder><con:entry>action</con:entry><con:entry>what</con:entry><con:entry>secret</con:entry></con:parameterOrder></con:request><con:request name="Confirm Sold" id="8b350c04-37ff-471b-bfe2-8261cf6a7ef2" mediaType="application/json" postQueryString="false"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:endpoint>http://localhost/sellhive/backend</con:endpoint><con:request>{
-	"item_ids" : [],
-	"analog_items" : [{
-		"seller_name" : "test",
-		"item_name" :  "test",
-		"item_price" : 200
-		}]
+	"item_ids" : [1, 2]
 }</con:request><con:originalUri>http://localhost/sellhive/backend/cashpoint/confirm/sold/test</con:originalUri><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:parameters>
   <con:entry key="what" value="sold"/>
   <con:entry key="action" value="confirm"/>
