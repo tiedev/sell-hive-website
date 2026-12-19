@@ -32,6 +32,8 @@ class FeeController
      *     @OA\Response(response="200", description="fee rules, ordered by price range",
      *         @OA\JsonContent(type="array", @OA\Items(
      *             @OA\Property(property="id", type="integer"),
+     *             @OA\Property(property="type", type="string", enum={"listing", "sale"},
+     *                 description="listing: fee for every item, sale: fee for sold items"),
      *             @OA\Property(property="price_from", type="integer", description="cent, exclusive"),
      *             @OA\Property(property="price_to", type="integer", nullable=true, description="cent, inclusive, null = no limit"),
      *             @OA\Property(property="fixed_fee", type="integer", description="cent"),
@@ -131,8 +133,8 @@ class FeeController
     /**
      * @OA\Post(
      *     path="/backend/fee/preview",
-     *     summary="fee for example prices with the current rules (admin only)",
-     *     @OA\Response(response="200", description="[{price, fee, rules: [rule ids]}]"),
+     *     summary="fees for example prices with the current rules (admin only)",
+     *     @OA\Response(response="200", description="[{price, listing_fee, sale_fee, rules: [ids of the applying rules]}]"),
      *     @OA\Response(response="400", description="'prices' is no list of prices in cent"),
      *     @OA\Response(response="403", description="no admin session")
      * )
@@ -157,7 +159,8 @@ class FeeController
         foreach ($prices as $price) {
             $out[] = [
                 'price' => (int)$price,
-                'fee' => FeeService::calculate((int)$price, $rules),
+                'listing_fee' => FeeService::calculate((int)$price, $rules, FeeRule::TYPE_LISTING),
+                'sale_fee' => FeeService::calculate((int)$price, $rules, FeeRule::TYPE_SALE),
                 'rules' => array_map(fn(FeeRule $rule) => $rule->getId(), FeeService::applyingRules((int)$price, $rules)),
             ];
         }
@@ -177,14 +180,18 @@ class FeeController
      *                 @OA\Property(property="publisher", type="string"),
      *                 @OA\Property(property="price", type="integer", description="cent"),
      *                 @OA\Property(property="state", type="string"),
-     *                 @OA\Property(property="fee", type="integer", description="cent"),
+     *                 @OA\Property(property="listing_fee", type="integer", description="cent, for every item"),
+     *                 @OA\Property(property="sale_fee", type="integer", description="cent, if sold, else 0"),
+     *                 @OA\Property(property="fee", type="integer", description="cent, listing_fee + sale_fee"),
      *                 @OA\Property(property="revenue", type="integer", description="cent, price if sold, else 0")
      *             )),
      *             @OA\Property(property="sum", type="object",
      *                 @OA\Property(property="items", type="integer"),
      *                 @OA\Property(property="sold", type="integer"),
      *                 @OA\Property(property="price", type="integer", description="cent, all items"),
-     *                 @OA\Property(property="fee", type="integer", description="cent, all items"),
+     *                 @OA\Property(property="listing_fee", type="integer", description="cent, all items"),
+     *                 @OA\Property(property="sale_fee", type="integer", description="cent, sold items"),
+     *                 @OA\Property(property="fee", type="integer", description="cent, listing_fee + sale_fee"),
      *                 @OA\Property(property="revenue", type="integer", description="cent, sold items"),
      *                 @OA\Property(property="profit", type="integer", description="cent, revenue - fee")
      *             )
@@ -203,12 +210,14 @@ class FeeController
 
         $out = array();
         $out['items'] = array();
-        $sum = ['items' => 0, 'sold' => 0, 'price' => 0, 'fee' => 0, 'revenue' => 0];
+        $sum = ['items' => 0, 'sold' => 0, 'price' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'fee' => 0, 'revenue' => 0];
 
-        // the fee is due for every item of the seller, sold or not (as on the item list for the handover)
+        // the listing fee is due for every item of the seller, sold or not (as on the item list for the handover),
+        // the sale fee only for sold items
         $items = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->orderById()->find();
         foreach ($items as $item) {
-            $fee = $this->fees->feeFor($item->getPrice());
+            $listingFee = $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING);
+            $saleFee = $item->isSold() ? $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_SALE) : 0;
             $revenue = $item->isSold() ? $item->getPrice() : 0;
 
             $out['items'][] = [
@@ -217,14 +226,18 @@ class FeeController
                 'publisher' => $item->getPublisher(),
                 'price' => $item->getPrice(),
                 'state' => $item->getState(),
-                'fee' => $fee,
+                'listing_fee' => $listingFee,
+                'sale_fee' => $saleFee,
+                'fee' => $listingFee + $saleFee,
                 'revenue' => $revenue,
             ];
 
             $sum['items']++;
             $sum['sold'] += $item->isSold() ? 1 : 0;
             $sum['price'] += $item->getPrice();
-            $sum['fee'] += $fee;
+            $sum['listing_fee'] += $listingFee;
+            $sum['sale_fee'] += $saleFee;
+            $sum['fee'] += $listingFee + $saleFee;
             $sum['revenue'] += $revenue;
         }
         $sum['profit'] = $sum['revenue'] - $sum['fee'];
@@ -244,6 +257,7 @@ class FeeController
         $out = $this->validateRule($in);
 
         if ($out['valid']) {
+            $rule->setType($in['type']);
             $rule->setPriceFrom((int)$in['price_from']);
             $rule->setPriceTo(isset($in['price_to']) ? (int)$in['price_to'] : null);
             $rule->setFixedFee((int)$in['fixed_fee']);
@@ -263,6 +277,10 @@ class FeeController
     {
         $out = ['valid' => true];
         $cent = v::intVal()->between(0, self::MAX_CENT);
+
+        if (!in_array($in['type'] ?? null, FeeRule::TYPES, true)) {
+            $out['type'] = 'invalid';
+        }
 
         $priceFrom = $in['price_from'] ?? null;
         if (!$cent->validate($priceFrom)) {

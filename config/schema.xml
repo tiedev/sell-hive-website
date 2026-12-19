@@ -63,6 +63,8 @@
     <!-- fee for each item of a seller, depending on its price: all rules whose range contains the price apply -->
     <table name="fee_rule">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <!-- listing: fee for every item of a seller (Einstellgebühr), sale: only for sold items (Verkaufsgebühr) -->
+        <column name="type" type="varchar" size="16" required="true" defaultValue="listing"/>
         <!-- price range in cent: over price_from (exclusive) up to price_to (inclusive), price_to null = no limit -->
         <column name="price_from" type="integer" required="true" defaultValue="0"/>
         <column name="price_to" type="integer"/>

@@ -190,10 +190,15 @@ Errors:
 
 ### Fees
 
-The admin defines the fee for each item on the page *Gebühren* (table `fee_rule`). A rule has a price range and a
-fixed fee and / or a fee in percent of the price. The fee of an item is the sum of **all** rules whose range contains
-the price of the item, rounded to full cent (`FeeService`). A range covers prices over *from* (exclusive) up to *to*
-(inclusive); without *to* it has no upper limit. Example:
+The admin defines the fees for items on the page *Gebühren* (table `fee_rule`). A rule has a type, a price range and
+a fixed fee and / or a fee in percent of the price. The type is either
+
+- *Einstellgebühr* (`listing`): due for every item of a seller, sold or not, or
+- *Verkaufsgebühr* (`sale`): due only for sold items.
+
+For each type, the fee of an item is the sum of **all** rules of this type whose range contains the price of the
+item, rounded to full cent (`FeeService`). A range covers prices over *from* (exclusive) up to *to* (inclusive);
+without *to* it has no upper limit. Example for listing fees:
 
 | Price range        | Fixed fee | Percent | Fee for 4 € | Fee for 20 € | Fee for 60 € |
 |--------------------|-----------|---------|-------------|--------------|--------------|
@@ -202,9 +207,9 @@ the price of the item, rounded to full cent (`FeeService`). A range covers price
 | over 50 € to 120 € | –         | 7 %     |             |              | 4,20 €       |
 | **sum**            |           |         | **0,12 €**  | **0,50 €**   | **4,70 €**   |
 
-The fee is due for every item of a seller, sold or not. Sellers see their fees, revenue (price of the sold items)
-and profit (revenue − fees) on the page *Abrechnung*; the item list (PDF) for the handover shows the sum of the fees.
-Without rules there is no fee.
+Sellers see their listing and sale fees, revenue (price of the sold items) and profit (revenue − all fees) on the
+page *Abrechnung*. The item list (PDF) for the handover shows the sum of the listing fees, plus a hint if there are
+sale fees. Without rules there is no fee.
 
 ## Development
 
@@ -445,6 +450,7 @@ creating it, define the rules on the page *Gebühren*; without rules there is no
 CREATE TABLE fee_rule
 (
     id          INTEGER                NOT NULL AUTO_INCREMENT,
+    type        VARCHAR(16)  DEFAULT 'listing' NOT NULL,
     price_from  INTEGER      DEFAULT 0 NOT NULL,
     price_to    INTEGER,
     fixed_fee   INTEGER      DEFAULT 0 NOT NULL,

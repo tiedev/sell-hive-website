@@ -26,7 +26,7 @@ class ItemListPdf extends UserPdf
 
         $this->addHeader($pdf);
 
-        // fee in cent, from the fee rules (see FeeService)
+        // listing fee in cent, from the fee rules (see FeeService); the sale fee is only due for sold items
         $fee = 0;
 
         foreach ($this->items as $item) {
@@ -34,7 +34,7 @@ class ItemListPdf extends UserPdf
                 $pdf->Rect(0, 21 + $i * 6.5, 300, 6.5, 'F');
             }
 
-            $fee += $this->fees->feeFor($item->getPrice());
+            $fee += $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING);
 
             $pdf->SetXY(12, 20 + $i * 6.5);
             $pdf->SetFont('Arial', '', 12);
@@ -61,9 +61,20 @@ class ItemListPdf extends UserPdf
         $pdf->SetXY(20, 280);
         $pdf->Cell(40, 10,
             mb_convert_encoding('Einstellgebühr alle Spiele: ' . number_format($fee / 100, 2, ',', '.'), 'ISO-8859-1', 'UTF-8')
-            . ' ' . chr(128));
+            . ' ' . chr(128)
+            . ($this->hasSaleFee() ? mb_convert_encoding(' (zzgl. Verkaufsgebühr für verkaufte Spiele)', 'ISO-8859-1', 'UTF-8') : ''));
 
         return $this->closePdf($pdf);
+    }
+
+    private function hasSaleFee(): bool
+    {
+        foreach ($this->fees->getRules() as $rule) {
+            if ($rule->getType() === FeeRule::TYPE_SALE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function addHeader($pdf): void

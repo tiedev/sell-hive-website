@@ -4,7 +4,16 @@ import { api } from '../api'
 import { confirmDialog, errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
 import { centToEuroText, euroToCent } from '../itemValidation'
-import type { FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult } from '../types'
+import type { FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, FeeType } from '../types'
+
+const feeTypes: { type: FeeType; text: string }[] = [
+  { type: 'listing', text: 'Einstellgebühr' },
+  { type: 'sale', text: 'Verkaufsgebühr' },
+]
+
+function typeText(type: FeeType): string {
+  return feeTypes.find((feeType) => feeType.type === type)?.text ?? type
+}
 
 /** prices (cent) for the example calculation below the rules */
 const examplePrices = [100, 500, 1000, 2000, 5000, 8000, 10000]
@@ -15,7 +24,7 @@ const examples = ref<FeePreview[]>([])
 
 // rule in the form: id of the edited rule, 'new' for the new rule row, null if none is edited
 const editing = ref<number | 'new' | null>(null)
-const form = reactive({ from: '', to: '', fixed: '', percent: '' })
+const form = reactive({ type: 'listing' as FeeType, from: '', to: '', fixed: '', percent: '' })
 const errors = reactive<Partial<Record<'from' | 'to' | 'fixed' | 'percent' | 'fee', string>>>({})
 const saving = ref(false)
 
@@ -82,14 +91,16 @@ function startEdit(rule: FeeRule | null): void {
   clearErrors()
   if (rule) {
     editing.value = rule.id
+    form.type = rule.type
     form.from = centToEuroText(rule.price_from)
     form.to = rule.price_to === null ? '' : centToEuroText(rule.price_to)
     form.fixed = centToEuroText(rule.fixed_fee)
     form.percent = percentText(rule.percent_fee)
   } else {
     editing.value = 'new'
-    // new rule continues where the last one ends
-    const last = rules.value.at(-1)
+    // new rule continues where the last listing fee rule ends
+    const last = rules.value.filter((rule) => rule.type === 'listing').at(-1)
+    form.type = 'listing'
     form.from = last?.price_to != null ? centToEuroText(last.price_to) : '0,00'
     form.to = ''
     form.fixed = '0,00'
@@ -112,6 +123,7 @@ function clearErrors(): void {
 function validate(): FeeRuleInput | null {
   clearErrors()
   const input: FeeRuleInput = {
+    type: form.type,
     price_from: euroToCent(form.from),
     price_to: form.to.trim() === '' ? null : euroToCent(form.to),
     fixed_fee: euroToCent(form.fixed),
@@ -139,7 +151,8 @@ function validate(): FeeRuleInput | null {
 
 function showBackendErrors(result: FeeRuleSaveResult): void {
   const fields: [keyof FeeRuleSaveResult, keyof typeof errors][] =
-    [['price_from', 'from'], ['price_to', 'to'], ['fixed_fee', 'fixed'], ['percent_fee', 'percent'], ['fee', 'fee']]
+    [['type', 'fee'], ['price_from', 'from'], ['price_to', 'to'], ['fixed_fee', 'fixed'], ['percent_fee', 'percent'],
+      ['fee', 'fee']]
   for (const [field, key] of fields) {
     if (result[field] === 'invalid') {
       errors[key] = 'Ungültiger Wert.'
@@ -171,7 +184,8 @@ async function save(): Promise<void> {
 }
 
 async function remove(rule: FeeRule): Promise<void> {
-  const yes = await confirmDialog(`Soll die Regel <b>${rangeText(rule)}: ${feeText(rule)}</b> gelöscht werden?`)
+  const yes = await confirmDialog(
+    `Soll die Regel <b>${typeText(rule.type)} ${rangeText(rule)}: ${feeText(rule)}</b> gelöscht werden?`)
   if (!yes) {
     return
   }
@@ -210,10 +224,11 @@ function appliedRulesText(preview: FeePreview): string {
   <h1 class="mb-3">Gebühren</h1>
 
   <p class="text-body-secondary">
-    Die Einstellgebühr eines Spiels hängt von seinem Verkaufspreis ab. Es werden <b>alle</b> Regeln angewendet, in deren
-    Preisbereich der Verkaufspreis liegt, und ihre Gebühren addiert (feste Gebühr + Prozent vom Verkaufspreis, auf ganze
-    Cent gerundet). Ein Preisbereich gilt für Preise <b>über</b> dem Von-Betrag <b>bis einschließlich</b> dem
-    Bis-Betrag; ohne Bis-Betrag gibt es keine Obergrenze.
+    Die Gebühren eines Spiels hängen von seinem Verkaufspreis ab. Die <b>Einstellgebühr</b> fällt für jedes eingestellte
+    Spiel an, die <b>Verkaufsgebühr</b> nur für verkaufte Spiele. Je Gebührenart werden <b>alle</b> Regeln angewendet,
+    in deren Preisbereich der Verkaufspreis liegt, und ihre Gebühren addiert (feste Gebühr + Prozent vom
+    Verkaufspreis, auf ganze Cent gerundet). Ein Preisbereich gilt für Preise <b>über</b> dem Von-Betrag
+    <b>bis einschließlich</b> dem Bis-Betrag; ohne Bis-Betrag gibt es keine Obergrenze.
   </p>
 
   <form @submit.prevent="save">
@@ -221,6 +236,7 @@ function appliedRulesText(preview: FeePreview): string {
       <thead>
         <tr>
           <th class="text-end">#</th>
+          <th>Art</th>
           <th>Verkaufspreis von (über)</th>
           <th>bis (einschließlich)</th>
           <th>Fester Wert</th>
@@ -232,6 +248,11 @@ function appliedRulesText(preview: FeePreview): string {
         <template v-for="row in rows" :key="row.key">
           <tr v-if="row.rule && editing !== row.rule.id">
             <td class="text-end text-body-secondary">{{ row.number }}</td>
+            <td>
+              <span class="badge" :class="row.rule.type === 'sale' ? 'text-bg-success' : 'text-bg-primary'">
+                {{ typeText(row.rule.type) }}
+              </span>
+            </td>
             <td>{{ formatPrice(row.rule.price_from) }}</td>
             <td>{{ row.rule.price_to === null ? 'ohne Obergrenze' : formatPrice(row.rule.price_to) }}</td>
             <td>{{ row.rule.fixed_fee > 0 ? formatPrice(row.rule.fixed_fee) : '–' }}</td>
@@ -247,6 +268,13 @@ function appliedRulesText(preview: FeePreview): string {
           <template v-else>
             <tr class="table-light">
               <td class="text-end text-body-secondary">{{ row.rule ? row.number : 'neu' }}</td>
+              <td>
+                <select v-model="form.type" class="form-select form-select-sm" aria-label="Art">
+                  <option v-for="feeType in feeTypes" :key="feeType.type" :value="feeType.type">
+                    {{ feeType.text }}
+                  </option>
+                </select>
+              </td>
               <td>
                 <div class="input-group input-group-sm has-validation">
                   <input v-model="form.from" type="text" inputmode="decimal" class="form-control"
@@ -287,13 +315,13 @@ function appliedRulesText(preview: FeePreview): string {
             </tr>
             <tr v-if="errors.fee" class="table-light">
               <td></td>
-              <td colspan="5" class="text-danger small">{{ errors.fee }}</td>
+              <td colspan="6" class="text-danger small">{{ errors.fee }}</td>
             </tr>
           </template>
         </template>
         <tr v-if="loaded && rules.length === 0 && editing === null">
-          <td colspan="6" class="text-body-secondary">
-            Es sind noch keine Regeln angelegt: es wird keine Einstellgebühr berechnet.
+          <td colspan="7" class="text-body-secondary">
+            Es sind noch keine Regeln angelegt: es werden keine Gebühren berechnet.
           </td>
         </tr>
       </tbody>
@@ -312,14 +340,16 @@ function appliedRulesText(preview: FeePreview): string {
         <thead>
           <tr>
             <th class="text-end">Verkaufspreis</th>
-            <th class="text-end">Gebühr</th>
+            <th class="text-end">Einstellgebühr</th>
+            <th class="text-end">Verkaufsgebühr</th>
             <th class="ps-4">angewendet</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="example in examples" :key="example.price">
             <td class="text-end">{{ formatPrice(example.price) }}</td>
-            <td class="text-end">{{ formatPrice(example.fee) }}</td>
+            <td class="text-end">{{ formatPrice(example.listing_fee) }}</td>
+            <td class="text-end">{{ formatPrice(example.sale_fee) }}</td>
             <td class="ps-4 text-body-secondary">{{ appliedRulesText(example) }}</td>
           </tr>
         </tbody>
@@ -335,10 +365,14 @@ function appliedRulesText(preview: FeePreview): string {
           <button type="submit" class="btn btn-outline-primary">berechnen</button>
         </div>
       </form>
-      <p v-if="testResult" class="mt-3">
-        Gebühr für {{ formatPrice(testResult.price) }}: <b>{{ formatPrice(testResult.fee) }}</b>{{ ' ' }}
-        <span class="text-body-secondary">({{ appliedRulesText(testResult) }})</span>
-      </p>
+      <div v-if="testResult" class="mt-3">
+        <p class="mb-1">Gebühren für {{ formatPrice(testResult.price) }}:</p>
+        <ul class="mb-1">
+          <li>Einstellgebühr: <b>{{ formatPrice(testResult.listing_fee) }}</b></li>
+          <li>Verkaufsgebühr: <b>{{ formatPrice(testResult.sale_fee) }}</b> (nur wenn verkauft)</li>
+        </ul>
+        <p class="text-body-secondary small">{{ appliedRulesText(testResult) }}</p>
+      </div>
     </div>
   </div>
 </template>
@@ -346,5 +380,9 @@ function appliedRulesText(preview: FeePreview): string {
 <style scoped>
 .fee-rules .input-group {
   min-width: 8rem;
+}
+
+.fee-rules .form-select {
+  min-width: 9.5rem;
 }
 </style>
