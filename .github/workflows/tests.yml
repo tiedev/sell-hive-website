@@ -20,7 +20,7 @@ jobs:
     name: Backend (PHPUnit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # as docker/php/Dockerfile and the hoster: PHP 8.3; without bcmath, which the hoster does not offer
       # (e.g. Respect\Validation's iban rule needs it)
@@ -61,7 +61,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # same Node.js version as the node image in compose.yaml
       - uses: actions/setup-node@v5
