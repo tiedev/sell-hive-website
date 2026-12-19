@@ -72,6 +72,20 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="limit", type="string", enum={"invalid"}, description="the seller has reached their limit (only when adding)")
  * )
  * @OA\Schema(
+ *     schema="SellerProfile",
+ *     description="name, address and IBAN of a seller, entered by the seller on the page Meine Daten (empty fields are null)",
+ *     @OA\Property(property="mail", type="string", description="can not be changed"),
+ *     @OA\Property(property="first_name", type="string", nullable=true),
+ *     @OA\Property(property="last_name", type="string", nullable=true),
+ *     @OA\Property(property="street", type="string", nullable=true),
+ *     @OA\Property(property="house_number", type="string", nullable=true),
+ *     @OA\Property(property="zip", type="string", nullable=true),
+ *     @OA\Property(property="city", type="string", nullable=true),
+ *     @OA\Property(property="iban", type="string", nullable=true, description="without spaces, upper case"),
+ *     @OA\Property(property="complete", type="boolean", description="all fields are filled"),
+ *     @OA\Property(property="locked", type="boolean", description="can not be changed anymore: an item of the seller is marked as handed over")
+ * )
+ * @OA\Schema(
  *     schema="PrintSettings",
  *     description="position of the labels on the sheet in millimeters",
  *     required={"page_init_x", "page_init_y", "label_space_x", "label_space_y", "label_width", "label_height"},

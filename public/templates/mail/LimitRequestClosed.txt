@@ -1,4 +1,4 @@
-{% autoescape %}Hallo {{ seller.name }},
+{% autoescape %}Hallo{% if seller.name %} {{ seller.name }}{% endif %},
 es gibt Neuigkeiten zu Deinem Kontingent:
 
 Dein neues Kontingent beträgt nun <b>{{ seller.limit.current }}</b> Spiele.

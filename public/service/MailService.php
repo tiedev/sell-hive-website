@@ -121,6 +121,7 @@ class MailService
         $context = array();
 
         $context['seller']['name'] = $seller->getName();
+        $context['seller']['display_name'] = $seller->getDisplayName();
         $context['seller']['id'] = $seller->getId();
         $context['seller']['mail'] = $seller->getMail();
         $context['seller']['password'] = $seller->getPassword();

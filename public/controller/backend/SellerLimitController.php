@@ -159,7 +159,7 @@ class SellerLimitController
         $today = new DateTime('today');
         $sellers = SellerQuery::create()->filterByLimitTill(null, c::NOT_EQUAL)->find();
         foreach ($sellers as $seller) {
-            $sellerName = $seller->getName();
+            $sellerName = $seller->getDisplayName();
             $sellerId = $seller->getId();
             $limitTill = $seller->getLimitTill();
 

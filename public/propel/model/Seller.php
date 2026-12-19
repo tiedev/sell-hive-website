@@ -1,6 +1,7 @@
 <?php
 
 use Base\Seller as BaseSeller;
+use Propel\Runtime\ActiveQuery\Criteria;
 
 /**
  * Skeleton subclass for representing a row from the 'seller' table.
@@ -21,9 +22,66 @@ class Seller extends BaseSeller
         return $prefixOfTheYear . $this->getId();
     }
 
+    /**
+     * first and last name, empty until the seller has entered them (page "Meine Daten")
+     */
     public function getName(): string
     {
-        return $this->getFirstName() . ' ' . $this->getLastName();
+        return trim($this->getFirstName() . ' ' . $this->getLastName());
+    }
+
+    /**
+     * name, or the mail address as long as the seller has not entered a name
+     */
+    public function getDisplayName(): string
+    {
+        return $this->getName() !== '' ? $this->getName() : $this->getMail();
+    }
+
+    /** fields of the profile (page "Meine Daten"): name in the API => getter */
+    public const PROFILE_FIELDS = [
+        'first_name' => 'getFirstName',
+        'last_name' => 'getLastName',
+        'street' => 'getStreet',
+        'house_number' => 'getHouseNumber',
+        'zip' => 'getZip',
+        'city' => 'getCity',
+        'iban' => 'getIban',
+    ];
+
+    /**
+     * all fields of the profile are filled
+     */
+    public function isProfileComplete(): bool
+    {
+        foreach (self::PROFILE_FIELDS as $getter) {
+            if ((string)$this->$getter() === '') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * the profile can only be changed until the first item of the seller is marked as handed over (transfered)
+     */
+    public function isProfileLocked(): bool
+    {
+        return ItemQuery::create()->filterBySeller($this)->filterByTransfered(null, Criteria::ISNOTNULL)->exists();
+    }
+
+    /**
+     * profile with mail (not changeable) and state
+     */
+    public function toProfileArray(): array
+    {
+        $array = ['mail' => $this->getMail()];
+        foreach (self::PROFILE_FIELDS as $field => $getter) {
+            $array[$field] = $this->$getter();
+        }
+        $array['complete'] = $this->isProfileComplete();
+        $array['locked'] = $this->isProfileLocked();
+        return $array;
     }
 
     public function initLimit(int $limit, int $autoAccept, $limitTill): void
@@ -55,7 +113,7 @@ class Seller extends BaseSeller
         $array = array();
         $array['id'] = $this->getId();
         $array['barcode_id'] = $this->getBarcodeId();
-        $array['name'] = $this->getName();
+        $array['name'] = $this->getDisplayName();
         return $array;
     }
 

@@ -75,6 +75,12 @@ $app->post('/backend/seller/{id:[0-9]+}', SellerController::class . ':edit');
 $app->post('/backend/seller', SellerController::class . ':create');
 
 
+/** SellerProfileController **/
+// name, address and IBAN of the logged in seller (page "Meine Daten")
+$app->get('/backend/seller/profile', SellerProfileController::class . ':get');
+$app->post('/backend/seller/profile', SellerProfileController::class . ':save');
+
+
 /** SellerLimitController **/
 // get item limit for active user
 $app->get('/backend/seller/limit', SellerLimitController::class . ':get');

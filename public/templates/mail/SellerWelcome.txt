@@ -1,4 +1,4 @@
-{% autoescape %}Hallo {{ seller.name }},
+{% autoescape %}Hallo{% if seller.name %} {{ seller.name }}{% endif %},
 vielen Dank für Deine Anmeldung.
 
 Mit dieser Registrierung bekommst Du Deinen persönlichen Login zu unserem online Anmeldesystem für Verkäufer auf dem Flohmarkt der Bremer Spiele-Tage.

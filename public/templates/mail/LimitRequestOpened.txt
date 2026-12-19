@@ -1,4 +1,4 @@
-{% autoescape %}Der Verkäufer <b>{{ seller.name }} ({{ seller.id }})</b> möchte sein Spielelimit von
+{% autoescape %}Der Verkäufer <b>{{ seller.display_name }} ({{ seller.id }})</b> möchte sein Spielelimit von
 
 <b>{{ seller.limit.current }}</b>
 
