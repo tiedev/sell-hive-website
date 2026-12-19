@@ -85,7 +85,8 @@ value in brackets):
 - **access keys**: the preshared secrets `{secret}` of the cashpoint endpoints and of the job
   `DELETE /backend/seller/limit/{secret}`; a secret never saved is generated at once (40 hex digits), so the endpoints
   are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
-  the resulting URLs. The API never sends them to the frontend except to the admin; the log masks them.
+  the resulting URLs; the keys are hidden like passwords and can be shown, copied and generated anew (new
+  values take effect when saved). The API never sends them to the frontend except to the admin; the log masks them.
 
 Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration
 file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the

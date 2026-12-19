@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { api, backendUrl } from '../api'
+import SecretInput from '../components/SecretInput.vue'
+import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import { session } from '../session'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
@@ -52,17 +53,6 @@ onMounted(async () => {
     errorDialog()
   }
 })
-
-/** a new random secret (40 hex digits, as the backend generates it); takes effect when saved */
-function generateSecret(field: 'cashpoint_secret' | 'seller_limit_secret'): void {
-  const bytes = crypto.getRandomValues(new Uint8Array(20))
-  form[field] = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/** absolute URL of an endpoint with the secret, as the cashpoint or the job calls it */
-function secretUrl(path: string, secret: string): string {
-  return new URL(backendUrl(path + encodeURIComponent(secret.trim())), window.location.href).href
-}
 
 function state(field: SettingField): string {
   return result.value?.[field] ? 'is-invalid' : ''
@@ -191,34 +181,16 @@ async function save(): Promise<void> {
     </p>
 
     <div class="mb-3">
-      <label class="form-label" for="settingCashpointSecret">Schlüssel der Kasse</label>
-      <div class="input-group">
-        <input id="settingCashpointSecret" v-model="form.cashpoint_secret" type="text" class="form-control font-monospace"
-               :class="state('cashpoint_secret')" autocomplete="off" spellcheck="false">
-        <button type="button" class="btn btn-outline-secondary" @click="generateSecret('cashpoint_secret')">
-          neu erzeugen
-        </button>
-        <div class="invalid-feedback">{{ invalidTexts.cashpoint_secret }}</div>
-      </div>
-      <div class="form-text text-break">
-        z. B. {{ secretUrl('backend/cashpoint/export/items/', form.cashpoint_secret) }}
-      </div>
+      <SecretInput id="settingCashpointSecret" v-model="form.cashpoint_secret" label="Schlüssel der Kasse"
+                   :invalid="!!result?.cashpoint_secret" :invalid-text="invalidTexts.cashpoint_secret ?? ''"
+                   url-path="backend/cashpoint/export/items/" url-prefix="z. B." />
     </div>
 
     <div class="mb-4">
-      <label class="form-label" for="settingSellerLimitSecret">Schlüssel des Jobs „Kontingente zurücksetzen“</label>
-      <div class="input-group">
-        <input id="settingSellerLimitSecret" v-model="form.seller_limit_secret" type="text"
-               class="form-control font-monospace" :class="state('seller_limit_secret')" autocomplete="off"
-               spellcheck="false">
-        <button type="button" class="btn btn-outline-secondary" @click="generateSecret('seller_limit_secret')">
-          neu erzeugen
-        </button>
-        <div class="invalid-feedback">{{ invalidTexts.seller_limit_secret }}</div>
-      </div>
-      <div class="form-text text-break">
-        DELETE {{ secretUrl('backend/seller/limit/', form.seller_limit_secret) }}
-      </div>
+      <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"
+                   label="Schlüssel des Jobs „Kontingente zurücksetzen“" :invalid="!!result?.seller_limit_secret"
+                   :invalid-text="invalidTexts.seller_limit_secret ?? ''" url-path="backend/seller/limit/"
+                   url-prefix="DELETE" />
     </div>
 
     <div class="d-flex align-items-center gap-3">
