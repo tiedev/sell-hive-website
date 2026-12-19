@@ -123,6 +123,10 @@ onMounted(load)
         </div>
         <div class="card-body">
           <h6 class="card-subtitle mb-2 text-muted">für {{ formatPrice(item.price) }}</h6>
+          <span v-if="session.permissions.donation && item.donation" class="badge text-bg-info me-1"
+                title="Die Kasse kann beim Verkauf eine Spende annehmen.">Spenden</span>
+          <span v-if="session.permissions.multiSale && item.multi_sale" class="badge text-bg-info"
+                title="Das Spiel kann mehrfach verkauft werden.">mehrfach</span>
         </div>
         <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
           <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"

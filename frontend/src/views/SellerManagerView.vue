@@ -59,6 +59,7 @@ onMounted(load)
           </th>
           <th class="text-center"><img src="img/icons/stop.png" title="limit" alt="Limit"></th>
           <th class="text-center"><img src="img/icons/road_sign.png" title="limitwunsch" alt="Limitwunsch"></th>
+          <th class="text-center" title="Spenden / Mehrfachverkauf erlaubt">erlaubt</th>
           <th></th>
         </tr>
       </thead>
@@ -82,6 +83,10 @@ onMounted(load)
               {{ seller.limit_request }}
             </span>
           </td>
+          <td class="text-center text-nowrap">
+            <span v-if="seller.donation_enabled" class="badge text-bg-info me-1" title="Spenden erlaubt">Spenden</span>
+            <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
+          </td>
           <td class="text-center">
             <img src="img/icons/pencil.png" class="cursor-pointer" :title="`Verkäufer ${seller.id} bearbeiten`"
                  alt="bearbeiten" @click="editSellerId = seller.id">
@@ -95,6 +100,7 @@ onMounted(load)
           <td class="text-center"><b>{{ total(list.sum.items) }}</b></td>
           <td class="text-center">{{ list.sum.limits.actual }}</td>
           <td class="text-center">{{ list.sum.limits.requested }}</td>
+          <td></td>
           <td></td>
         </tr>
       </tbody>

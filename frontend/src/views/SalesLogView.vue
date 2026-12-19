@@ -9,10 +9,14 @@ const results: Record<SaleResult, { text: string; badge: string; title: string }
   sold: { text: 'verkauft', badge: 'text-bg-success', title: 'Spiel wurde als verkauft markiert.' },
   already_sold: {
     text: 'bereits verkauft', badge: 'text-bg-warning',
-    title: 'Spiel war schon verkauft (z. B. doppelte Meldung): die Verkaufszeit der ersten Meldung bleibt erhalten.',
+    title: 'Spiel war schon verkauft (z. B. doppelte Meldung) und ist nicht mehrfach verkaufbar: die Verkaufszeit der ersten Meldung bleibt erhalten.',
+  },
+  donation_denied: {
+    text: 'Spende abgelehnt', badge: 'text-bg-danger',
+    title: 'Für dieses Spiel wurde eine Spende gemeldet, es nimmt aber keine an: das Spiel wurde nicht verkauft.',
   },
   unknown: { text: 'unbekannt', badge: 'text-bg-danger', title: 'Es gibt kein Spiel mit dieser Nummer.' },
-  invalid: { text: 'ungültig', badge: 'text-bg-danger', title: 'Die gemeldete Nummer ist keine positive Zahl.' },
+  invalid: { text: 'ungültig', badge: 'text-bg-danger', title: 'Die gemeldete Nummer ist keine positive Zahl oder die Spende keine Zahl ab 0.' },
 }
 
 const reports = ref<SaleReport[]>([])
@@ -57,8 +61,14 @@ const shownReports = computed(() =>
     .map((report) => ({ report, items: report.items.filter(matches) }))
     .filter(({ items }) => items.length > 0 || !filtering.value))
 
+/** sum of the accepted donations (of sold entries) */
+const totalDonation = computed(() => reports.value
+  .flatMap((report) => report.items)
+  .filter((item) => item.result === 'sold')
+  .reduce((sum, item) => sum + item.donation, 0))
+
 const totals = computed(() => {
-  const counts: Record<SaleResult, number> = { sold: 0, already_sold: 0, unknown: 0, invalid: 0 }
+  const counts: Record<SaleResult, number> = { sold: 0, already_sold: 0, donation_denied: 0, unknown: 0, invalid: 0 }
   for (const report of reports.value) {
     for (const item of report.items) {
       counts[item.result]++
@@ -91,7 +101,16 @@ function countText(report: SaleReport): string {
   </p>
 
   <template v-if="loaded">
-    <div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+    <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
+      <!-- donations (if any), reports, one card per result -->
+      <div v-if="totalDonation > 0" class="col">
+        <div class="card h-100" title="Summe der angenommenen Spenden">
+          <div class="card-body">
+            <div class="text-body-secondary small">Spenden</div>
+            <div class="fs-3">{{ formatPrice(totalDonation) }}</div>
+          </div>
+        </div>
+      </div>
       <div class="col">
         <div class="card h-100">
           <div class="card-body">
@@ -119,7 +138,7 @@ function countText(report: SaleReport): string {
         <div class="form-check">
           <input id="only-problems" v-model="onlyProblems" type="checkbox" class="form-check-input">
           <label for="only-problems" class="form-check-label">
-            nur Auffälligkeiten (bereits verkauft, unbekannt, ungültig)
+            nur Auffälligkeiten (bereits verkauft, Spende abgelehnt, unbekannt, ungültig)
           </label>
         </div>
       </div>
@@ -137,11 +156,12 @@ function countText(report: SaleReport): string {
             <th>Spiel</th>
             <th>Verkäufer</th>
             <th class="text-end">Preis</th>
+            <th class="text-end">Spende</th>
           </tr>
         </thead>
         <tbody v-for="{ report, items } in shownReports" :key="report.id">
           <tr class="table-light">
-            <th colspan="5" class="fw-normal">
+            <th colspan="6" class="fw-normal">
               <b>{{ dateTime.format(new Date(report.created_at)) }}</b>
               <span class="text-body-secondary ms-2">
                 Meldung {{ report.id }}<template v-if="report.client_ip"> von {{ report.client_ip }}</template>:
@@ -164,6 +184,9 @@ function countText(report: SaleReport): string {
               <template v-else>–</template>
             </td>
             <td class="text-end">{{ item.item_price !== null ? formatPrice(item.item_price) : '–' }}</td>
+            <td class="text-end" :class="{ 'text-decoration-line-through text-body-secondary': item.donation > 0 && item.result !== 'sold' }">
+              {{ item.donation > 0 ? formatPrice(item.donation) : '–' }}
+            </td>
           </tr>
         </tbody>
       </table>

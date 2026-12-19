@@ -4,6 +4,7 @@ import BaseModal from './BaseModal.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import { centToEuroText, euroToCent } from '../itemValidation'
+import { session } from '../session'
 import type { Item, ItemSaveResult } from '../types'
 
 /** itemId: edit this item, without: add a new item */
@@ -17,6 +18,8 @@ const form = reactive({
   publisher: '',
   price: '', // euro as text, e.g. "12,50"
   boxed_as_new: false,
+  donation: false,
+  multi_sale: false,
 })
 const result = ref<ItemSaveResult | null>(null)
 const saving = ref(false)
@@ -33,6 +36,8 @@ onMounted(async () => {
     form.publisher = item.publisher ?? ''
     form.price = centToEuroText(item.price)
     form.boxed_as_new = item.boxed_as_new
+    form.donation = item.donation
+    form.multi_sale = item.multi_sale
   } catch {
     emit('close')
     errorDialog()
@@ -56,6 +61,9 @@ async function save(): Promise<void> {
     publisher: form.publisher,
     price: euroToCent(form.price),
     boxed_as_new: form.boxed_as_new,
+    // only if enabled for the seller, otherwise the backend refuses true
+    ...(session.permissions.donation ? { donation: form.donation } : {}),
+    ...(session.permissions.multiSale ? { multi_sale: form.multi_sale } : {}),
   }
   try {
     const answer = props.itemId === undefined
@@ -109,6 +117,18 @@ async function save(): Promise<void> {
         <option :value="false">Nein, das Spiel ist nicht mehr eingeschweißt.</option>
         <option :value="true">Ja, das Spiel ist noch eingeschweißt.</option>
       </select>
+    </div>
+    <div v-if="session.permissions.donation" class="form-check mb-2">
+      <input id="itemDonation" v-model="form.donation" type="checkbox" class="form-check-input"
+             :class="state('donation')">
+      <label class="form-check-label" for="itemDonation">Spenden annehmen</label>
+      <div class="form-text">Die Kasse kann beim Verkauf einen beliebigen Betrag zusätzlich zum Preis annehmen.</div>
+    </div>
+    <div v-if="session.permissions.multiSale" class="form-check mb-2">
+      <input id="itemMultiSale" v-model="form.multi_sale" type="checkbox" class="form-check-input"
+             :class="state('multi_sale')">
+      <label class="form-check-label" for="itemMultiSale">Mehrfach verkaufen</label>
+      <div class="form-text">Das Spiel kann mehrfach verkauft werden, jeder Verkauf an der Kasse zählt einzeln.</div>
     </div>
     <template #footer>
       <button type="button" class="btn btn-primary btn-sm" :disabled="saving" @click="save">

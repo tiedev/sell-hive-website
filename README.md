@@ -44,13 +44,29 @@ Every report of sold items is stored in the sales log (tables `sale_report` and 
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
 its first report. The former field `analog_items` (items without registration) is not supported anymore.
 
+### Donations and multiple sales
+
+The admin enables per seller (dialog *Verkäufer bearbeiten*) that the seller may mark items that
+
+- accept a **donation** (`donation`): the cashpoint may report any amount in addition to the price, and / or
+- can be **sold more than once** (`multi_sale`, e.g. self-made items): every report of the cashpoint is a sale.
+
+Both can be enabled for a seller and marked for an item at the same time. A mark only takes effect while it is
+enabled for the seller: if the admin revokes it, the marks of the items stay, but have no effect (the items export
+shows the effective marks).
+
+The cashpoint reports donations with `items: [{"id": 4, "donation": 150}]` besides the ids in `item_ids`. A donation
+for an item that accepts none is not sold (result `donation_denied`), so the cashpoint can report it again without
+donation. Every sale is stored in the table `item_sale` with the price at that time and its donation; `item.sold`
+is the time of the first sale.
+
 ### Fees
 
 The admin defines the fees for items on the page *Gebühren* (table `fee_rule`). A rule has a type, a price range and
 a fixed fee and / or a fee in percent of the price. The type is either
 
 - *Einstellgebühr* (`listing`): due for every item of a seller, sold or not, or
-- *Verkaufsgebühr* (`sale`): due only for sold items.
+- *Verkaufsgebühr* (`sale`): due for every sale, calculated on the price plus the donation of the sale.
 
 For each type, the fee of an item is the sum of **all** rules of this type whose range contains the price of the
 item, rounded to full cent (`FeeService`). A range covers prices over *from* (exclusive) up to *to* (inclusive);
@@ -63,9 +79,10 @@ without *to* it has no upper limit. Example for listing fees:
 | over 50 € to 120 € | –         | 7 %     |             |              | 4,20 €       |
 | **sum**            |           |         | **0,12 €**  | **0,50 €**   | **4,70 €**   |
 
-Sellers see their listing and sale fees, revenue (price of the sold items) and profit (revenue − all fees) on the
-page *Abrechnung*. The item list (PDF) for the handover shows the sum of the listing fees, plus a hint if there are
-sale fees. Without rules there is no fee.
+Sellers see their listing and sale fees, revenue (prices of the sales), donations and profit (revenue + donations −
+all fees) on the page *Abrechnung*; an item sold more than once has its listing fee once and a sale fee per sale.
+The item list (PDF) for the handover shows the sum of the listing fees, plus a hint if there are sale fees.
+Without rules there is no fee.
 
 ## Development
 
@@ -296,6 +313,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | item notes removed (field `comment`)     | `ALTER TABLE item DROP COLUMN comment;`   |
 | fee rules (table `fee_rule`)             | see below                                 |
 | sales log (tables `sale_report`, `sale_report_item`) | see below                     |
+| donations and multiple sales (table `item_sale`, new columns) | see below            |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -350,4 +368,42 @@ CREATE TABLE sale_report_item
     CONSTRAINT sale_report_item_fk_832a6c
         FOREIGN KEY (fk_sale_report_id) REFERENCES sale_report (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
+```
+
+Donations and multiple sales: until the columns and the table exist, reporting sold items, the items export, the
+page *Abrechnung* and the seller management fail. The `INSERT` creates one sale for every item sold so far (with its
+current price), so that the page *Abrechnung* still shows them.
+
+```sql
+ALTER TABLE seller
+    ADD donation_enabled   TINYINT(1) DEFAULT 0 NOT NULL AFTER limit_request,
+    ADD multi_sale_enabled TINYINT(1) DEFAULT 0 NOT NULL AFTER donation_enabled;
+
+ALTER TABLE item
+    ADD donation   TINYINT(1) DEFAULT 0 NOT NULL AFTER sold,
+    ADD multi_sale TINYINT(1) DEFAULT 0 NOT NULL AFTER donation;
+
+ALTER TABLE sale_report_item
+    ADD donation INTEGER DEFAULT 0 NOT NULL AFTER item_price;
+
+CREATE TABLE item_sale
+(
+    id                     INTEGER NOT NULL AUTO_INCREMENT,
+    fk_item_id             INTEGER NOT NULL,
+    fk_sale_report_item_id INTEGER,
+    price                  INTEGER NOT NULL,
+    donation               INTEGER DEFAULT 0 NOT NULL,
+    created_at             TIMESTAMP NULL,
+    updated_at             TIMESTAMP NULL,
+    PRIMARY KEY (id),
+    INDEX item_sale_fi_44755e (fk_item_id),
+    INDEX item_sale_fi_991a4f (fk_sale_report_item_id),
+    CONSTRAINT item_sale_fk_44755e
+        FOREIGN KEY (fk_item_id) REFERENCES item (id),
+    CONSTRAINT item_sale_fk_991a4f
+        FOREIGN KEY (fk_sale_report_item_id) REFERENCES sale_report_item (id) ON DELETE SET NULL
+) ENGINE = InnoDB;
+
+INSERT INTO item_sale (fk_item_id, price, donation, created_at, updated_at)
+    SELECT id, price, 0, sold, sold FROM item WHERE sold IS NOT NULL;
 ```
