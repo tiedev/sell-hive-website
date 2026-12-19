@@ -42,6 +42,36 @@ class FeeService
      * @param FeeRule[] $rules
      * @return int fee in cent: sum of the rules of the type that apply to the price, rounded to full cent (half up)
      */
+    /**
+     * fees and revenue of one item: the listing fee once for the item (sold or not), the sale fee for each sale on
+     * the price plus the donation of this sale (rounded per sale)
+     *
+     * @param int $price current price of the item in cent
+     * @param array $sales every sale of the item: [price, donation] in cent (price at the time of the sale)
+     * @param FeeRule[] $rules
+     * @return array{sales: int, listing_fee: int, sale_fee: int, fee: int, revenue: int, donation: int}
+     */
+    public static function settleItem(int $price, array $sales, array $rules): array
+    {
+        $listingFee = self::calculate($price, $rules, FeeRule::TYPE_LISTING);
+        $saleFee = 0;
+        $revenue = 0;
+        $donation = 0;
+        foreach ($sales as [$salePrice, $saleDonation]) {
+            $saleFee += self::calculate($salePrice + $saleDonation, $rules, FeeRule::TYPE_SALE);
+            $revenue += $salePrice;
+            $donation += $saleDonation;
+        }
+        return [
+            'sales' => count($sales),
+            'listing_fee' => $listingFee,
+            'sale_fee' => $saleFee,
+            'fee' => $listingFee + $saleFee,
+            'revenue' => $revenue,
+            'donation' => $donation,
+        ];
+    }
+
     public static function calculate(int $price, array $rules, string $type): int
     {
         $fee = 0.0;

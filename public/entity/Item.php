@@ -69,6 +69,20 @@ class Item
     public $sold;
 
     /**
+     * the cashpoint may report a donation (in cent, in addition to the price) with a sale of this item
+     * @OA\Property(default=false)
+     * @var bool
+     */
+    public $donation;
+
+    /**
+     * the item can be sold more than once (e.g. self-made items): each report of the cashpoint is a sale
+     * @OA\Property(default=false)
+     * @var bool
+     */
+    public $multi_sale;
+
+    /**
      * current item state
      * @OA\Property(enum={"created", "labeled", "transfered", "sold"})
      * @var string
@@ -87,6 +101,8 @@ class Item
         $this->labeled = $item->isLabeled();
         $this->transfered = $item->isTransfered();
         $this->sold = $item->isSold();
+        $this->donation = $item->getDonation();
+        $this->multi_sale = $item->getMultiSale();
         $this->state = $item->getState();
     }
 }

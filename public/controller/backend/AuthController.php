@@ -30,7 +30,9 @@ class AuthController
      *         description="answer",
      *         @OA\JsonContent(
      *             @OA\Property(property="authenticated", type="boolean"),
-     *             @OA\Property(property="admin", type="boolean")
+     *             @OA\Property(property="admin", type="boolean"),
+     *             @OA\Property(property="donation_enabled", type="boolean", description="only for a seller: may mark items that accept a donation"),
+     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="only for a seller: may mark items that can be sold more than once")
      *        )
      *     )
      * )
@@ -43,6 +45,13 @@ class AuthController
 
         $out['authenticated'] = isset($_SESSION['user']);
         $out['admin'] = isset($_SESSION['user']) && $_SESSION['user'] == -1;
+
+        // what the admin has enabled for the seller (marks of the items)
+        if ($out['authenticated'] && !$out['admin']) {
+            $seller = SellerQuery::create()->findOneById($_SESSION['user']);
+            $out['donation_enabled'] = $seller?->getDonationEnabled() ?? false;
+            $out['multi_sale_enabled'] = $seller?->getMultiSaleEnabled() ?? false;
+        }
 
         $this->logger->debug('output', $out);
 

@@ -22,10 +22,13 @@ class InputValidationService
         $limitRequestValidator = v::key('limitRequest', v::intVal()->min(0));
         $limitValidator = v::key('limit', v::intVal()->min(0));
         $limitTillValidator = v::key('limitTill', v::optional(v::date()->min($tomorrow)));
+        // optional: the seller may mark items that accept a donation / can be sold more than once
+        $donationValidator = v::key('donationEnabled', v::boolVal(), false);
+        $multiSaleValidator = v::key('multiSaleEnabled', v::boolVal(), false);
 
         // TODO : require validation that limit is not lower than item count
 
-        $validator = v::allOf($limitRequestValidator, $limitValidator, $limitTillValidator);
+        $validator = v::allOf($limitRequestValidator, $limitValidator, $limitTillValidator, $donationValidator, $multiSaleValidator);
 
         try {
             $validator->assert($inputArray);
