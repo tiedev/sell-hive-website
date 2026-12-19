@@ -1,7 +1,8 @@
 # Production build & deployment:
 #   1. checks (Docker, .env.prod, git state) and confirmation
 #   2. copies the project into build/prod (the working directory stays untouched)
-#   3. builds it there: composer install --no-dev, propel config/sql/model with the production database
+#   3. builds it there: composer install --no-dev, propel config/sql/model with the production database,
+#      and the frontend (vite build), which is copied into build/prod/public next to the REST API
 #   4. uploads build/prod/public to the web server via FTP(S) - only new / changed files, nothing is deleted
 #
 # Configuration: .env.prod (template: .env.prod.dist)
@@ -33,9 +34,9 @@ function Invoke-Step([string] $title, [scriptblock] $command) {
     }
 }
 
-# robocopy: exit codes below 8 mean success
-function Copy-Directory([string] $source, [string] $target, [string[]] $excludeDirs = @(), [string[]] $excludeFiles = @()) {
-    $arguments = @($source, $target, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+# robocopy: exit codes below 8 mean success; -Merge keeps files in the target that are not in the source
+function Copy-Directory([string] $source, [string] $target, [string[]] $excludeDirs = @(), [string[]] $excludeFiles = @(), [switch] $Merge) {
+    $arguments = @($source, $target, $(if ($Merge) { '/E' } else { '/MIR' }), '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
     if ($excludeDirs) { $arguments += '/XD'; $arguments += $excludeDirs }
     if ($excludeFiles) { $arguments += '/XF'; $arguments += $excludeFiles }
     robocopy @arguments | Out-Null
@@ -106,10 +107,13 @@ New-Item -ItemType Directory -Force (Join-Path $buildDir 'public') | Out-Null
 
 # local / generated / user data is not copied; vendor and bootstrap are kept in build/prod (faster installs)
 Copy-Directory (Join-Path $root 'public') (Join-Path $buildDir 'public') `
-    -excludeDirs 'vendor', 'bootstrap', 'twigcache', 'pdf' `
+    -excludeDirs 'vendor', 'twigcache', 'pdf' `
     -excludeFiles 'config.yaml', 'config.dev.yaml'
 Copy-Directory (Join-Path $root 'config') (Join-Path $buildDir 'config') -excludeFiles 'propel.xml'
 Copy-Directory (Join-Path $root 'scripts') (Join-Path $buildDir 'scripts')
+# node_modules is kept in build/prod/frontend (faster installs), dist is always built new
+Copy-Directory (Join-Path $root 'frontend') (Join-Path $buildDir 'frontend') -excludeDirs 'node_modules', 'dist'
+Remove-Item -Recurse -Force (Join-Path $buildDir 'frontend\dist') -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root 'composer.json'), (Join-Path $root 'composer.lock') $buildDir -Force
 Write-Host "done."
 
@@ -123,6 +127,19 @@ $propelConfig = Get-Content (Join-Path $buildDir 'public\propel\config.php') -Ra
 if ($propelConfig -notmatch [regex]::Escape("'dsn' => '$($envValues['DB_DSN'])'")) {
     Stop-Deployment 'generated public/propel/config.php does not contain the production DB_DSN'
 }
+
+Invoke-Step 'Frontend build (npm ci, vite build)' {
+    docker compose --env-file $EnvFile --profile deploy run --rm -T frontend-build
+}
+
+if (-not (Test-Path (Join-Path $buildDir 'frontend\dist\index.html'))) {
+    Stop-Deployment 'frontend build produced no frontend/dist/index.html'
+}
+
+# the frontend is delivered as static files from the same directory as the REST API (same origin)
+Write-Host "`n=== Copy frontend into build/prod/public ===" -ForegroundColor Cyan
+Copy-Directory (Join-Path $buildDir 'frontend\dist') (Join-Path $buildDir 'public') -Merge
+Write-Host "done."
 
 # --- 3. upload ---------------------------------------------------------------------------------------
 $uploadArgs = @()

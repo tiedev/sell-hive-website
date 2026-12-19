@@ -50,12 +50,6 @@ class Item
     public $boxed_as_new;
 
     /**
-     * @OA\Property()
-     * @var string
-     */
-    public $comment;
-
-    /**
      * @OA\Property(default=false)
      * @var bool
      */
@@ -90,7 +84,6 @@ class Item
         $this->publisher = $item->getPublisher();
         $this->price = $item->getPrice();
         $this->boxed_as_new = $item->getBoxedAsNew();
-        $this->comment = $item->getComment();
         $this->labeled = $item->isLabeled();
         $this->transfered = $item->isTransfered();
         $this->sold = $item->isSold();

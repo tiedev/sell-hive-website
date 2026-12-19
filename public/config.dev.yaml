@@ -28,7 +28,8 @@ phpmailer:
         name: Sell-Hive (dev)
 
 common:
-    baseUrl: localhost:8080
+    # website (frontend dev server), used for links in mails
+    baseUrl: localhost:5173
     basePath: ""
 
 context:

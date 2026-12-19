@@ -1,17 +1,56 @@
 <?php
 
-use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
 use Noodlehaus\Config;
 
 class ConfigController
 {
     private Logger $logger;
+    private Config $config;
 
-    public function __construct(Logger $logger)
+    public function __construct(Logger $logger, Config $config)
     {
         $this->logger = $logger;
+        $this->config = $config;
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/backend/configuration/context",
+     *     summary="settings for the frontend (section 'context' of the configuration)",
+     *     @OA\Response(
+     *         response="200",
+     *         description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="online", type="boolean"),
+     *             @OA\Property(property="displayTestModeInfo", type="boolean"),
+     *             @OA\Property(property="enableRegistration", type="boolean"),
+     *             @OA\Property(property="manyItemsMessage", type="boolean"),
+     *             @OA\Property(property="tooMuchItemsMessage", type="boolean"),
+     *             @OA\Property(property="itemsTransferred", type="boolean")
+     *         )
+     *     )
+     * )
+     */
+    public function getContext(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== ConfigController:getContext(...) ===');
+
+        $context = $this->config->get('context');
+        $out = array();
+        foreach (['online', 'displayTestModeInfo', 'enableRegistration', 'manyItemsMessage', 'tooMuchItemsMessage', 'itemsTransferred'] as $key) {
+            $out[$key] = (bool)($context[$key] ?? false);
+        }
+
+        $this->logger->debug('output', $out);
+
+        $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
+
+        return $response
+            ->withHeader('Content-Type', 'application/json')
+            ->withStatus(200);
     }
 
     public function getWriteProtectionTime(Request $request, Response $response): Response
@@ -22,7 +61,7 @@ class ConfigController
         //$out = ConfigQuery::getTimestamp('WRITE_PROTECTION_TIME');
         $out = 'not implemented';
 
-        $this->logger->debug('output', $out);
+        $this->logger->debug('output', [$out]);
 
         $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
 

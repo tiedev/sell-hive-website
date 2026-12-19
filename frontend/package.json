@@ -1,0 +1,23 @@
+{
+  "name": "sell-hive-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "type-check": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.3"
+  }
+}

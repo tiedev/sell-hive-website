@@ -6,7 +6,6 @@ Corel Auto-Preserve
 /.env
 /.env.prod
 /.phpunit.cache
-/public/bootstrap
 /public/config.yaml
 /public/pdf
 /public/propel/diff

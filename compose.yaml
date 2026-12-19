@@ -28,6 +28,24 @@ services:
       db:
         condition: service_healthy
 
+  # frontend (Vue, frontend/) - dev server with hot reload: http://localhost:5173
+  # forwards /backend, /pdf, /api and /swagger.json to the 'app' container (see frontend/vite.config.ts)
+  frontend:
+    image: node:24-alpine
+    working_dir: /frontend
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    volumes:
+      # node_modules stays in frontend/ on Windows, so IntelliJ knows the libraries
+      - ./frontend:/frontend
+    environment:
+      BACKEND_URL: http://app:80
+      # file changes on Windows do not trigger events in the container
+      VITE_POLLING: "true"
+    depends_on:
+      - app
+
   db:
     image: mariadb:11
     environment:
@@ -80,6 +98,15 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-}
       DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-}
       XDEBUG_MODE: "off"
+
+  # builds the copy of the frontend in build/prod/frontend (result: build/prod/frontend/dist)
+  frontend-build:
+    image: node:24-alpine
+    profiles: [deploy]
+    working_dir: /frontend
+    volumes:
+      - ./build/prod/frontend:/frontend
+    command: sh -c "npm ci --no-audit --no-fund && npm run build"
 
   # uploads build/prod/public to the web server
   ftp-upload:

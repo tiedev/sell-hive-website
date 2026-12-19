@@ -1,6 +1,7 @@
 <?php /** @noinspection PhpUnused */
 
 use Noodlehaus\Config;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
@@ -50,9 +51,9 @@ class ItemController
 
         $statistic->all = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->count();
         $statistic->boxed_as_new = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByBoxedAsNew(true)->count();
-        $statistic->labeled = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByLabeled()->count();
-        $statistic->transfered = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByTransfered()->count();
-        $statistic->sold = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterBySold()->count();
+        $statistic->labeled = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByLabeled(null, Criteria::ISNOTNULL)->count();
+        $statistic->transfered = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByTransfered(null, Criteria::ISNOTNULL)->count();
+        $statistic->sold = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterBySold(null, Criteria::ISNOTNULL)->count();
 
         $this->logger->debug('SellerItemStatistic', (array)$statistic);
 
@@ -225,11 +226,6 @@ class ItemController
             $out['valid'] = false;
         }
 
-        if (!v::optional(v::alnum($this->config->get('validation.additionalAllowedChars'))->length(0, 512))->validate($in['comment'])) {
-            $out['comment'] = 'invalid';
-            $out['valid'] = false;
-        }
-
         $seller = SellerQuery::create()->findOneById($_SESSION['user']);
         if ($seller->countItems() >= $seller->getLimit()) {
             $out['limit'] = 'invalid';
@@ -247,7 +243,6 @@ class ItemController
             $item->setPublisher($in['publisher']);
             $item->setPrice($in['price']);
             $item->setBoxedAsNew($in['boxed_as_new']);
-            $item->setComment($in['comment']);
             $item->save();
 
             $out['item'] = $item->toFlatArray();
@@ -344,15 +339,6 @@ class ItemController
                 }
             } else {
                 $out['unlabel'] = 'invalid';
-                $out['valid'] = false;
-            }
-        }
-
-        if (array_key_exists('comment', $in)) {
-            if (v::optional(v::alnum($this->config->get('validation.additionalAllowedChars'))->length(0, 512))->validate($in['comment'])) {
-                $item->setComment($in['comment']);
-            } else {
-                $out['comment'] = 'invalid';
                 $out['valid'] = false;
             }
         }

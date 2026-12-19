@@ -1,0 +1,95 @@
+import type {
+  AppConfig, AuthState, Item, ItemCount, ItemInput, ItemSaveResult, LoginResult, PdfResult, PrintSettings,
+  PrintSettingsResult, RegisterInput, RegisterResult, Seller, SellerEditInput, SellerEditResult, SellerLimit,
+  SellerList,
+} from './types'
+
+/**
+ * Base URL of the REST API. Empty (default): same origin and directory as the frontend, so the
+ * PHP session cookie is sent without CORS. Can be set at build time with VITE_API_BASE_URL.
+ */
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** called for every 403 answer (session expired / not logged in) */
+let onForbidden: () => void = () => {}
+
+export function setForbiddenHandler(handler: () => void): void {
+  onForbidden = handler
+}
+
+/** relative URL (e.g. 'pdf/...' from the backend) -> URL usable in the browser */
+export function backendUrl(path: string): string {
+  return baseUrl ? `${baseUrl}/${path}` : path
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(backendUrl(path), {
+    method,
+    credentials: 'include',
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+  if (response.status === 403) {
+    onForbidden()
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, `${method} ${path}: HTTP ${response.status}`)
+  }
+
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
+}
+
+const get = <T>(path: string) => request<T>('GET', path)
+const post = <T>(path: string, body: unknown = {}) => request<T>('POST', path, body)
+const del = <T>(path: string) => request<T>('DELETE', path)
+
+export const api = {
+  // configuration
+  config: () => get<AppConfig>('backend/configuration/context'),
+
+  // session
+  auth: () => get<AuthState>('backend/auth'),
+  login: (mail: string, password: string) => post<LoginResult>('backend/auth', { mail, password }),
+  logout: () => del<void>('backend/auth'),
+  remind: (mail: string) => post<{ mailed: boolean }>('backend/auth/remind', { mail }),
+  register: (input: RegisterInput) => post<RegisterResult>('backend/seller', input),
+
+  // items of the logged in seller
+  items: () => get<Item[]>('backend/item'),
+  item: (id: number) => get<Item>(`backend/item/${id}`),
+  itemCount: () => get<ItemCount>('backend/item/count'),
+  createItem: (input: ItemInput) => post<ItemSaveResult>('backend/item', input),
+  editItem: (id: number, input: Partial<ItemInput> | { unlabel: true }) =>
+    post<ItemSaveResult>(`backend/item/${id}`, input),
+  deleteItem: (id: number) => del<void>(`backend/item/${id}`),
+
+  // limit of the logged in seller
+  limit: () => get<SellerLimit>('backend/seller/limit'),
+  requestLimit: (limit: number) =>
+    post<{ valid: boolean; saved: boolean; mailed: boolean }>('backend/seller/limitRequest', { limit }),
+
+  // pdf
+  labelPdf: (startPosition: number, multiplier: number) =>
+    post<PdfResult>('backend/pdf/label/item', { startPosition, multiplier }),
+  testPdf: () => post<PdfResult>('backend/pdf/label/test'),
+  itemListPdf: () => get<PdfResult>('backend/pdf/list/item'),
+  printSettings: () => get<PrintSettings>('backend/pdf/label/settings'),
+  savePrintSettings: (settings: PrintSettings) => post<PrintSettingsResult>('backend/pdf/label/settings', settings),
+
+  // admin
+  sellers: () => get<SellerList>('backend/sellers'),
+  seller: (id: number) => get<Seller>(`backend/seller/${id}`),
+  editSeller: (id: number, input: SellerEditInput) => post<SellerEditResult>(`backend/seller/${id}`, input),
+  allItems: () => get<Item[]>('backend/items'),
+}

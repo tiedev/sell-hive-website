@@ -41,7 +41,6 @@
         <column name="publisher" type="varchar" size="128" required="true"/>
         <column name="price" type="smallint" required="true"/>
         <column name="boxed_as_new" type="boolean" required="true"/>
-        <column name="comment" type="varchar" size="512" required="true"/>
         <column name="labeled" type="timestamp"/>
         <column name="transfered" type="timestamp"/>
         <column name="sold" type="timestamp"/>

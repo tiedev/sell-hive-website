@@ -1,4 +1,5 @@
 # Builds the project in the Docker container: composer install, propel config/sql/model, unit tests.
+# Then builds the frontend (npm install, type check, vite build into frontend/dist) in a node container.
 # Then copies vendor to public/vendor on Windows for IntelliJ (scripts/sync-vendor.ps1).
 # Starts the 'app' container if it is not running (without the database - not needed for the build).
 #
@@ -27,6 +28,10 @@ if (-not $running) {
 Write-Host "=== composer build ===" -ForegroundColor Cyan
 docker compose exec -T app composer build
 $exitCode = $LASTEXITCODE
+
+Write-Host "`n=== frontend build (type check + vite build) ===" -ForegroundColor Cyan
+docker compose run --rm -T --no-deps frontend sh -c "npm install --no-audit --no-fund && npm run build"
+if ($exitCode -eq 0) { $exitCode = $LASTEXITCODE }
 
 # also after a failed build: dependencies may have been installed already
 Write-Host "`n=== Sync vendor for IntelliJ ===" -ForegroundColor Cyan

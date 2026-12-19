@@ -1,0 +1,163 @@
+// data structures of the REST API (see /api, swagger)
+
+export type ItemState = 'created' | 'labeled' | 'transfered' | 'sold'
+
+export interface Item {
+  id: number
+  barcode_id: string
+  seller: number
+  name: string
+  publisher: string | null
+  price: number // in cent
+  boxed_as_new: boolean
+  labeled: boolean
+  transfered: boolean
+  sold: boolean
+  state: ItemState
+}
+
+export interface ItemInput {
+  name: string
+  publisher: string
+  price: number // in cent
+  boxed_as_new: boolean
+}
+
+/** answer of create / edit item: field name -> 'invalid' for each invalid field */
+export interface ItemSaveResult {
+  valid: boolean
+  item?: Item
+  name?: 'invalid'
+  publisher?: 'invalid'
+  price?: 'invalid'
+  boxed_as_new?: 'invalid'
+  limit?: 'invalid'
+}
+
+export interface ItemCount {
+  all: number
+  boxed_as_new: number
+  labeled: number
+  transfered: number
+  sold: number
+}
+
+export interface SellerLimit {
+  current: number
+  requested: number | null
+}
+
+/** settings from the 'context' section of the backend configuration */
+export interface AppConfig {
+  online: boolean
+  displayTestModeInfo: boolean
+  enableRegistration: boolean
+  manyItemsMessage: boolean
+  tooMuchItemsMessage: boolean
+  itemsTransferred: boolean
+}
+
+export interface AuthState {
+  authenticated: boolean
+  admin: boolean
+}
+
+export interface LoginResult {
+  login: boolean
+  admin: boolean
+  mail?: 'valid'
+}
+
+export interface RegisterInput {
+  mail: string
+  firstName: string
+  lastName: string
+  limit: string
+  contract: boolean
+}
+
+export interface RegisterResult {
+  valid: boolean
+  saved: boolean
+  mailed: boolean
+  mail?: 'invalid' | 'exists'
+  firstName?: 'invalid'
+  lastName?: 'invalid'
+  limit?: 'invalid'
+  contract?: 'invalid'
+}
+
+export interface PrintSettings {
+  page_init_x: number
+  page_init_y: number
+  label_space_x: number
+  label_space_y: number
+  label_width: number
+  label_height: number
+}
+
+export type PrintSettingsResult = { valid: boolean } & Partial<Record<keyof PrintSettings, 'invalid'>>
+
+export interface PdfResult {
+  valid?: boolean
+  path?: string
+}
+
+/** PHP DateTime as serialized by json_encode */
+export interface PhpDateTime {
+  date: string
+  timezone_type: number
+  timezone: string
+}
+
+export interface ItemCounts {
+  created: number
+  labeled: number
+  transfered: number
+  sold: number
+}
+
+export interface SellerDetails {
+  last_name: string
+  first_name: string
+  mail: string
+  limit: number
+  limit_till: PhpDateTime | null
+  limit_request: number
+  count_items: ItemCounts
+}
+
+export interface SellerList {
+  details: Record<string, SellerDetails>
+  sum: {
+    limits: { actual: number; requested: number }
+    items: ItemCounts
+  }
+}
+
+export interface Seller {
+  id: number
+  last_name: string
+  first_name: string
+  mail: string
+  limit: number
+  limit_till: PhpDateTime | null
+  limit_request: number
+}
+
+export interface SellerEditInput {
+  limitRequest: number
+  limit: number
+  limitTill: string | null // yyyy-mm-dd
+}
+
+export interface SellerEditResult {
+  valid: boolean
+  limit_changed: boolean
+  mailed: boolean
+  seller: {
+    limit_request: number
+    limit: number
+    limit_till: PhpDateTime | null
+  }
+}
