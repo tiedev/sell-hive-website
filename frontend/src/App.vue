@@ -89,8 +89,6 @@ async function logout(): Promise<void> {
         -
         <a href="https://vuejs.org/" target="_blank">used Vue.js</a>
         -
-        <a href="http://www.fatcow.com/free-icons" target="_blank">used FatCow Icons</a>
-        -
         <a href="https://www.designevo.com/" title="Free Online Logo Maker" target="_blank">used DesignEvo</a>
       </small>
     </p>

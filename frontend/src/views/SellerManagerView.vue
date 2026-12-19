@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import SellerEditorModal from '../components/SellerEditorModal.vue'
 import { api } from '../api'
@@ -51,14 +52,14 @@ onMounted(load)
           <th>Nachname</th>
           <th>Vorname</th>
           <th>E-Mail</th>
-          <th class="text-center"><img src="img/icons/house.png" title="eingetragen / gelabelt" alt="zu Hause"></th>
-          <th class="text-center"><img src="img/icons/shop.png" title="abgegeben" alt="abgegeben"></th>
-          <th class="text-center"><img src="img/icons/coins.png" title="verkauft" alt="verkauft"></th>
+          <th class="text-center"><AppIcon name="house" title="eingetragen / gelabelt" /></th>
+          <th class="text-center"><AppIcon name="shop" title="abgegeben" /></th>
+          <th class="text-center"><AppIcon name="coins" title="verkauft" /></th>
           <th class="text-center">
-            <img src="img/icons/sum.png" title="eingetragen / gelabelt / abgegeben / verkauft" alt="Summe">
+            <AppIcon name="sum" title="eingetragen / gelabelt / abgegeben / verkauft" />
           </th>
-          <th class="text-center"><img src="img/icons/stop.png" title="limit" alt="Limit"></th>
-          <th class="text-center"><img src="img/icons/road_sign.png" title="limitwunsch" alt="Limitwunsch"></th>
+          <th class="text-center"><AppIcon name="limit" title="Limit" /></th>
+          <th class="text-center"><AppIcon name="signpost" title="Limitwunsch" /></th>
           <th class="text-center" title="Spenden / Mehrfachverkauf erlaubt">erlaubt</th>
           <th></th>
         </tr>
@@ -88,8 +89,10 @@ onMounted(load)
             <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
           </td>
           <td class="text-center">
-            <img src="img/icons/pencil.png" class="cursor-pointer" :title="`Verkäufer ${seller.id} bearbeiten`"
-                 alt="bearbeiten" @click="editSellerId = seller.id">
+            <button type="button" class="btn btn-link btn-sm p-0" :title="`Verkäufer ${seller.id} bearbeiten`"
+                    :aria-label="`Verkäufer ${seller.id} bearbeiten`" @click="editSellerId = seller.id">
+              <AppIcon name="pencil" :size="18" />
+            </button>
           </td>
         </tr>
         <tr v-if="list">

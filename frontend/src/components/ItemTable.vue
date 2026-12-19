@@ -3,7 +3,8 @@ import { nextTick, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
-import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
+import AppIcon from './AppIcon.vue'
+import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
 import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits } from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemInput, ItemSaveResult } from '../types'
@@ -251,16 +252,16 @@ function onEnter(row: number, col: number): void {
             <td>{{ item.publisher }}</td>
             <td class="text-nowrap">{{ formatPrice(item.price) }}</td>
             <td class="text-center">
-              <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
-                   :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
+              <AppIcon name="cube" :inactive="!item.boxed_as_new"
+                       :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" />
             </td>
             <td v-if="session.permissions.donation" class="text-center">{{ item.donation ? '✓' : '' }}</td>
             <td v-if="session.permissions.multiSale" class="text-center">{{ item.multi_sale ? '✓' : '' }}</td>
           </template>
 
           <td class="text-nowrap">
-            <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
-                 :title="stateIconTitle(item.state, icon)" :alt="icon.state">
+            <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" class="me-1"
+                     :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />
           </td>
           <td class="text-nowrap text-end">
             <button v-if="editable(item)" type="button" class="btn btn-sm btn-outline-danger" tabindex="-1"

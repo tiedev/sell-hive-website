@@ -1,0 +1,75 @@
+/**
+ * Self-drawn line icons for AppIcon (viewBox 0 0 24 24, stroke only). color: when active, otherwise the text color.
+ */
+export const icons = {
+  // notices
+  warning: {
+    color: '#fd7e14',
+    svg: '<path d="M12 3 22 20H2z"/><path d="M12 9v5"/><path d="M12 17.5h.01"/>',
+  },
+  // item: original packaging (OVP), progress label / handed over / sold
+  cube: {
+    color: '#0dcaf0',
+    svg: '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/>',
+  },
+  tag: {
+    color: '#0d6efd',
+    svg: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  },
+  shop: {
+    color: '#e67700',
+    svg: '<path d="M3 9l2-5h14l2 5z"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
+  },
+  coins: {
+    color: '#c99700',
+    svg: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/>'
+      + '<path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  },
+  // sellers: at home (entered / labeled), sum, limit, limit request, edit
+  house: {
+    color: '#198754',
+    svg: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  },
+  sum: {
+    color: '#495057',
+    svg: '<path d="M18 5V4H6l6 8-6 8h12v-1"/>',
+  },
+  limit: {
+    color: '#dc3545',
+    svg: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M8 12h8"/>',
+  },
+  signpost: {
+    color: '#20c997',
+    svg: '<path d="M12 22V3"/><path d="M5 5h11l3 3-3 3H5z"/><path d="M9 22h6"/>',
+  },
+  pencil: {
+    color: '#e0a800',
+    svg: '<path d="M16 3l5 5L8 21H3v-5z"/><path d="M13.5 5.5l5 5"/>',
+  },
+  // labels: choose one of two ways
+  split: {
+    color: '#198754',
+    svg: '<path d="M12 22v-9"/><path d="M12 13 5 6"/><path d="M12 13l7-7"/><path d="M5 11V6h5"/>'
+      + '<path d="M14 6h5v5"/>',
+  },
+  // access keys: show / hide, copy, generate anew (text color of the button)
+  eye: {
+    color: undefined,
+    svg: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  },
+  eyeOff: {
+    color: undefined,
+    svg: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+      + '<path d="M3 21 21 3"/>',
+  },
+  copy: {
+    color: undefined,
+    svg: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  },
+  refresh: {
+    color: undefined,
+    svg: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/>',
+  },
+} satisfies Record<string, { color: string | undefined; svg: string }>
+
+export type IconName = keyof typeof icons

@@ -6,7 +6,8 @@ import LimitRequestModal from '../components/LimitRequestModal.vue'
 import { api } from '../api'
 import { changeRefusedDialog, confirmDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
-import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
+import AppIcon from '../components/AppIcon.vue'
+import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
 import { session } from '../session'
 import type { Item } from '../types'
 
@@ -129,11 +130,11 @@ onMounted(load)
                 title="Das Spiel kann mehrfach verkauft werden.">mehrfach</span>
         </div>
         <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
-          <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
-               :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
+          <AppIcon name="cube" :size="28" :inactive="!item.boxed_as_new"
+                   :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" />
           <span>
-            <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
-                 :title="stateIconTitle(item.state, icon)" :alt="icon.state">
+            <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" :size="28" class="ms-1"
+                     :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />
           </span>
         </div>
         <div class="card-footer">

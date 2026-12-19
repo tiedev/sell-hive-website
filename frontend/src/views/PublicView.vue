@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
@@ -99,7 +100,7 @@ async function doRegister(): Promise<void> {
       <h2>15. Bremer Spiele-Tage – Flohmarkt</h2>
 
       <div v-if="session.config.testModeUntil" class="alert alert-warning mt-4" role="alert">
-        <h4 class="alert-heading">Testbetrieb<img src="img/icons/error.png" class="float-end" alt=""></h4>
+        <h4 class="alert-heading">Testbetrieb<AppIcon name="warning" :size="32" class="float-end" /></h4>
         <p class="mb-0">
           Wir befinden uns aktuell im Testbetrieb,
           <strong>bis voraussichtlich {{ formatIsoDate(session.config.testModeUntil) }}</strong>.<br>

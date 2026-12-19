@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AppIcon from './AppIcon.vue'
 import { backendUrl } from '../api'
 import { confirmDialog } from '../dialogs'
 
@@ -61,25 +62,15 @@ async function copy(): Promise<void> {
     <!-- icons only, the text is the tooltip (title) and the name for screen readers (aria-label) -->
     <button type="button" class="btn btn-outline-secondary" :title="visible ? 'verbergen' : 'anzeigen'"
             :aria-label="visible ? 'verbergen' : 'anzeigen'" :aria-pressed="visible" @click="visible = !visible">
-      <svg class="secret-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-        <circle cx="12" cy="12" r="3" />
-        <line v-if="visible" x1="3" y1="21" x2="21" y2="3" />
-      </svg>
+      <AppIcon :name="visible ? 'eyeOff' : 'eye'" :size="18" />
     </button>
     <button type="button" class="btn btn-outline-secondary" title="kopieren" aria-label="kopieren"
             :disabled="!secret.trim()" @click="copy">
-      <svg class="secret-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="8" y="8" width="13" height="13" rx="2" />
-        <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
-      </svg>
+      <AppIcon name="copy" :size="18" />
     </button>
     <button type="button" class="btn btn-outline-secondary" title="neu erzeugen" aria-label="neu erzeugen"
             @click="generate">
-      <svg class="secret-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-        <polyline points="20 3 20 8 15 8" />
-      </svg>
+      <AppIcon name="refresh" :size="18" />
     </button>
     <div class="invalid-feedback">{{ invalidText }}</div>
   </div>
@@ -91,16 +82,3 @@ async function copy(): Promise<void> {
     {{ urlPrefix }} {{ url }}
   </div>
 </template>
-
-<style scoped>
-.secret-icon {
-  width: 1.1em;
-  height: 1.1em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vertical-align: -0.15em;
-}
-</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
@@ -33,7 +34,7 @@ async function doLogin(): Promise<void> {
 <template>
   <h2>Bremer Spiele-Tage – Flohmarkt</h2>
   <div class="alert alert-warning mt-4" role="alert">
-    <h4 class="alert-heading">Offline<img src="img/icons/error.png" class="float-end" alt=""></h4>
+    <h4 class="alert-heading">Offline<AppIcon name="warning" :size="32" class="float-end" /></h4>
     <p class="mb-0">Die Anwendung ist aktuell leider offline.</p>
   </div>
 

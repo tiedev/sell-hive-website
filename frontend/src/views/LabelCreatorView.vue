@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import PrintSettingsModal from '../components/PrintSettingsModal.vue'
 import { api } from '../api'
@@ -84,7 +85,7 @@ onMounted(async () => {
           </div>
 
           <div v-if="mode === 'select'">
-            <p class="text-center"><img src="img/icons/arrow_divide.png" alt=""></p>
+            <p class="text-center"><AppIcon name="split" :size="32" /></p>
             <p class="card-text text-center">Bitte wählen ...</p>
             <p class="card-text">
               Mit einem <span class="badge text-bg-success">Testrahmen</span> kannst du die Ausrichtung der Etiketten
