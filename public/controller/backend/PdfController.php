@@ -8,10 +8,12 @@ use Respect\Validation\Validator as v;
 class PdfController
 {
     private Logger $logger;
+    private FeeService $fees;
 
-    public function __construct(Logger $logger)
+    public function __construct(Logger $logger, FeeService $fees)
     {
         $this->logger = $logger;
+        $this->fees = $fees;
     }
 
     public function genLabelItemPdf(Request $request, Response $response): Response
@@ -192,7 +194,7 @@ class PdfController
 
         $out = array();
 
-        $itemListPdf = new ItemListPdf($this->logger);
+        $itemListPdf = new ItemListPdf($this->logger, $this->fees);
         $itemListPdf->setSeller($_SESSION['user']);
         $itemListPdf->initItems();
         $out['path'] = $itemListPdf->generate();

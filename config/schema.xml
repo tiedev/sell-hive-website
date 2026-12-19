@@ -60,4 +60,17 @@
         </unique>
     </table>
 
+    <!-- fee for each item of a seller, depending on its price: all rules whose range contains the price apply -->
+    <table name="fee_rule">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <!-- price range in cent: over price_from (exclusive) up to price_to (inclusive), price_to null = no limit -->
+        <column name="price_from" type="integer" required="true" defaultValue="0"/>
+        <column name="price_to" type="integer"/>
+        <!-- fixed fee in cent -->
+        <column name="fixed_fee" type="integer" required="true" defaultValue="0"/>
+        <!-- fee in percent of the price -->
+        <column name="percent_fee" type="decimal" size="5" scale="2" required="true" defaultValue="0"/>
+        <behavior name="timestampable"/>
+    </table>
+
 </database>

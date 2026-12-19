@@ -124,6 +124,23 @@ $app->get('/backend/pdf/list/item', PdfController::class . ':genItemList');
 $app->get('/backend/pdf', PdfController::class . ':list');
 
 
+/** FeeController **/
+// fee rules (admin)
+$app->get('/backend/fee/rules', FeeController::class . ':listRules');
+
+$app->post('/backend/fee/rules', FeeController::class . ':createRule');
+
+$app->post('/backend/fee/rules/{id:[0-9]+}', FeeController::class . ':editRule');
+
+$app->delete('/backend/fee/rules/{id:[0-9]+}', FeeController::class . ':deleteRule');
+
+// fees for example prices (admin)
+$app->post('/backend/fee/preview', FeeController::class . ':preview');
+
+// fees, revenue and profit of the items of the logged in seller
+$app->get('/backend/settlement', FeeController::class . ':settlement');
+
+
 /** ConfigController **/
 // settings for the frontend
 $app->get('/backend/configuration/context', ConfigController::class . ':getContext');

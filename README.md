@@ -188,6 +188,24 @@ Errors:
 | 400         | `{"item_ids" : "missing"}`     | `item_ids` is missing or not a list        |
 | 400         | `{"analog_items" : "missing"}` | `analog_items` is missing or not a list    |
 
+### Fees
+
+The admin defines the fee for each item on the page *Gebühren* (table `fee_rule`). A rule has a price range and a
+fixed fee and / or a fee in percent of the price. The fee of an item is the sum of **all** rules whose range contains
+the price of the item, rounded to full cent (`FeeService`). A range covers prices over *from* (exclusive) up to *to*
+(inclusive); without *to* it has no upper limit. Example:
+
+| Price range        | Fixed fee | Percent | Fee for 4 € | Fee for 20 € | Fee for 60 € |
+|--------------------|-----------|---------|-------------|--------------|--------------|
+| over 0 € to 5 €    | –         | 3 %     | 0,12 €      |              |              |
+| over 5 € to 100 €  | 0,50 €    | –       |             | 0,50 €       | 0,50 €       |
+| over 50 € to 120 € | –         | 7 %     |             |              | 4,20 €       |
+| **sum**            |           |         | **0,12 €**  | **0,50 €**   | **4,70 €**   |
+
+The fee is due for every item of a seller, sold or not. Sellers see their fees, revenue (price of the sold items)
+and profit (revenue − fees) on the page *Abrechnung*; the item list (PDF) for the handover shows the sum of the fees.
+Without rules there is no fee.
+
 ## Development
 
 Only [Docker](https://www.docker.com/products/docker-desktop/) is required. PHP, Composer, Apache,
@@ -415,6 +433,24 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | Change                                   | SQL                                       |
 |------------------------------------------|-------------------------------------------|
 | item notes removed (field `comment`)     | `ALTER TABLE item DROP COLUMN comment;`   |
+| fee rules (table `fee_rule`)             | see below                                 |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
+
+Fee rules: until the table exists, the item list (PDF), the page *Abrechnung* and the page *Gebühren* fail. After
+creating it, define the rules on the page *Gebühren*; without rules there is no fee.
+
+```sql
+CREATE TABLE fee_rule
+(
+    id          INTEGER                NOT NULL AUTO_INCREMENT,
+    price_from  INTEGER      DEFAULT 0 NOT NULL,
+    price_to    INTEGER,
+    fixed_fee   INTEGER      DEFAULT 0 NOT NULL,
+    percent_fee DECIMAL(5,2) DEFAULT 0 NOT NULL,
+    created_at  TIMESTAMP NULL,
+    updated_at  TIMESTAMP NULL,
+    PRIMARY KEY (id)
+) ENGINE = InnoDB;
+```

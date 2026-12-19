@@ -161,3 +161,45 @@ export interface SellerEditResult {
     limit_till: PhpDateTime | null
   }
 }
+
+/** fee rule: applies to prices over price_from up to price_to (cent, null = no limit) */
+export interface FeeRule {
+  id: number
+  price_from: number // in cent, exclusive
+  price_to: number | null // in cent, inclusive
+  fixed_fee: number // in cent
+  percent_fee: number // percent of the price
+}
+
+export type FeeRuleInput = Omit<FeeRule, 'id'>
+
+export type FeeRuleSaveResult = { valid: boolean; rule?: FeeRule; fee?: 'invalid' } &
+  Partial<Record<keyof FeeRuleInput, 'invalid'>>
+
+export interface FeePreview {
+  price: number // in cent
+  fee: number // in cent
+  rules: number[] // ids of the applying rules
+}
+
+export interface SettlementItem {
+  id: number
+  name: string
+  publisher: string | null
+  price: number // in cent
+  state: ItemState
+  fee: number // in cent
+  revenue: number // in cent, price if sold
+}
+
+export interface Settlement {
+  items: SettlementItem[]
+  sum: {
+    items: number
+    sold: number
+    price: number
+    fee: number
+    revenue: number
+    profit: number
+  }
+}

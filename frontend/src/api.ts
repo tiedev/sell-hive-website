@@ -1,7 +1,7 @@
 import type {
-  AppConfig, AuthState, Item, ItemCount, ItemInput, ItemSaveResult, LoginResult, PdfResult, PrintSettings,
-  PrintSettingsResult, RegisterInput, RegisterResult, Seller, SellerEditInput, SellerEditResult, SellerLimit,
-  SellerList,
+  AppConfig, AuthState, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount, ItemInput,
+  ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult, Seller,
+  SellerEditInput, SellerEditResult, SellerLimit, SellerList, Settlement,
 } from './types'
 
 /**
@@ -87,9 +87,17 @@ export const api = {
   printSettings: () => get<PrintSettings>('backend/pdf/label/settings'),
   savePrintSettings: (settings: PrintSettings) => post<PrintSettingsResult>('backend/pdf/label/settings', settings),
 
+  // settlement (fees, revenue and profit) of the logged in seller
+  settlement: () => get<Settlement>('backend/settlement'),
+
   // admin
   sellers: () => get<SellerList>('backend/sellers'),
   seller: (id: number) => get<Seller>(`backend/seller/${id}`),
   editSeller: (id: number, input: SellerEditInput) => post<SellerEditResult>(`backend/seller/${id}`, input),
   allItems: () => get<Item[]>('backend/items'),
+  feeRules: () => get<FeeRule[]>('backend/fee/rules'),
+  createFeeRule: (input: FeeRuleInput) => post<FeeRuleSaveResult>('backend/fee/rules', input),
+  editFeeRule: (id: number, input: FeeRuleInput) => post<FeeRuleSaveResult>(`backend/fee/rules/${id}`, input),
+  deleteFeeRule: (id: number) => del<void>(`backend/fee/rules/${id}`),
+  feePreview: (prices: number[]) => post<FeePreview[]>('backend/fee/preview', { prices }),
 }

@@ -15,11 +15,13 @@ const navItems = computed(() => {
         { to: '/items', text: 'Spiele' },
         { to: '/labels', text: 'Etiketten' },
         { to: '/handover', text: 'Abgabe' },
+        { to: '/settlement', text: 'Abrechnung' },
       ]
     case 'admin':
       return [
         { to: '/sellers', text: 'Verkäufer' },
         { to: '/search', text: 'Suche' },
+        { to: '/fees', text: 'Gebühren' },
       ]
     default:
       return []
