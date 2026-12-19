@@ -3,7 +3,7 @@
 use Propel\Runtime\Exception\PropelException;
 use Psr\Log\LoggerInterface as Logger;
 use Noodlehaus\Config;
-use Slim\Views\Twig;
+use Twig\Environment as Twig;
 use PHPMailer\PHPMailer\PHPMailer;
 
 class MailService
@@ -26,7 +26,7 @@ class MailService
 
             $mail->addAddress($seller->getMail(), $seller->getName());
             $mail->Subject = $this->config->get('phpmailer.subject.new');
-            $mail->Body = $this->makeHtmlReady($this->twig->getEnvironment()->render('mail/SellerWelcome.txt', $this->toContext($seller)));
+            $mail->Body = $this->makeHtmlReady($this->twig->render('mail/SellerWelcome.txt', $this->toContext($seller)));
 
             return $this->send($mail);
         } catch (Exception $ex) {
@@ -42,7 +42,7 @@ class MailService
 
             $mail->addAddress($seller->getMail(), $seller->getName());
             $mail->Subject = $this->config->get('phpmailer.subject.remind');
-            $mail->Body = $this->makeHtmlReady($this->twig->getEnvironment()->render('mail/SellerRemindPassword.txt', $this->toContext($seller)));
+            $mail->Body = $this->makeHtmlReady($this->twig->render('mail/SellerRemindPassword.txt', $this->toContext($seller)));
 
             return $this->send($mail);
         } catch (Exception $ex) {
@@ -59,7 +59,7 @@ class MailService
             $mail->addAddress($this->config->get('admin.mail'), 'Admin');
             $mail->addReplyTo($seller->getMail(), $seller->getName());
             $mail->Subject = $this->config->get('phpmailer.subject.limitRequest');
-            $mail->Body = $this->makeHtmlReady($this->twig->getEnvironment()->render('mail/LimitRequestOpened.txt', $this->toContext($seller)));
+            $mail->Body = $this->makeHtmlReady($this->twig->render('mail/LimitRequestOpened.txt', $this->toContext($seller)));
 
             return $this->send($mail);
         } catch (Exception $ex) {
@@ -75,7 +75,7 @@ class MailService
 
             $mail->addAddress($seller->getMail(), $seller->getName());
             $mail->Subject = $this->config->get('phpmailer.subject.limitRequest');
-            $mail->Body = $this->makeHtmlReady($this->twig->getEnvironment()->render('mail/LimitRequestClosed.txt', $this->toContext($seller)));
+            $mail->Body = $this->makeHtmlReady($this->twig->render('mail/LimitRequestClosed.txt', $this->toContext($seller)));
 
             return $this->send($mail);
         } catch (Exception $ex) {

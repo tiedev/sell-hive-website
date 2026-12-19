@@ -3,7 +3,7 @@
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
-use Slim\Views\Twig as Twig;
+use Twig\Environment as Twig;
 use OpenApi\Builder;
 use OpenApi\Utils\Pipeline;
 use Slim\Routing\RouteContext;
@@ -117,7 +117,9 @@ class SwaggerController
         $this->logger->debug('=== SwaggerController:show(...) ===');
 
         // relative to /api, so it works with any common.basePath
-        return $this->twig->render($response, 'swagger.twig', ['swaggerJsonUrl' => 'swagger.json']);
+        $response->getBody()->write($this->twig->render('swagger.twig', ['swaggerJsonUrl' => 'swagger.json']));
+
+        return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
     }
 
     public function config(Request $request, Response $response): Response
