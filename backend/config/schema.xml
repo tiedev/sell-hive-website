@@ -64,7 +64,8 @@
         </foreign-key>
     </table>
 
-    <table name="config">
+    <!-- identifierQuoting: "key" is a reserved word in MariaDB / MySQL -->
+    <table name="config" identifierQuoting="true">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
         <column name="key" type="varchar" size="64" required="true"/>
         <column name="value" type="varchar" size="256" required="true"/>

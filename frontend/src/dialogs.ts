@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { ApiError } from './api'
 
 /** simple dialogs that can be opened from everywhere, rendered by App.vue */
 interface DialogState {
@@ -31,4 +32,14 @@ export function infoDialog(title: string, text: string): void {
 
 export function errorDialog(): void {
   infoDialog('Fehler', 'Leider ist ein Fehler aufgetreten. Bitte lade die Seite neu und versuche es noch einmal.')
+}
+
+/** the backend refused to change an item (409): it got a label or was handed over meanwhile, e.g. in another tab */
+export function isChangeRefused(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 409
+}
+
+export function changeRefusedDialog(): void {
+  infoDialog('Nicht mehr änderbar', 'Das Spiel hat inzwischen ein Etikett oder wurde schon abgegeben und kann daher '
+    + 'nicht mehr geändert werden. Die Liste zeigt jetzt den aktuellen Stand.')
 }

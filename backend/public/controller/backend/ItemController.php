@@ -311,6 +311,7 @@ class ItemController
      *     path="/backend/item/{id}",
      *     tags={"item"},
      *     summary="change an item of the logged in seller: only the given fields are changed",
+     *     description="Only items not yet labeled (state created) can be changed; of a labeled item only the label can be removed (unlabel), handed over or sold items can not be changed anymore.",
      *     @OA\Parameter(name="id", in="path", required=true, description="item id", @OA\Schema(type="integer")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(
      *         @OA\Property(property="name", type="string", description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
@@ -325,7 +326,8 @@ class ItemController
      *         @OA\JsonContent(ref="#/components/schemas/ItemSaveResult")
      *     ),
      *     @OA\Response(response="400", description="invalid item id or no JSON object"),
-     *     @OA\Response(response="403", description="no user session or no item with this id for the logged in seller")
+     *     @OA\Response(response="403", description="no user session or no item with this id for the logged in seller"),
+     *     @OA\Response(response="409", description="the item can not be changed in its state (see description)")
      * )
      */
     public function editItem(Request $request, Response $response): Response
@@ -363,6 +365,13 @@ class ItemController
             return $response->withStatus(403);
         } else {
             $this->logger->debug('loaded item with id ' . $itemId);
+        }
+
+        // labeled items only get a new label, handed over or sold items do not change anymore (also checked by the
+        // frontend, but not only there)
+        if (!Item::isChangeAllowed($item->getState(), array_keys($in))) {
+            $this->logger->info('item ' . $itemId . ' can not be changed in state ' . $item->getState());
+            return $response->withStatus(409);
         }
 
         if (array_key_exists('name', $in)) {

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { nextTick, reactive, ref, watch } from 'vue'
 import { api } from '../api'
-import { errorDialog } from '../dialogs'
+import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
-import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
+import AppIcon from './AppIcon.vue'
+import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
 import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits } from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemInput, ItemSaveResult } from '../types'
@@ -16,8 +17,6 @@ import type { Item, ItemInput, ItemSaveResult } from '../types'
  */
 const props = defineProps<{
   items: Item[]
-  /** no changes possible (items already transferred to the cash point system) */
-  readonly: boolean
   /** limit not reached yet */
   canAdd: boolean
 }>()
@@ -27,6 +26,8 @@ const emit = defineEmits<{
   remove: [item: Item]
   unlabel: [item: Item]
   limitRequest: []
+  /** an item could not be changed anymore, the list must be reloaded */
+  changeRefused: []
 }>()
 
 type Field = keyof ItemInput
@@ -81,7 +82,7 @@ watch(() => props.items, (items) => {
   }
 }, { immediate: true, deep: 1 })
 
-const editable = (item: Item) => !props.readonly && item.state === 'created' && item.id in drafts
+const editable = (item: Item) => item.state === 'created' && item.id in drafts
 
 function fieldClass(id: number | 'new', field: Field): Record<string, boolean> {
   return {
@@ -111,8 +112,13 @@ async function saveField(item: Item, field: Field): Promise<void> {
     } else {
       errors[item.id][field] = true
     }
-  } catch {
-    errorDialog()
+  } catch (error) {
+    if (isChangeRefused(error)) {
+      changeRefusedDialog()
+      emit('changeRefused')
+    } else {
+      errorDialog()
+    }
   }
 }
 
@@ -246,16 +252,16 @@ function onEnter(row: number, col: number): void {
             <td>{{ item.publisher }}</td>
             <td class="text-nowrap">{{ formatPrice(item.price) }}</td>
             <td class="text-center">
-              <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
-                   :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
+              <AppIcon name="cube" :inactive="!item.boxed_as_new"
+                       :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" />
             </td>
             <td v-if="session.permissions.donation" class="text-center">{{ item.donation ? '✓' : '' }}</td>
             <td v-if="session.permissions.multiSale" class="text-center">{{ item.multi_sale ? '✓' : '' }}</td>
           </template>
 
           <td class="text-nowrap">
-            <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
-                 :title="stateIconTitle(item.state, icon)" :alt="icon.state">
+            <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" class="me-1"
+                     :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />
           </td>
           <td class="text-nowrap text-end">
             <button v-if="editable(item)" type="button" class="btn btn-sm btn-outline-danger" tabindex="-1"
@@ -266,7 +272,7 @@ function onEnter(row: number, col: number): void {
         </tr>
 
         <!-- new item -->
-        <tr v-if="!readonly && canAdd" class="table-light">
+        <tr v-if="canAdd" class="table-light">
           <td class="text-end text-muted">{{ items.length + 1 }}</td>
           <td>
             <input v-model="newDraft.name" type="text" class="form-control form-control-sm"
@@ -324,12 +330,12 @@ function onEnter(row: number, col: number): void {
     </template>
   </div>
 
-  <div v-if="!readonly && !canAdd" class="alert alert-warning py-2" role="alert">
+  <div v-if="!canAdd" class="alert alert-warning py-2" role="alert">
     {{ itemInvalidTexts.limit }}
     <button type="button" class="btn btn-sm btn-success ms-2" @click="emit('limitRequest')">mehr Spiele?</button>
   </div>
 
-  <p v-if="!readonly" class="small text-muted">
+  <p class="small text-muted">
     Änderungen werden beim Verlassen eines Feldes gespeichert. Enter springt in die nächste Zeile bzw. fügt das neue
     Spiel hinzu, Esc verwirft die Änderung eines Feldes. Nur Spiele ohne Etikett können bearbeitet werden.
   </p>

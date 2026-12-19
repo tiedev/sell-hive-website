@@ -4,9 +4,10 @@ import ItemEditorModal from '../components/ItemEditorModal.vue'
 import ItemTable from '../components/ItemTable.vue'
 import LimitRequestModal from '../components/LimitRequestModal.vue'
 import { api } from '../api'
-import { confirmDialog, errorDialog } from '../dialogs'
+import { changeRefusedDialog, confirmDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
-import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
+import AppIcon from '../components/AppIcon.vue'
+import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
 import { session } from '../session'
 import type { Item } from '../types'
 
@@ -66,8 +67,13 @@ async function unlabelItems(toUnlabel: Item[]): Promise<void> {
   try {
     const results = await Promise.all(toUnlabel.map((item) => api.editItem(item.id, { unlabel: true })))
     results.forEach((result) => result.item && replaceItem(result.item))
-  } catch {
-    errorDialog()
+  } catch (error) {
+    if (isChangeRefused(error)) {
+      changeRefusedDialog()
+      await load()
+    } else {
+      errorDialog()
+    }
   }
 }
 
@@ -101,16 +107,11 @@ onMounted(load)
   <template v-if="viewMode === 'table'">
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <span class="fw-bold me-2">{{ items.length }} / {{ limit ?? '?' }} Spiele</span>
-      <button type="button" class="btn btn-sm btn-success" :disabled="session.config.itemsTransferred"
-              @click="limitRequestOpen = true">mehr Spiele?</button>
+      <button type="button" class="btn btn-sm btn-success" @click="limitRequestOpen = true">mehr Spiele?</button>
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">alle Etiketten nochmal?</button>
     </div>
-    <p v-if="session.config.itemsTransferred">
-      Die eingetragenen Daten wurden ins Kassensystem übernommen, Spiele hinzuzufügen oder zu bearbeiten ist leider
-      nicht mehr möglich.
-    </p>
-    <ItemTable :items="items" :readonly="session.config.itemsTransferred" :can-add="canAdd"
-               @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" />
+    <ItemTable :items="items" :can-add="canAdd"
+               @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" @change-refused="load" />
   </template>
 
   <!-- card view -->
@@ -129,19 +130,17 @@ onMounted(load)
                 title="Das Spiel kann mehrfach verkauft werden.">mehrfach</span>
         </div>
         <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
-          <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
-               :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
+          <AppIcon name="cube" :size="28" :inactive="!item.boxed_as_new"
+                   :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" />
           <span>
-            <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
-                 :title="stateIconTitle(item.state, icon)" :alt="icon.state">
+            <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" :size="28" class="ms-1"
+                     :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />
           </span>
         </div>
         <div class="card-footer">
           <template v-if="item.state === 'created'">
-            <button type="button" class="btn btn-sm btn-outline-warning me-1"
-                    :disabled="session.config.itemsTransferred" @click="editor = item.id">bearbeiten</button>
-            <button type="button" class="btn btn-sm btn-outline-danger"
-                    :disabled="session.config.itemsTransferred" @click="remove(item)">löschen</button>
+            <button type="button" class="btn btn-sm btn-outline-warning me-1" @click="editor = item.id">bearbeiten</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" @click="remove(item)">löschen</button>
           </template>
           <button v-if="item.state === 'labeled'" type="button" class="btn btn-sm btn-outline-secondary"
                   @click="unlabel(item)">Etikett nochmal?</button>
@@ -155,17 +154,12 @@ onMounted(load)
           {{ items.length }} / {{ limit ?? '?' }} Spiele
         </div>
         <div class="card-body d-flex justify-content-center">
-          <template v-if="session.config.itemsTransferred">
-            Die eingetragenen Daten wurden ins Kassensystem übernommen, Spiele hinzuzufügen oder zu bearbeiten ist
-            leider nicht mehr möglich.
-          </template>
-          <button v-else type="button" class="btn btn-lg btn-primary align-self-center" @click="editor = 'new'">
+          <button type="button" class="btn btn-lg btn-primary align-self-center" @click="editor = 'new'">
             Spiel hinzufügen
           </button>
         </div>
         <div class="card-footer">
-          <button type="button" class="btn btn-sm btn-success me-1" :disabled="session.config.itemsTransferred"
-                  @click="limitRequestOpen = true">mehr Spiele?</button>
+          <button type="button" class="btn btn-sm btn-success me-1" @click="limitRequestOpen = true">mehr Spiele?</button>
           <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">
             alle Etiketten nochmal?
           </button>
@@ -176,6 +170,6 @@ onMounted(load)
   </div>
 
   <ItemEditorModal v-if="editor !== null" :item-id="editor === 'new' ? undefined : editor"
-                   @close="editor = null" @saved="onSaved" />
+                   @close="editor = null" @saved="onSaved" @change-refused="load" />
   <LimitRequestModal v-if="limitRequestOpen" :current-limit="limit ?? 0" @close="limitRequestOpen = false" />
 </template>

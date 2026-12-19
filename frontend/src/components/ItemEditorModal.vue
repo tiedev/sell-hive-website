@@ -2,14 +2,14 @@
 import { onMounted, reactive, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { api } from '../api'
-import { errorDialog } from '../dialogs'
+import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { centToEuroText, euroToCent } from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemSaveResult } from '../types'
 
 /** itemId: edit this item, without: add a new item */
 const props = defineProps<{ itemId?: number }>()
-const emit = defineEmits<{ close: []; saved: [item: Item] }>()
+const emit = defineEmits<{ close: []; saved: [item: Item]; changeRefused: [] }>()
 
 const isNew = props.itemId === undefined
 
@@ -74,9 +74,14 @@ async function save(): Promise<void> {
     } else {
       result.value = answer
     }
-  } catch {
+  } catch (error) {
     emit('close')
-    errorDialog()
+    if (isChangeRefused(error)) {
+      changeRefusedDialog()
+      emit('changeRefused')
+    } else {
+      errorDialog()
+    }
   } finally {
     saving.value = false
   }

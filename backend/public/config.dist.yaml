@@ -38,27 +38,8 @@ common:
     baseUrl: need2configure
     basePath: need2configure
 
-# settings for the frontend, delivered by GET /backend/configuration/context
-context:
-    online: false
-    displayTestModeInfo: true
-    enableRegistration: false
-    manyItemsMessage: true
-    tooMuchItemsMessage: true
-    itemsTransferred: true
-
-cashpoint:
-    secret: need2configure
-
-item:
-    feeInCent: 50
-
-seller:
-    limit:
-        maxStep: 300
-        autoAccept: 10
-        initTill: 2020-02-16
-        secret: need2configure
+# the preshared secrets of the cashpoint and of the scheduled job, the limits of the sellers and the switches of
+# the website are settings in the database (admin page "Einstellungen")
 
 admin:
     active: false

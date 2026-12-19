@@ -22,11 +22,12 @@ export const session = reactive<Session>({
   profileComplete: false,
   config: {
     online: true,
-    displayTestModeInfo: false,
+    testModeUntil: null,
     enableRegistration: false,
     manyItemsMessage: false,
     tooMuchItemsMessage: false,
-    itemsTransferred: false,
+    sellerLimitMaxStep: 300,
+    sellerLimitAutoAccept: 10,
   },
 })
 

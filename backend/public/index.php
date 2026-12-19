@@ -152,6 +152,11 @@ $app->get('/backend/settlement', FeeController::class . ':settlement');
 $app->get('/backend/sales/log', SaleLogController::class . ':list');
 
 
+/** SettingController **/
+// settings managed by the admin (page "Einstellungen")
+$app->get('/backend/settings', SettingController::class . ':get');
+$app->post('/backend/settings', SettingController::class . ':save');
+
 /** ConfigController **/
 // settings for the frontend
 $app->get('/backend/configuration/context', ConfigController::class . ':getContext');

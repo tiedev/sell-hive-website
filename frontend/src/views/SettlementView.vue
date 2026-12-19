@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
-import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
+import AppIcon from '../components/AppIcon.vue'
+import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
 import type { Settlement } from '../types'
 
 const settlement = ref<Settlement | null>(null)
@@ -125,9 +126,8 @@ onMounted(async () => {
             </td>
             <td>{{ item.publisher }}</td>
             <td class="text-nowrap">
-              <img v-for="icon in stateIcons" :key="icon.state" :src="stateIconSrc(item.state, icon)"
-                   :title="stateIconTitle(item.state, icon)" :alt="stateIconTitle(item.state, icon)"
-                   width="24" height="24" class="me-1">
+              <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" class="me-1"
+                       :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />
             </td>
             <td class="text-end">{{ formatPrice(item.price) }}</td>
             <td v-if="showSales" class="text-end" :class="{ 'text-body-secondary': item.sales === 0 }">

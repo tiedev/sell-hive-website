@@ -54,13 +54,15 @@ export interface SellerLimit {
 }
 
 /** settings from the 'context' section of the backend configuration */
+/** settings for the frontend (GET /backend/configuration/context, managed by the admin on the page "Einstellungen") */
 export interface AppConfig {
-  online: boolean
-  displayTestModeInfo: boolean
+  online: boolean // false: only a notice and the login for the admin
+  testModeUntil: string | null // YYYY-MM-DD: test mode notice on the start page, null after the day
   enableRegistration: boolean
   manyItemsMessage: boolean
   tooMuchItemsMessage: boolean
-  itemsTransferred: boolean
+  sellerLimitMaxStep: number // maximum desired number of items on the registration
+  sellerLimitAutoAccept: number // limit granted at once on the registration
 }
 
 export interface AuthState {
@@ -280,3 +282,24 @@ export type SellerProfileInput = Record<SellerProfileField, string | null>
 
 export type SellerProfileSaveResult = { valid: boolean; profile?: SellerProfile } &
   Partial<Record<SellerProfileField, 'invalid'>>
+
+/** settings managed by the admin (page "Einstellungen") */
+export interface Settings {
+  online: boolean
+  test_mode_until: string | null // YYYY-MM-DD, test mode notice up to and including this day
+  registration_enabled: boolean
+  many_items_message: boolean
+  too_much_items_message: boolean
+  seller_limit_max_step: number
+  seller_limit_auto_accept: number
+  seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
+  cashpoint_secret: string // preshared secret {secret} of the cashpoint endpoints
+  seller_limit_secret: string // preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}
+}
+
+export type SettingField = keyof Settings
+
+/** numbers may be sent as entered (strings), the backend checks them */
+export type SettingsInput = { [field in SettingField]: string | number | boolean | null }
+
+export type SettingsSaveResult = { valid: boolean; settings?: Settings } & Partial<Record<SettingField, 'invalid'>>

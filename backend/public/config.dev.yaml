@@ -32,20 +32,6 @@ common:
     baseUrl: localhost:5173
     basePath: ""
 
-context:
-    online: true
-    displayTestModeInfo: true
-    enableRegistration: true
-    itemsTransferred: false
-
-cashpoint:
-    secret: dev
-
-seller:
-    limit:
-        initTill: 2099-12-31
-        secret: dev
-
 # login with mail "admin" and this password
 admin:
     active: true

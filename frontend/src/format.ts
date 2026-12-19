@@ -13,10 +13,15 @@ export function phpDateToIso(value: PhpDateTime | null): string {
 }
 
 export function formatPhpDate(value: PhpDateTime | null): string {
+  return formatIsoDate(phpDateToIso(value))
+}
+
+/** "yyyy-mm-dd" -> "dd.mm.yyyy"; '' for none */
+export function formatIsoDate(value: string | null): string {
   if (!value) {
     return ''
   }
-  const [y, m, d] = phpDateToIso(value).split('-').map(Number)
+  const [y, m, d] = value.split('-').map(Number)
   return date.format(new Date(y, m - 1, d))
 }
 
