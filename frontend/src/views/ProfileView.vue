@@ -23,6 +23,22 @@ const invalidTexts: Record<SellerProfileField, string> = {
   iban: 'Die IBAN ist nicht gültig (bitte Tippfehler prüfen).',
 }
 
+/**
+ * Browsers store street and house number as one line (autocomplete "address-line1") and fill it into the street
+ * field: if the house number is still empty, a trailing number (e.g. "12a", "12 a", "12-14", "7/1") moves there.
+ * Only on leaving the field, so that typing "Straße des 17. Juni" is not split halfway.
+ */
+function splitHouseNumber(): void {
+  if (form.house_number.trim() !== '') {
+    return
+  }
+  const match = form.street.trim().match(/^(.*\p{L}.*?)\s+(\d+(?:\s?[a-zA-Z])?(?:\s?[-\/]\s?\d+(?:\s?[a-zA-Z])?)?)$/u)
+  if (match) {
+    form.street = match[1]
+    form.house_number = match[2]
+  }
+}
+
 /** IBAN in groups of four, as printed on bank cards */
 function formatIban(iban: string | null): string {
   return (iban ?? '').replace(/(.{4})/g, '$1 ').trim()
@@ -99,53 +115,61 @@ async function save(): Promise<void> {
     <form class="row g-3" style="max-width: 48rem" novalidate @submit.prevent="save">
       <div class="col-12">
         <label class="form-label" for="profileMail">E-Mail-Adresse</label>
-        <input id="profileMail" :value="profile.mail" type="email" class="form-control" readonly disabled>
+        <input id="profileMail" :value="profile.mail" type="email" class="form-control" name="email"
+               autocomplete="section-seller email" readonly disabled>
         <div class="form-text">Die E-Mail-Adresse ist dein Login und kann nicht geändert werden.</div>
       </div>
 
       <div class="col-md-6">
         <label class="form-label" for="profileFirstName">Vorname</label>
         <input id="profileFirstName" v-model="form.first_name" type="text" class="form-control"
-               :class="state('first_name')" maxlength="64" autocomplete="given-name" :disabled="profile.locked">
+               :class="state('first_name')" maxlength="64" name="given-name"
+               autocomplete="section-seller given-name" :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.first_name }}</div>
       </div>
       <div class="col-md-6">
         <label class="form-label" for="profileLastName">Name</label>
         <input id="profileLastName" v-model="form.last_name" type="text" class="form-control"
-               :class="state('last_name')" maxlength="64" autocomplete="family-name" :disabled="profile.locked">
+               :class="state('last_name')" maxlength="64" name="family-name"
+               autocomplete="section-seller family-name" :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.last_name }}</div>
       </div>
 
       <div class="col-md-9">
         <label class="form-label" for="profileStreet">Straße</label>
         <input id="profileStreet" v-model="form.street" type="text" class="form-control" :class="state('street')"
-               maxlength="128" autocomplete="address-line1" :disabled="profile.locked">
+               maxlength="128" name="address-line1" autocomplete="section-seller address-line1"
+               :disabled="profile.locked" @change="splitHouseNumber">
         <div class="invalid-feedback">{{ invalidTexts.street }}</div>
       </div>
       <div class="col-md-3">
         <label class="form-label" for="profileHouseNumber">Hausnummer</label>
         <input id="profileHouseNumber" v-model="form.house_number" type="text" class="form-control"
-               :class="state('house_number')" maxlength="16" :disabled="profile.locked">
+               :class="state('house_number')" maxlength="16" name="house-number" autocomplete="off"
+               :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.house_number }}</div>
       </div>
 
       <div class="col-md-3">
         <label class="form-label" for="profileZip">Postleitzahl</label>
         <input id="profileZip" v-model="form.zip" type="text" class="form-control" :class="state('zip')"
-               maxlength="10" autocomplete="postal-code" :disabled="profile.locked">
+               maxlength="10" name="postal-code" autocomplete="section-seller postal-code"
+               :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.zip }}</div>
       </div>
       <div class="col-md-9">
         <label class="form-label" for="profileCity">Ort</label>
         <input id="profileCity" v-model="form.city" type="text" class="form-control" :class="state('city')"
-               maxlength="64" autocomplete="address-level2" :disabled="profile.locked">
+               maxlength="64" name="address-level2" autocomplete="section-seller address-level2"
+               :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.city }}</div>
       </div>
 
       <div class="col-12">
         <label class="form-label" for="profileIban">IBAN</label>
         <input id="profileIban" v-model="form.iban" type="text" class="form-control font-monospace"
-               :class="state('iban')" maxlength="42" placeholder="DE00 0000 0000 0000 0000 00" spellcheck="false"
+               :class="state('iban')" maxlength="42" name="iban"
+               placeholder="DE00 0000 0000 0000 0000 00" spellcheck="false"
                :disabled="profile.locked">
         <div class="invalid-feedback">{{ invalidTexts.iban }}</div>
         <div class="form-text">Auf dieses Konto wird dein Verkaufserlös überwiesen.</div>
