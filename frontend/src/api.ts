@@ -2,7 +2,7 @@ import type {
   AppConfig, AuthState, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount, ItemInput,
   ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
   SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, SellerProfile, SellerProfileInput,
-  SellerProfileSaveResult, Settlement,
+  SellerProfileSaveResult, Settings, SettingsInput, SettingsSaveResult, Settlement,
 } from './types'
 
 /**
@@ -100,6 +100,10 @@ export const api = {
   seller: (id: number) => get<Seller>(`backend/seller/${id}`),
   editSeller: (id: number, input: SellerEditInput) => post<SellerEditResult>(`backend/seller/${id}`, input),
   allItems: () => get<Item[]>('backend/items'),
+  // settings (admin)
+  settings: () => get<Settings>('backend/settings'),
+  saveSettings: (input: SettingsInput) => post<SettingsSaveResult>('backend/settings', input),
+
   feeRules: () => get<FeeRule[]>('backend/fee/rules'),
   createFeeRule: (input: FeeRuleInput) => post<FeeRuleSaveResult>('backend/fee/rules', input),
   editFeeRule: (id: number, input: FeeRuleInput) => post<FeeRuleSaveResult>(`backend/fee/rules/${id}`, input),

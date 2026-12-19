@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
@@ -52,11 +52,12 @@ const emptyRegistration = (): RegisterInput => ({ mail: '', limit: '', contract:
 const register = reactive(emptyRegistration())
 const registerResult = ref<RegisterResult | null>(null)
 
-const registerMessages = {
+const registerMessages = computed(() => ({
   mailInvalid: 'E-Mail-Adresse ist nicht gültig.',
   mailExists: 'E-Mail-Adresse ist bereits registriert.',
-  limit: 'Wunschkontingent muss zwischen 1 und 50 liegen.',
-}
+  // maximum: setting of the admin
+  limit: `Wunschkontingent muss zwischen 1 und ${session.config.sellerLimitMaxStep} liegen.`,
+}))
 
 /** bootstrap validation class of a registration field after a failed registration */
 function registerState(field: keyof RegisterInput): string {

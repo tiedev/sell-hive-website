@@ -61,6 +61,7 @@ export interface AppConfig {
   manyItemsMessage: boolean
   tooMuchItemsMessage: boolean
   itemsTransferred: boolean
+  sellerLimitMaxStep: number // maximum desired number of items on the registration
 }
 
 export interface AuthState {
@@ -280,3 +281,17 @@ export type SellerProfileInput = Record<SellerProfileField, string | null>
 
 export type SellerProfileSaveResult = { valid: boolean; profile?: SellerProfile } &
   Partial<Record<SellerProfileField, 'invalid'>>
+
+/** settings managed by the admin (page "Einstellungen") */
+export interface Settings {
+  seller_limit_max_step: number
+  seller_limit_auto_accept: number
+  seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
+}
+
+export type SettingField = keyof Settings
+
+/** numbers may be sent as entered (strings), the backend checks them */
+export type SettingsInput = { [field in SettingField]: string | number | null }
+
+export type SettingsSaveResult = { valid: boolean; settings?: Settings } & Partial<Record<SettingField, 'invalid'>>

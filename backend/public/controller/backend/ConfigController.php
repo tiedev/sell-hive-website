@@ -9,9 +9,11 @@ class ConfigController
 {
     private Logger $logger;
     private Config $config;
+    private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config)
+    public function __construct(Logger $logger, Config $config, SettingService $settings)
     {
+        $this->settings = $settings;
         $this->logger = $logger;
         $this->config = $config;
     }
@@ -31,7 +33,8 @@ class ConfigController
      *             @OA\Property(property="enableRegistration", type="boolean"),
      *             @OA\Property(property="manyItemsMessage", type="boolean"),
      *             @OA\Property(property="tooMuchItemsMessage", type="boolean"),
-     *             @OA\Property(property="itemsTransferred", type="boolean")
+     *             @OA\Property(property="itemsTransferred", type="boolean"),
+             @OA\Property(property="sellerLimitMaxStep", type="integer", description="maximum desired number of items on the registration (setting seller_limit_max_step)")
      *         )
      *     )
      * )
@@ -45,6 +48,8 @@ class ConfigController
         foreach (['online', 'displayTestModeInfo', 'enableRegistration', 'manyItemsMessage', 'tooMuchItemsMessage', 'itemsTransferred'] as $key) {
             $out[$key] = (bool)($context[$key] ?? false);
         }
+        // the registration form shows the allowed range of the desired number of items
+        $out['sellerLimitMaxStep'] = $this->settings->sellerLimitMaxStep();
 
         $this->logger->debug('output', $out);
 

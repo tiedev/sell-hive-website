@@ -15,9 +15,11 @@ class SellerLimitController
     private Config $config;
     private AuthService $auth;
     private MailService $mail;
+    private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config, AuthService $auth, MailService $mail)
+    public function __construct(Logger $logger, Config $config, AuthService $auth, MailService $mail, SettingService $settings)
     {
+        $this->settings = $settings;
         $this->logger = $logger;
         $this->config = $config;
         $this->auth = $auth;
@@ -67,7 +69,7 @@ class SellerLimitController
      *     tags={"seller"},
      *     summary="request another limit for the logged in seller: a higher limit is sent to the admin by mail",
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"limit"},
-     *         @OA\Property(property="limit", type="integer", description="from the current number of items up to seller.limit.maxStep more")
+     *         @OA\Property(property="limit", type="integer", description="from the current number of items up to the setting seller_limit_max_step more")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -96,7 +98,7 @@ class SellerLimitController
         $out['saved'] = false;
         $out['mailed'] = false;
 
-        $maxStep = $this->config->get('seller.limit.maxStep');
+        $maxStep = $this->settings->sellerLimitMaxStep();
         $seller = SellerQuery::create()->requireOneById($_SESSION['user']);
         $itemCount = $seller->countItems();
 

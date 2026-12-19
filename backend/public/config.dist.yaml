@@ -50,14 +50,10 @@ context:
 cashpoint:
     secret: need2configure
 
-item:
-    feeInCent: 50
-
 seller:
     limit:
-        maxStep: 300
-        autoAccept: 10
-        initTill: 2020-02-16
+        # preshared secret of the scheduled job DELETE /backend/seller/limit/{secret}; maximum, automatically granted
+        # and initial limit are settings in the database (admin page "Einstellungen")
         secret: need2configure
 
 admin:

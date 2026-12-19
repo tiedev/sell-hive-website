@@ -36,6 +36,7 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="fee", description="fee rules (admin) and settlement of the logged in seller: the listing fee is due for every item, the sale fee only for sold items; per type, the fee of an item is the sum of all rules of this type whose price range (over price_from up to price_to) contains its price, rounded to full cent. Details and example: README, section Fees.")
  * @OA\Tag(name="sales", description="sales log: reports of sold items by the cashpoint (admin)")
  * @OA\Tag(name="configuration", description="settings for the frontend")
+ * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
  *     name="cashpoint",
  *     description="connection of the electronic cash register: {secret} is the preshared secret cashpoint.secret of the configuration (dev locally), a call with an invalid secret is answered with HTTP status 403. Invalid entries in item_ids do not abort a request: they are skipped, counted in the result and logged."
@@ -84,6 +85,13 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="iban", type="string", nullable=true, description="without spaces, upper case"),
  *     @OA\Property(property="complete", type="boolean", description="all fields are filled"),
  *     @OA\Property(property="locked", type="boolean", description="can not be changed anymore: an item of the seller is marked as handed over")
+ * )
+ * @OA\Schema(
+ *     schema="Settings",
+ *     required={"seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till"},
+ *     @OA\Property(property="seller_limit_max_step", type="integer", minimum=1, maximum=1000, example=300, description="a seller may ask for at most this many items on the registration, or this many more than he has in a limit request (default 300)"),
+ *     @OA\Property(property="seller_limit_auto_accept", type="integer", minimum=0, maximum=1000, example=10, description="a limit up to this value is granted at once on the registration, a higher request is sent to the admin (default 10)"),
+ *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)")
  * )
  * @OA\Schema(
  *     schema="PrintSettings",

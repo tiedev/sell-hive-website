@@ -69,6 +69,15 @@ The IBAN is checked with its check digits and stored without spaces. The admin s
 *Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales
 log, item list, cashpoint export) show the mail address instead.
 
+### Settings
+
+The admin manages on the page *Einstellungen* the limit of the sellers: the maximum desired number of items
+(registration, and how many more than entered in a limit request), the limit granted at once on the registration
+(a higher request goes to the admin by mail) and the day after which the limit of new sellers is reset to their
+number of items (job `DELETE /backend/seller/limit/{secret}`). They are stored in the table `config`; a setting
+never saved has its default value (300, 10, no reset). Formerly they were `seller.limit.maxStep`, `autoAccept` and
+`initTill` in the configuration file, which are not read anymore.
+
 ### Donations and multiple sales
 
 The admin enables per seller (dialog *Verkäufer bearbeiten*) that the seller may mark items that
@@ -342,6 +351,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | sales log (tables `sale_report`, `sale_report_item`) | see below                     |
 | donations and multiple sales (table `item_sale`, new columns) | see below            |
 | seller profile (address, IBAN; name optional) | see below                            |
+| settings (table `config`, if missing)    | see below                                 |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -448,4 +458,23 @@ ALTER TABLE seller
     ADD zip          VARCHAR(10)  NULL AFTER house_number,
     ADD city         VARCHAR(64)  NULL AFTER zip,
     ADD iban         VARCHAR(34)  NULL AFTER city;
+```
+
+Settings: the table `config` is in the schema since 2024, but may be missing in an older production database;
+`IF NOT EXISTS` makes the statement harmless otherwise. Until the table exists, registering, limit requests, the
+frontend start (`GET /backend/configuration/context`) and the page *Einstellungen* fail. After the deployment,
+check the values on the page *Einstellungen*: the former values of the server's `config.yaml`
+(`seller.limit.maxStep`, `autoAccept`, `initTill`) are not taken over, and can be removed there.
+
+```sql
+CREATE TABLE IF NOT EXISTS `config`
+(
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `key` VARCHAR(64) NOT NULL,
+    `value` VARCHAR(256) NOT NULL,
+    `created_at` TIMESTAMP NULL,
+    `updated_at` TIMESTAMP NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `config_key_unique` (`key`)
+) ENGINE=InnoDB;
 ```

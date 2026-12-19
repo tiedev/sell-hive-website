@@ -15,9 +15,12 @@ class SellerController
     private AuthService $auth;
     private MailService $mail;
     private InputValidationService $v;
+    private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config, AuthService $auth, MailService $mail, InputValidationService $v)
+    public function __construct(Logger $logger, Config $config, AuthService $auth, MailService $mail, InputValidationService $v,
+                                SettingService $settings)
     {
+        $this->settings = $settings;
         $this->logger = $logger;
         $this->config = $config;
         $this->auth = $auth;
@@ -31,10 +34,10 @@ class SellerController
      *     tags={"seller"},
      *     security={},
      *     summary="register as seller: the password is sent by mail",
-     *     description="A limit request above seller.limit.autoAccept is sent to the admin by mail, up to it the limit is granted at once. Name, address and IBAN are entered by the seller afterwards (POST /backend/seller/profile).",
+     *     description="A limit request above the setting seller_limit_auto_accept is sent to the admin by mail, up to it the limit is granted at once. Name, address and IBAN are entered by the seller afterwards (POST /backend/seller/profile).",
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"mail", "limit", "contract"},
      *         @OA\Property(property="mail", type="string", format="email", description="must not be registered yet"),
-     *         @OA\Property(property="limit", type="integer", description="requested number of items, 1 to seller.limit.maxStep"),
+     *         @OA\Property(property="limit", type="integer", description="requested number of items, 1 to the setting seller_limit_max_step"),
      *         @OA\Property(property="contract", type="boolean", description="contract accepted, must be true")
      *     )),
      *     @OA\Response(response="200", description="valid, saved and mailed; for each invalid field the field name with 'invalid' (mail: 'exists' if already registered)",
@@ -73,7 +76,7 @@ class SellerController
             $out['valid'] = false;
         }
 
-        $maxStep = $this->config->get('seller.limit.maxStep');
+        $maxStep = $this->settings->sellerLimitMaxStep();
         if (!v::intVal()->positive()->between(1, $maxStep)->validate($in['limit'])) {
             $out['limit'] = 'invalid';
             $out['valid'] = false;
@@ -87,8 +90,8 @@ class SellerController
         if ($out['valid']) {
             $this->logger->debug('save seller');
 
-            $autoAcceptLimit = $this->config->get('seller.limit.autoAccept');
-            $initLimitTill = $this->config->get('seller.limit.initTill');
+            $autoAcceptLimit = $this->settings->sellerLimitAutoAccept();
+            $initLimitTill = $this->settings->sellerLimitInitTill();
 
             $seller = new Seller();
             $seller->setMail($in['mail']);

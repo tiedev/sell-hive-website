@@ -27,6 +27,7 @@ export const session = reactive<Session>({
     manyItemsMessage: false,
     tooMuchItemsMessage: false,
     itemsTransferred: false,
+    sellerLimitMaxStep: 300,
   },
 })
 

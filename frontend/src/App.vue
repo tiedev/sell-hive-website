@@ -24,6 +24,7 @@ const navItems = computed(() => {
         { to: '/search', text: 'Suche' },
         { to: '/fees', text: 'Gebühren' },
         { to: '/sales', text: 'Verkaufslog' },
+        { to: '/settings', text: 'Einstellungen' },
       ]
     default:
       return []

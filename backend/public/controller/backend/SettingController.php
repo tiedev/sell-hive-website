@@ -1,0 +1,102 @@
+<?php
+
+use Psr\Http\Message\ResponseInterface as Response;
+use Psr\Http\Message\ServerRequestInterface as Request;
+use Psr\Log\LoggerInterface as Logger;
+
+class SettingController
+{
+    private Logger $logger;
+    private AuthService $auth;
+    private SettingService $settings;
+
+    public function __construct(Logger $logger, AuthService $auth, SettingService $settings)
+    {
+        $this->logger = $logger;
+        $this->auth = $auth;
+        $this->settings = $settings;
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/backend/settings",
+     *     tags={"settings"},
+     *     summary="settings managed by the admin (page Einstellungen)",
+     *     security={{"session": {}}},
+     *     @OA\Response(response="200", description="all settings, default values for those never saved", @OA\JsonContent(ref="#/components/schemas/Settings")),
+     *     @OA\Response(response="403", description="not logged in as admin")
+     * )
+     */
+    public function get(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== SettingController:get(...) ===');
+
+        if ($this->auth->isNoAdmin()) {
+            return $response->withStatus(403);
+        }
+
+        return $this->json($response, $this->settings->all());
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/backend/settings",
+     *     tags={"settings"},
+     *     summary="save the settings",
+     *     description="All settings are required. If one is invalid, nothing is saved.",
+     *     security={{"session": {}}},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(ref="#/components/schemas/Settings")),
+     *     @OA\Response(response="200", description="valid and the saved settings, or for each invalid setting 'invalid'",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="settings", ref="#/components/schemas/Settings"),
+     *             @OA\Property(property="seller_limit_max_step", type="string", enum={"invalid"}),
+     *             @OA\Property(property="seller_limit_auto_accept", type="string", enum={"invalid"}),
+     *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"})
+     *         )
+     *     ),
+     *     @OA\Response(response="400", description="body is no JSON object"),
+     *     @OA\Response(response="403", description="not logged in as admin")
+     * )
+     */
+    public function save(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== SettingController:save(...) ===');
+
+        if ($this->auth->isNoAdmin()) {
+            return $response->withStatus(403);
+        }
+
+        $in = $request->getParsedBody();
+        if (!is_array($in)) {
+            return $response->withStatus(400);
+        }
+        $this->logger->debug('input', $in);
+
+        $checked = SettingService::validate($in);
+        $out = ['valid' => !$checked['invalid']];
+        foreach ($checked['invalid'] as $field) {
+            $out[$field] = 'invalid';
+        }
+
+        if ($out['valid']) {
+            $this->settings->save($checked['values']);
+            $out['settings'] = $this->settings->all();
+        } else {
+            $this->logger->debug('data invalid');
+        }
+
+        return $this->json($response, $out);
+    }
+
+    private function json(Response $response, array $out): Response
+    {
+        $this->logger->debug('output', $out);
+
+        $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
+
+        return $response
+            ->withHeader('Content-Type', 'application/json')
+            ->withStatus(200);
+    }
+}

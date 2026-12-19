@@ -43,7 +43,6 @@ cashpoint:
 
 seller:
     limit:
-        initTill: 2099-12-31
         secret: dev
 
 # login with mail "admin" and this password
