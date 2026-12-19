@@ -32,3 +32,8 @@ updates:
       # remove this rule as soon as a vue-tsc version supports it
       - dependency-name: "typescript"
         versions: [">= 7"]
+  # actions used in .github/workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

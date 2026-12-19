@@ -1,0 +1,80 @@
+# unit tests of backend (PHPUnit) and frontend (Vitest, type check, build) for every pull request and on main
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a new push to the same branch / pull request cancels the run still going
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (PHPUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # as docker/php/Dockerfile and the hoster: PHP 8.3; without bcmath, which the hoster does not offer
+      # (e.g. Respect\Validation's iban rule needs it)
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, intl, pdo_mysql, zip, :bcmath
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      # the generated model classes (public/propel/model/Base, Map) are not versioned; the unit tests need no database,
+      # the connection values only fill the generated configuration
+      - name: Generate Propel model
+        run: composer propel:model
+        env:
+          DB_DSN: mysql:host=localhost;dbname=sellhive
+          DB_USER: ci
+          DB_PASSWORD: ci
+          DB_CONNECTION_CLASS: Propel\Runtime\Connection\ConnectionWrapper
+
+      - name: PHPUnit
+        run: composer test
+
+  frontend:
+    name: Frontend (Vitest, type check, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      # same Node.js version as the node image in compose.yaml
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Vitest
+        run: npm test
+
+      - name: Type check and build
+        run: npm run build
