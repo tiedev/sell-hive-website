@@ -8,11 +8,11 @@ services:
     volumes:
       - .:/app
       # vendor in a Docker volume: reading ~5000 PHP files from the Windows file system is very slow
-      # (~10 s per request). scripts/sync-vendor.ps1 copies it to public/vendor on Windows for IntelliJ.
-      - vendor:/app/public/vendor
+      # (~10 s per request). scripts/sync-vendor.ps1 copies it to backend/public/vendor on Windows for IntelliJ.
+      - vendor:/app/backend/public/vendor
       - composer-cache:/root/.composer/cache
     environment:
-      # loads public/config.dev.yaml (local dev values)
+      # loads backend/public/config.dev.yaml (local dev values)
       APP_ENV: ${APP_ENV:-dev}
       # dev defaults; for a production build these are overridden by
       # 'docker compose --env-file .env.prod ...' (see README)
@@ -86,6 +86,7 @@ services:
   # not started by 'docker compose up'
 
   # builds the copy of the project in build/prod with the production database settings
+  # (same layout as the project: build/prod/backend, build/prod/frontend)
   prod-build:
     build: docker/php
     profiles: [deploy]
@@ -108,12 +109,12 @@ services:
       - ./build/prod/frontend:/frontend
     command: sh -c "npm ci --no-audit --no-fund && npm run build"
 
-  # uploads build/prod/public to the web server
+  # uploads build/prod/backend/public to the web server
   ftp-upload:
     build: docker/deploy
     profiles: [deploy]
     volumes:
-      - ./build/prod/public:/src:ro
+      - ./build/prod/backend/public:/src:ro
       - ./scripts/ftp-upload.sh:/ftp-upload.sh:ro
     environment:
       FTP_HOST: ${FTP_HOST:-}

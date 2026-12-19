@@ -16,8 +16,9 @@ RUN pecl install xdebug \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# serve /app/public, allow .htaccess (rewrite rules + access restrictions)
-ENV APACHE_DOCUMENT_ROOT=/app/public
+# the project is mounted to /app, the backend (composer.json, public/) is in /app/backend;
+# serve /app/backend/public, allow .htaccess (rewrite rules + access restrictions)
+ENV APACHE_DOCUMENT_ROOT=/app/backend/public
 RUN a2enmod rewrite \
     && sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
@@ -26,4 +27,5 @@ RUN a2enmod rewrite \
 COPY php.ini /usr/local/etc/php/conf.d/zz-sell-hive.ini
 COPY xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini
 
-WORKDIR /app
+# composer, phpunit and propel run in the backend folder
+WORKDIR /app/backend

@@ -1,6 +1,6 @@
 # Builds the project in the Docker container: composer install, propel config/sql/model, unit tests.
 # Then builds the frontend (npm install, type check, vite build into frontend/dist) in a node container.
-# Then copies vendor to public/vendor on Windows for IntelliJ (scripts/sync-vendor.ps1).
+# Then copies vendor to backend/public/vendor on Windows for IntelliJ (scripts/sync-vendor.ps1).
 # Starts the 'app' container if it is not running (without the database - not needed for the build).
 #
 # usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1
