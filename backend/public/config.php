@@ -7,7 +7,7 @@ use Noodlehaus\Config;
 use Propel\Runtime\Propel;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
-use Slim\Views\Twig;
+use Twig\Environment as Twig;
 use Twig\Loader\FilesystemLoader;
 
 return [
@@ -50,6 +50,7 @@ return [
         return $logger;
     }),
 
+    // templates of the mails and the Swagger UI page (templates/)
     Twig::class => DI\factory(function (ContainerInterface $c) {
         $config = $c->get(Config::class);
 
@@ -57,8 +58,8 @@ return [
 
         return new Twig($loader, [
             'cache' => ($config->get('twig.cache') ? 'twigcache' : false),
-            'debug' => ($config->get('twig.debug') ? 'true' : 'false'),
-            'auto_reload' => ($config->get('twig.autoReload') ? 'true' : 'false')
+            'debug' => (bool)$config->get('twig.debug'),
+            'auto_reload' => (bool)$config->get('twig.autoReload'),
         ]);
     })
 
