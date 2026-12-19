@@ -16,6 +16,28 @@ class PdfController
         $this->fees = $fees;
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/pdf/label/item",
+     *     tags={"pdf"},
+     *     summary="labels for all items of the logged in seller that have no label yet",
+     *     description="The items are marked as labeled. A label sheet has 27 labels (3 columns, 9 rows), arranged with the print settings of the seller.",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"startPosition", "multiplier"},
+     *         @OA\Property(property="startPosition", type="integer", minimum=0, maximum=26, description="first free label on the first sheet (0 = top left), to reuse a partly used sheet"),
+     *         @OA\Property(property="multiplier", type="integer", minimum=1, maximum=3, description="labels per item")
+     *     )),
+     *     @OA\Response(response="200", description="valid and the path of the PDF, or for each invalid field the field name with 'invalid'",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="path", type="string", description="path of the PDF, relative to the base URL, only if valid"),
+     *             @OA\Property(property="startPosition", type="string", enum={"invalid"}),
+     *             @OA\Property(property="multiplier", type="string", enum={"invalid"})
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="no user session"),
+     *     @OA\Response(response="500", description="no JSON object")
+     * )
+     */
     public function genLabelItemPdf(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:genLabelItemPdf(...) ===');
@@ -66,6 +88,15 @@ class PdfController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/pdf/label/test",
+     *     tags={"pdf"},
+     *     summary="test page with the frames of all labels, to check the print settings of the logged in seller",
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/PdfPath")),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function genLabelTestPdf(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:genLabelTestPdf(...) ===');
@@ -90,6 +121,15 @@ class PdfController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/pdf/label/settings",
+     *     tags={"pdf"},
+     *     summary="print settings of the labels of the logged in seller (defaults if not saved yet)",
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/PrintSettings")),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function getLabelSettings(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:getLabelSettings(...) ===');
@@ -112,6 +152,27 @@ class PdfController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/pdf/label/settings",
+     *     tags={"pdf"},
+     *     summary="save the print settings of the labels of the logged in seller",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(ref="#/components/schemas/PrintSettings")),
+     *     @OA\Response(response="200", description="valid, or for each invalid field the field name with 'invalid' (nothing is saved then)",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="page_init_x", type="string", enum={"invalid"}),
+     *             @OA\Property(property="page_init_y", type="string", enum={"invalid"}),
+     *             @OA\Property(property="label_space_x", type="string", enum={"invalid"}),
+     *             @OA\Property(property="label_space_y", type="string", enum={"invalid"}),
+     *             @OA\Property(property="label_width", type="string", enum={"invalid"}),
+     *             @OA\Property(property="label_height", type="string", enum={"invalid"})
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="no user session"),
+     *     @OA\Response(response="500", description="no JSON object")
+     * )
+     */
     public function setLabelSettings(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:setLabelSettings(...) ===');
@@ -183,6 +244,15 @@ class PdfController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/pdf/list/item",
+     *     tags={"pdf"},
+     *     summary="item list of the logged in seller for the handover, with the sum of the listing fees",
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/PdfPath")),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function genItemList(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:genItemList(...) ===');
@@ -206,6 +276,17 @@ class PdfController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/pdf",
+     *     tags={"pdf"},
+     *     summary="all generated PDFs of the logged in seller (not used by the frontend)",
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/PdfFile"))
+     *     ),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function list(Request $request, Response $response): Response
     {
         $this->logger->debug('=== PdfController:list(...) ===');

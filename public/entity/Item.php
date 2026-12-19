@@ -14,13 +14,13 @@ class Item
     public $id;
 
     /**
-     * @OA\Property()
+     * @OA\Property(description="id with the configured prefix, as printed in the barcode")
      * @var string
      */
     public $barcode_id;
 
     /**
-     * @OA\Property()
+     * @OA\Property(description="seller id")
      * @var int
      */
     public $seller;
@@ -32,13 +32,13 @@ class Item
     public $name;
 
     /**
-     * @OA\Property()
+     * @OA\Property(description="publisher or author", nullable=true)
      * @var string
      */
     public $publisher;
 
     /**
-     * @OA\Property()
+     * @OA\Property(description="cent")
      * @var int
      */
     public $price;

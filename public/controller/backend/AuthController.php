@@ -22,6 +22,7 @@ class AuthController
     /**
      * @OA\Get(
      *     path="/backend/auth",
+     *     tags={"auth"},
      *     summary="session for user exists?",
      *     @OA\Response(
      *         response="200",
@@ -54,6 +55,7 @@ class AuthController
     /**
      * @OA\Post(
      *     path="/backend/auth",
+     *     tags={"auth"},
      *     summary="create session when mail address and password are correct",
      *     @OA\Parameter(name="data",in="query",
      *         @OA\JsonContent(
@@ -138,6 +140,7 @@ class AuthController
     /**
      * @OA\Delete(
      *     path="/backend/auth",
+     *     tags={"auth"},
      *     summary="destroy session from active user",
      *     @OA\Response(response="200", description="logged out successfully or logout not required")
      * )
@@ -159,6 +162,7 @@ class AuthController
     /**
      * @OA\Post(
      *     path="/backend/auth/remind",
+     *     tags={"auth"},
      *     summary="generate new password for given mail address (and correct captcha)",
      *     @OA\Parameter(name="data",in="query",
      *         @OA\JsonContent(

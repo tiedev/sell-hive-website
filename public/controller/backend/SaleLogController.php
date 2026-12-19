@@ -22,6 +22,7 @@ class SaleLogController
     /**
      * @OA\Get(
      *     path="/backend/sales/log",
+     *     tags={"sales"},
      *     summary="all reports of sold items by the cashpoint, newest first (admin only)",
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(

@@ -25,6 +25,33 @@ class SellerController
         $this->v = $v;
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/seller",
+     *     tags={"seller"},
+     *     summary="register as seller: the password is sent by mail",
+     *     description="A limit request above seller.limit.autoAccept is sent to the admin by mail, up to it the limit is granted at once.",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"lastName", "firstName", "mail", "limit", "contract"},
+     *         @OA\Property(property="lastName", type="string", description="1 to 64 letters and the characters of validation.sellerName"),
+     *         @OA\Property(property="firstName", type="string", description="1 to 64 letters and the characters of validation.sellerName"),
+     *         @OA\Property(property="mail", type="string", format="email", description="must not be registered yet"),
+     *         @OA\Property(property="limit", type="integer", description="requested number of items, 1 to seller.limit.maxStep"),
+     *         @OA\Property(property="contract", type="boolean", description="contract accepted, must be true")
+     *     )),
+     *     @OA\Response(response="200", description="valid, saved and mailed; for each invalid field the field name with 'invalid' (mail: 'exists' if already registered)",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="saved", type="boolean"),
+     *             @OA\Property(property="mailed", type="boolean", description="welcome mail with the password was sent"),
+     *             @OA\Property(property="lastName", type="string", enum={"invalid"}),
+     *             @OA\Property(property="firstName", type="string", enum={"invalid"}),
+     *             @OA\Property(property="mail", type="string", enum={"invalid", "exists"}),
+     *             @OA\Property(property="limit", type="string", enum={"invalid"}),
+     *             @OA\Property(property="contract", type="string", enum={"invalid"})
+     *         )
+     *     )
+     * )
+     */
     public function create(Request $request, Response $response): Response
     {
         $this->logger->debug('=== SellerController:create(...) ===');
@@ -109,6 +136,27 @@ class SellerController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/seller/{id}",
+     *     tags={"seller"},
+     *     summary="one seller (admin only)",
+     *     @OA\Parameter(name="id", in="path", required=true, description="seller id", @OA\Schema(type="integer")),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="id", type="integer"),
+     *             @OA\Property(property="last_name", type="string"),
+     *             @OA\Property(property="first_name", type="string"),
+     *             @OA\Property(property="mail", type="string"),
+     *             @OA\Property(property="limit", type="integer", description="granted number of items"),
+     *             @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true, description="the limit is reset to the number of items after this day"),
+     *             @OA\Property(property="limit_request", type="integer", description="requested number of items, 0 = none")
+     *         )
+     *     ),
+     *     @OA\Response(response="400", description="invalid seller id"),
+     *     @OA\Response(response="403", description="no admin session")
+     * )
+     */
     public function get(Request $request, Response $response): Response
     {
         $this->logger->debug('=== SellerController:get(...) ===');
@@ -143,6 +191,34 @@ class SellerController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/seller/{id}",
+     *     tags={"seller"},
+     *     summary="change the limit of a seller (admin only): the seller is informed by mail if the limit changed",
+     *     @OA\Parameter(name="id", in="path", required=true, description="seller id", @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"limitRequest", "limit", "limitTill"},
+     *         @OA\Property(property="limitRequest", type="integer", minimum=0, description="requested number of items, 0 = none"),
+     *         @OA\Property(property="limit", type="integer", minimum=0, description="granted number of items"),
+     *         @OA\Property(property="limitTill", type="string", format="date", nullable=true, description="from tomorrow on, null = no end")
+     *     )),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="limit_changed", type="boolean"),
+     *             @OA\Property(property="mailed", type="boolean", description="seller was informed about the changed limit"),
+     *             @OA\Property(property="seller", type="object",
+     *                 @OA\Property(property="limit_request", type="integer"),
+     *                 @OA\Property(property="limit", type="integer"),
+     *                 @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response="400", description="invalid seller id or invalid input"),
+     *     @OA\Response(response="403", description="no admin session"),
+     *     @OA\Response(response="404", description="no seller with this id")
+     * )
+     */
     public function edit(Request $request, Response $response): Response
     {
         $this->logger->debug('=== SellerController:edit(...) ===');
@@ -195,6 +271,36 @@ class SellerController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/sellers",
+     *     tags={"seller"},
+     *     summary="all sellers with their limits and the number of items per state, and the sums (admin only)",
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="details", type="object", description="sellers by id, newest first",
+     *                 @OA\AdditionalProperties(
+     *                     @OA\Property(property="last_name", type="string"),
+     *                     @OA\Property(property="first_name", type="string"),
+     *                     @OA\Property(property="mail", type="string"),
+     *                     @OA\Property(property="limit", type="integer"),
+     *                     @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true),
+     *                     @OA\Property(property="limit_request", type="integer", description="0 = none"),
+     *                     @OA\Property(property="count_items", ref="#/components/schemas/ItemStateCounts")
+     *                 )
+     *             ),
+     *             @OA\Property(property="sum", type="object",
+     *                 @OA\Property(property="limits", type="object",
+     *                     @OA\Property(property="actual", type="integer"),
+     *                     @OA\Property(property="requested", type="integer")
+     *                 ),
+     *                 @OA\Property(property="items", ref="#/components/schemas/ItemStateCounts")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="no admin session")
+     * )
+     */
     public function list(Request $request, Response $response): Response
     {
         $this->logger->debug('=== SellerController:list(...) ===');

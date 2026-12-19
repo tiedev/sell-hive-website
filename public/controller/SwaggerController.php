@@ -11,7 +11,66 @@ use OpenApi\Utils\Pipeline;
  * Swagger PHP: https://github.com/zircote/swagger-php
  * OpenAPI Specification: https://swagger.io/specification/
  *
- * @OA\Info(title="Sell-Hive API", version="1.0.0")
+ * @OA\Info(
+ *     title="Sell-Hive API",
+ *     version="1.0.0",
+ *     description="REST API of Sell-Hive. Sellers and the admin are identified by the PHP session (cookie), created by POST /backend/auth. Endpoints for the cashpoint and for scheduled jobs use a preshared secret in the path instead. Prices are in cent."
+ * )
+ * @OA\Tag(name="auth", description="login, logout and session")
+ * @OA\Tag(name="seller", description="registration of sellers, their limit of items, management of sellers (admin)")
+ * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")
+ * @OA\Tag(name="pdf", description="labels and item list of the logged in seller as PDF, print settings of the labels")
+ * @OA\Tag(name="fee", description="fee rules (admin) and settlement of the logged in seller: the listing fee is due for every item, the sale fee only for sold items; per type, the fee of an item is the sum of all rules of this type whose price range (over price_from up to price_to) contains its price, rounded to full cent. Details and example: README, section Fees.")
+ * @OA\Tag(name="sales", description="sales log: reports of sold items by the cashpoint (admin)")
+ * @OA\Tag(name="configuration", description="settings for the frontend")
+ * @OA\Tag(
+ *     name="cashpoint",
+ *     description="connection of the electronic cash register: {secret} is the preshared secret cashpoint.secret of the configuration (dev locally), a call with an invalid secret is answered with HTTP status 403. Invalid entries in item_ids do not abort a request: they are skipped, counted in the result and logged."
+ * )
+ * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret seller.limit.secret of the configuration")
+ *
+ * @OA\Schema(
+ *     schema="PhpDateTime",
+ *     description="date as serialized by PHP (DateTime)",
+ *     @OA\Property(property="date", type="string", example="2025-03-07 00:00:00.000000"),
+ *     @OA\Property(property="timezone_type", type="integer", example=3),
+ *     @OA\Property(property="timezone", type="string", example="Europe/Berlin")
+ * )
+ * @OA\Schema(
+ *     schema="ItemStateCounts",
+ *     description="number of items per state (each item is counted in its current state only)",
+ *     @OA\Property(property="created", type="integer"),
+ *     @OA\Property(property="labeled", type="integer"),
+ *     @OA\Property(property="transfered", type="integer"),
+ *     @OA\Property(property="sold", type="integer")
+ * )
+ * @OA\Schema(
+ *     schema="ItemSaveResult",
+ *     description="valid and the saved item (item, only if valid), or for each invalid field the field name with 'invalid'",
+ *     @OA\Property(property="valid", type="boolean"),
+ *     @OA\Property(property="item", ref="#/components/schemas/Item"),
+ *     @OA\Property(property="name", type="string", enum={"invalid"}),
+ *     @OA\Property(property="publisher", type="string", enum={"invalid"}),
+ *     @OA\Property(property="price", type="string", enum={"invalid"}),
+ *     @OA\Property(property="boxed_as_new", type="string", enum={"invalid"}),
+ *     @OA\Property(property="unlabel", type="string", enum={"invalid"}),
+ *     @OA\Property(property="limit", type="string", enum={"invalid"}, description="the seller has reached their limit (only when adding)")
+ * )
+ * @OA\Schema(
+ *     schema="PrintSettings",
+ *     description="position of the labels on the sheet in millimeters",
+ *     required={"page_init_x", "page_init_y", "label_space_x", "label_space_y", "label_width", "label_height"},
+ *     @OA\Property(property="page_init_x", type="number", minimum=1, maximum=25, example=8, description="left margin of the sheet"),
+ *     @OA\Property(property="page_init_y", type="number", minimum=1, maximum=25, example=14.5, description="top margin of the sheet"),
+ *     @OA\Property(property="label_space_x", type="number", minimum=0, maximum=5, example=2.5, description="horizontal space between labels"),
+ *     @OA\Property(property="label_space_y", type="number", minimum=0, maximum=5, example=0.3, description="vertical space between labels"),
+ *     @OA\Property(property="label_width", type="number", minimum=63, maximum=64, example=63.5),
+ *     @OA\Property(property="label_height", type="number", minimum=28, maximum=30, example=29)
+ * )
+ * @OA\Schema(
+ *     schema="PdfPath",
+ *     @OA\Property(property="path", type="string", description="path of the generated PDF, relative to the base URL", example="pdf/abc123/2025-03-07_10h00m00s_etiketten.pdf")
+ * )
  */
 class SwaggerController
 {

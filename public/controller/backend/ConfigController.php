@@ -19,6 +19,7 @@ class ConfigController
     /**
      * @OA\Get(
      *     path="/backend/configuration/context",
+     *     tags={"configuration"},
      *     summary="settings for the frontend (section 'context' of the configuration)",
      *     @OA\Response(
      *         response="200",
@@ -53,6 +54,15 @@ class ConfigController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/configuration/writeProtectionTime",
+     *     tags={"configuration"},
+     *     summary="time from which items can not be changed anymore: not implemented",
+     *     deprecated=true,
+     *     @OA\Response(response="200", description="always the text 'not implemented'", @OA\JsonContent(type="string", example="not implemented"))
+     * )
+     */
     public function getWriteProtectionTime(Request $request, Response $response): Response
     {
         $this->logger->debug('=== ConfigController:getTimes(...) ===');
