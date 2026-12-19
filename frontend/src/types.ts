@@ -212,3 +212,24 @@ export interface Settlement {
     profit: number
   }
 }
+
+/** result of a reported item id: see SaleReportItem in the backend */
+export type SaleResult = 'sold' | 'already_sold' | 'unknown' | 'invalid'
+
+export interface SaleReportItem {
+  reported_id: string // as sent by the cashpoint
+  result: SaleResult
+  item_id: number | null
+  seller_id: number | null
+  seller_name: string | null // current name of the seller
+  item_name: string | null // at the time of the report
+  item_price: number | null // in cent, at the time of the report
+}
+
+/** sales log: one call of the cashpoint reporting sold items */
+export interface SaleReport {
+  id: number
+  created_at: string // time of the report, ISO 8601
+  client_ip: string | null
+  items: SaleReportItem[]
+}

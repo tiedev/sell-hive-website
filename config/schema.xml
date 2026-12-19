@@ -75,4 +75,38 @@
         <behavior name="timestampable"/>
     </table>
 
+    <!-- sales log: one report per call of the cashpoint (confirm/sold) -->
+    <table name="sale_report">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <!-- ip address of the cashpoint -->
+        <column name="client_ip" type="varchar" size="45"/>
+        <!-- created_at: time of the report, also stored as sold time of the items -->
+        <behavior name="timestampable"/>
+        <index name="sale_report_created_at">
+            <index-column name="created_at"/>
+        </index>
+    </table>
+
+    <!-- sales log: each reported item id of a report, with the item as it was at the time of the report -->
+    <table name="sale_report_item">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="fk_sale_report_id" type="integer" required="true"/>
+        <!-- item id as sent by the cashpoint (may be invalid) -->
+        <column name="reported_id" type="varchar" size="32" required="true"/>
+        <!-- sold: set to sold, already_sold: was sold before (sold time unchanged), unknown: no item, invalid: no positive number -->
+        <column name="result" type="varchar" size="16" required="true"/>
+        <!-- copy of the item, no foreign keys: the log stays complete if items or sellers are deleted -->
+        <column name="item_id" type="integer"/>
+        <column name="seller_id" type="integer"/>
+        <column name="item_name" type="varchar" size="128"/>
+        <column name="item_price" type="smallint"/>
+        <behavior name="timestampable"/>
+        <foreign-key foreignTable="sale_report" onDelete="cascade">
+            <reference local="fk_sale_report_id" foreign="id"/>
+        </foreign-key>
+        <index name="sale_report_item_item_id">
+            <index-column name="item_id"/>
+        </index>
+    </table>
+
 </database>
