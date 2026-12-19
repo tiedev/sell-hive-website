@@ -24,6 +24,7 @@ class ItemController
     /**
      * @OA\Get(
      *     path="/backend/item/count",
+     *     tags={"item"},
      *     summary="count items for active user",
      *     @OA\Response(
      *         response="200",
@@ -67,6 +68,7 @@ class ItemController
     /**
      * @OA\Get(
      *     path="/backend/item",
+     *     tags={"item"},
      *     summary="list items for active user",
      *     @OA\Response(
      *         response="200",
@@ -75,6 +77,10 @@ class ItemController
      *             type="array",
      *             @OA\Items(ref="#/components/schemas/Item")
      *         )
+     *     ),
+     *     @OA\Response(
+     *         response="403",
+     *         description="no user session"
      *     )
      * )
      */
@@ -115,6 +121,7 @@ class ItemController
     /**
      * @OA\Get(
      *     path="/backend/items",
+     *     tags={"item"},
      *     summary="list all items",
      *     @OA\Response(
      *         response="200",
@@ -155,6 +162,17 @@ class ItemController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/item/{id}",
+     *     tags={"item"},
+     *     summary="one item of the logged in seller",
+     *     @OA\Parameter(name="id", in="path", required=true, description="item id", @OA\Schema(type="integer")),
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/Item")),
+     *     @OA\Response(response="400", description="invalid item id"),
+     *     @OA\Response(response="403", description="no user session or no item with this id for the logged in seller")
+     * )
+     */
     public function getItem(Request $request, Response $response): Response
     {
         $this->logger->debug('=== ItemController:getItem(...) ===');
@@ -190,6 +208,23 @@ class ItemController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/item",
+     *     tags={"item"},
+     *     summary="add an item for the logged in seller",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"name", "price", "boxed_as_new"},
+     *         @OA\Property(property="name", type="string", description="1 to 30 letters, digits and the characters of validation.additionalAllowedChars"),
+     *         @OA\Property(property="publisher", type="string", nullable=true, description="publisher or author, optional, 1 to 20 letters, digits and the characters of validation.additionalAllowedChars"),
+     *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
+     *         @OA\Property(property="boxed_as_new", type="boolean")
+     *     )),
+     *     @OA\Response(response="200", description="valid and the saved item, or for each invalid field the field name with 'invalid' (limit: the seller has reached their limit)",
+     *         @OA\JsonContent(ref="#/components/schemas/ItemSaveResult")
+     *     ),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function createItem(Request $request, Response $response): Response
     {
         $this->logger->debug('=== ItemController:createItem(...) ===');
@@ -259,6 +294,26 @@ class ItemController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/item/{id}",
+     *     tags={"item"},
+     *     summary="change an item of the logged in seller: only the given fields are changed",
+     *     @OA\Parameter(name="id", in="path", required=true, description="item id", @OA\Schema(type="integer")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(
+     *         @OA\Property(property="name", type="string", description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
+     *         @OA\Property(property="publisher", type="string", nullable=true, description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
+     *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
+     *         @OA\Property(property="boxed_as_new", type="boolean"),
+     *         @OA\Property(property="unlabel", type="boolean", description="true: remove the label, e.g. to print it again")
+     *     )),
+     *     @OA\Response(response="200", description="valid and the saved item, or for each invalid field the field name with 'invalid' (nothing is saved then)",
+     *         @OA\JsonContent(ref="#/components/schemas/ItemSaveResult")
+     *     ),
+     *     @OA\Response(response="400", description="invalid item id or no JSON object"),
+     *     @OA\Response(response="403", description="no user session or no item with this id for the logged in seller")
+     * )
+     */
     public function editItem(Request $request, Response $response): Response
     {
         $this->logger->debug('=== ItemController:editItem(...) ===');
@@ -363,6 +418,7 @@ class ItemController
     /**
      * @OA\Delete(
      *     path="/backend/item/{id}",
+     *     tags={"item"},
      *     summary="delete item for active user",
      *     @OA\Parameter(
      *         name="id",

@@ -24,6 +24,20 @@ class SellerLimitController
         $this->mail = $mail;
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/seller/limit",
+     *     tags={"seller"},
+     *     summary="limit of the logged in seller",
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="current", type="integer", description="granted number of items"),
+     *             @OA\Property(property="requested", type="integer", nullable=true, description="requested number of items")
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
     public function get(Request $request, Response $response): Response
     {
         $this->logger->debug('=== SellerLimitController:get(...) ===');
@@ -47,6 +61,23 @@ class SellerLimitController
 
     /**
      * @throws PropelException
+     *
+     * @OA\Post(
+     *     path="/backend/seller/limitRequest",
+     *     tags={"seller"},
+     *     summary="request another limit for the logged in seller: a higher limit is sent to the admin by mail",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"limit"},
+     *         @OA\Property(property="limit", type="integer", description="from the current number of items up to seller.limit.maxStep more")
+     *     )),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="valid", type="boolean"),
+     *             @OA\Property(property="saved", type="boolean"),
+     *             @OA\Property(property="mailed", type="boolean", description="request was sent to the admin (only if higher than the current limit)")
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="no user session")
+     * )
      */
     public function openRequest(Request $request, Response $response): Response
     {
@@ -105,6 +136,17 @@ class SellerLimitController
 
     /**
      * @throws PropelException
+     *
+     * @OA\Delete(
+     *     path="/backend/seller/limit/{secret}",
+     *     tags={"jobs"},
+     *     security={},
+     *     summary="reset expired limits (scheduled job)",
+     *     description="For every seller whose limit_till is over, the limit is set to the number of their items and limit_till is removed.",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="seller.limit.secret of the configuration", @OA\Schema(type="string")),
+     *     @OA\Response(response="200", description="limits reset"),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
      */
     public function resetLimits(Request $request, Response $response): Response
     {

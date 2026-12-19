@@ -19,158 +19,30 @@ CORS or cross-site cookie settings, and nothing else has to be hosted. PHP is no
 
 ## Service Description
 
+### API documentation
+
+All endpoints of the REST API are documented with OpenAPI annotations in the controllers (`public/controller/`,
+shared schemas in `public/entity/` and `SwaggerController`) and shown by Swagger UI on `<base url>/api`
+(locally http://localhost:8080/api, raw: `/swagger.json`). `<base url>` is the URL of the website including
+`common.basePath`. A new or changed endpoint needs its annotation, otherwise it is missing there.
+
 ### Cashpoint Connection
 
-`<base url>` is the URL of the website including `common.basePath` (e.g. `http://localhost:8080` locally).
+The electronic cash register uses these endpoints (group *cashpoint* in the API documentation, with request and
+result formats and errors). `{secret}` is a preshared secret (`cashpoint.secret` in the configuration, `dev`
+locally); a call with an invalid secret is answered with HTTP status 403.
 
-{secret} is a preshared secret (`cashpoint.secret` in the configuration, `dev` locally) which must be set
-for every call to cashpoint connection service. A call with an invalid secret is answered with HTTP Status 403.
+| Call                                                | Purpose                                                    |
+|-----------------------------------------------------|------------------------------------------------------------|
+| `GET /backend/cashpoint/export/sellers/{secret}`    | all sellers                                                |
+| `GET /backend/cashpoint/export/items/{secret}`      | all items                                                  |
+| `POST /backend/cashpoint/confirm/transfer/{secret}` | items handed over to the flea market (state `transfered`)  |
+| `POST /backend/cashpoint/confirm/sold/{secret}`     | items sold (state `sold`), stored in the sales log         |
 
-#### Export all sellers
-
-Call (GET):
-```
-<base url>/backend/cashpoint/export/sellers/{secret}
-```
-
-Result:
-```
-[
-{
-	"id" : <seller id>,
-	"barcode_id" : "<prefix><seller id>,
-	"name" : "<seller name>"
-},
-{
-	"id" : <seller id>,
-	"barcode_id" : "<prefix><seller id>",
-	"name" : "<seller name>"
-}
-...
-]
-```
-
-#### Export all items
-
-Call (GET):
-```
-<base url>/backend/cashpoint/export/items/{secret}
-```
-
-Result:
-```
-[
-{
-	"id" : <item id>,
-	"barcode_id" : "<prefix><item id>",
-	"seller" : <seller id>,
-	"name" : "<item name>",
-	"price" : <item price in cent>,
-	"boxed_as_new" : <true or false>,
-	"labeled" : <true or false>,
-	"transfered" : <true or false>,
-	"sold" : <true or false>,
-	"state" : "<created or labeled or transfered or sold>"
-},
-{
-	"id" : <item id>,
-	"barcode_id" : "<prefix><item id>",
-	"seller" : <seller id>,
-	"name" : "<item name>",
-	"price" : <item price in cent>,
-	"boxed_as_new" : <true or false>,
-	"labeled" : <true or false>,
-	"transfered" : <true or false>,
-	"sold" : <true or false>,
-	"state" : "<created or labeled or transfered or sold>"
-}
-...
-]
-```
-
-#### Confirm that items arrived on flea market
-
-Call (POST):
-```
-<base url>/backend/cashpoint/confirm/transfer/{secret}
-```
-
-POST data (JSON, header `Content-Type: application/json`):
-```
-{
-	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>]
-}
-```
-
-- `item_ids`: ids of registered items, which are set to state `transfered`.
-
-Invalid entries do not abort the request: they are skipped, counted in the result and logged.
-
-Result (HTTP Status 200):
-```
-{
-	"item_ids" : {
-		"transfered" : <number of items set to transfered>,
-		"unknown" : <number of item ids without an item>,
-		"invalid" : <number of item ids that are no positive number>
-	},
-	"timestamp" : <time of transfer as unix timestamp>
-}
-```
-
-Errors:
-
-| HTTP Status | Body                       | Reason                                  |
-|-------------|----------------------------|-----------------------------------------|
-| 403         | –                          | invalid secret                          |
-| 400         | `{"body" : "missing"}`     | no or no parsable request body          |
-| 400         | `{"item_ids" : "missing"}` | `item_ids` is missing or not a list     |
-
-#### Confirm that items are sold
-
-Call (POST):
-```
-<base url>/backend/cashpoint/confirm/sold/{secret}
-```
-
-POST data (JSON, header `Content-Type: application/json`):
-```
-{
-	"item_ids" : [<item id 1>, <item id 2>, ..., <item id n>]
-}
-```
-
-- `item_ids` (required, may be empty): ids of registered items, which are set to state `sold` with the time of
-  the request. An item that is already sold keeps the time of its first report.
-
-Invalid entries do not abort the request: they are skipped, counted in the result and logged.
-
-Every request is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page *Verkaufslog*):
-time, IP address of the cashpoint and each reported id with its result and the item (name, price, seller) at that
-time – including unknown, invalid and repeated ids.
-
-The former field `analog_items` (items without registration) is not supported anymore: it is ignored if sent.
-
-Result (HTTP Status 200):
-```
-{
-	"item_ids" : {
-		"sold" : <number of items set to sold>,
-		"already_sold" : <number of items that were sold before (sold time unchanged)>,
-		"unknown" : <number of item ids without an item>,
-		"invalid" : <number of item ids that are no positive number>
-	},
-	"timestamp" : <time of sale as unix timestamp>
-}
-```
-
-Errors:
-
-| HTTP Status | Body                       | Reason                                  |
-|-------------|----------------------------|-----------------------------------------|
-| 403         | –                          | invalid secret                          |
-| 400         | `{"body" : "missing"}`     | no or no parsable request body          |
-| 400         | `{"item_ids" : "missing"}` | `item_ids` is missing or not a list     |
+Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
+*Verkaufslog*): time, IP address of the cashpoint and each reported id with its result and the item (name, price,
+seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
+its first report. The former field `analog_items` (items without registration) is not supported anymore.
 
 ### Fees
 

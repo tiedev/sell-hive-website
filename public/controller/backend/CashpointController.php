@@ -23,13 +23,14 @@ class CashpointController
      * @OA\Get(
      *     path="/backend/cashpoint/export/sellers/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="all sellers (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(
      *             @OA\Property(property="id", type="integer"),
-     *             @OA\Property(property="barcode_id", type="string"),
+     *             @OA\Property(property="barcode_id", type="string", description="id with the configured prefix, as printed in the barcode"),
      *             @OA\Property(property="name", type="string")
      *         ))
      *     ),
@@ -62,23 +63,12 @@ class CashpointController
      * @OA\Get(
      *     path="/backend/cashpoint/export/items/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="all items (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
-     *         @OA\JsonContent(type="array", @OA\Items(
-     *             @OA\Property(property="id", type="integer"),
-     *             @OA\Property(property="barcode_id", type="string"),
-     *             @OA\Property(property="seller", type="integer", description="seller id"),
-     *             @OA\Property(property="name", type="string"),
-     *             @OA\Property(property="publisher", type="string"),
-     *             @OA\Property(property="price", type="integer", description="cent"),
-     *             @OA\Property(property="boxed_as_new", type="boolean"),
-     *             @OA\Property(property="labeled", type="boolean"),
-     *             @OA\Property(property="transfered", type="boolean"),
-     *             @OA\Property(property="sold", type="boolean"),
-     *             @OA\Property(property="state", type="string", enum={"created", "labeled", "transfered", "sold"})
-     *         ))
+     *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Item"))
      *     ),
      *     @OA\Response(response="403", description="invalid secret")
      * )
@@ -110,11 +100,12 @@ class CashpointController
      * @OA\Post(
      *     path="/backend/cashpoint/confirm/transfer/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="report items as handed over to the flea market (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3})
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -126,7 +117,7 @@ class CashpointController
      *             @OA\Property(property="timestamp", type="integer", description="time of the transfer, unix timestamp")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no body or item_ids missing / no list"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -196,12 +187,13 @@ class CashpointController
      * @OA\Post(
      *     path="/backend/cashpoint/confirm/sold/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="report sold items (cashpoint), stored in the sales log",
-     *     description="Sets the items to sold with the time of the report. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first report.",
+     *     description="Sets the items to sold with the time of the report. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first report. The former field analog_items (items without registration) is not supported anymore and ignored.",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3})
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -215,7 +207,7 @@ class CashpointController
      *             @OA\Property(property="timestamp", type="integer", description="time of the sale, unix timestamp")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no body or item_ids missing / no list"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */

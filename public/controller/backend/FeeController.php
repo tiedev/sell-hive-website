@@ -28,6 +28,7 @@ class FeeController
     /**
      * @OA\Get(
      *     path="/backend/fee/rules",
+     *     tags={"fee"},
      *     summary="list all fee rules (admin only)",
      *     @OA\Response(response="200", description="fee rules, ordered by price range",
      *         @OA\JsonContent(type="array", @OA\Items(
@@ -59,6 +60,7 @@ class FeeController
     /**
      * @OA\Post(
      *     path="/backend/fee/rules",
+     *     tags={"fee"},
      *     summary="create a fee rule (admin only)",
      *     @OA\Response(response="200", description="{valid, rule} or {valid: false, <field>: 'invalid'}"),
      *     @OA\Response(response="403", description="no admin session")
@@ -78,6 +80,7 @@ class FeeController
     /**
      * @OA\Post(
      *     path="/backend/fee/rules/{id}",
+     *     tags={"fee"},
      *     summary="change a fee rule (admin only)",
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response="200", description="{valid, rule} or {valid: false, <field>: 'invalid'}"),
@@ -104,6 +107,7 @@ class FeeController
     /**
      * @OA\Delete(
      *     path="/backend/fee/rules/{id}",
+     *     tags={"fee"},
      *     summary="delete a fee rule (admin only)",
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response="200", description="deleted"),
@@ -133,6 +137,7 @@ class FeeController
     /**
      * @OA\Post(
      *     path="/backend/fee/preview",
+     *     tags={"fee"},
      *     summary="fees for example prices with the current rules (admin only)",
      *     @OA\Response(response="200", description="[{price, listing_fee, sale_fee, rules: [ids of the applying rules]}]"),
      *     @OA\Response(response="400", description="'prices' is no list of prices in cent"),
@@ -171,6 +176,7 @@ class FeeController
     /**
      * @OA\Get(
      *     path="/backend/settlement",
+     *     tags={"fee"},
      *     summary="fees, revenue and profit of the items of the logged in seller",
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
