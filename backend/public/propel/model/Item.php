@@ -88,6 +88,26 @@ class Item extends BaseItem
         $this->modifiedColumns[ItemTableMap::COL_LABELED] = true;
     }
 
+    /** fields of POST /backend/item/{id} */
+    public const EDIT_FIELDS = ['name', 'publisher', 'price', 'boxed_as_new', 'donation', 'multi_sale', 'unlabel'];
+
+    /**
+     * Whether the given fields of an item in this state may be changed: everything as long as it is not labeled
+     * (created), only removing the label (to print it again) while it is labeled, nothing once it is handed over or
+     * sold. The label and the cashpoint know name and price, so they must not change anymore.
+     *
+     * @param string[] $fields
+     */
+    public static function isChangeAllowed(string $state, array $fields): bool
+    {
+        $fields = array_values(array_intersect($fields, self::EDIT_FIELDS));
+        return match ($state) {
+            'created' => true,
+            'labeled' => array_diff($fields, ['unlabel']) === [],
+            default => $fields === [],
+        };
+    }
+
     public function getState(): string
     {
         if ($this->isSold()) {

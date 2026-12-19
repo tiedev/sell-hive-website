@@ -4,7 +4,7 @@ import ItemEditorModal from '../components/ItemEditorModal.vue'
 import ItemTable from '../components/ItemTable.vue'
 import LimitRequestModal from '../components/LimitRequestModal.vue'
 import { api } from '../api'
-import { confirmDialog, errorDialog } from '../dialogs'
+import { changeRefusedDialog, confirmDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
 import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
 import { session } from '../session'
@@ -66,8 +66,13 @@ async function unlabelItems(toUnlabel: Item[]): Promise<void> {
   try {
     const results = await Promise.all(toUnlabel.map((item) => api.editItem(item.id, { unlabel: true })))
     results.forEach((result) => result.item && replaceItem(result.item))
-  } catch {
-    errorDialog()
+  } catch (error) {
+    if (isChangeRefused(error)) {
+      changeRefusedDialog()
+      await load()
+    } else {
+      errorDialog()
+    }
   }
 }
 
@@ -105,7 +110,7 @@ onMounted(load)
       <button type="button" class="btn btn-sm btn-outline-secondary" @click="unlabelAll">alle Etiketten nochmal?</button>
     </div>
     <ItemTable :items="items" :can-add="canAdd"
-               @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" />
+               @saved="replaceItem" @remove="remove" @unlabel="unlabel" @limit-request="limitRequestOpen = true" @change-refused="load" />
   </template>
 
   <!-- card view -->
@@ -164,6 +169,6 @@ onMounted(load)
   </div>
 
   <ItemEditorModal v-if="editor !== null" :item-id="editor === 'new' ? undefined : editor"
-                   @close="editor = null" @saved="onSaved" />
+                   @close="editor = null" @saved="onSaved" @change-refused="load" />
   <LimitRequestModal v-if="limitRequestOpen" :current-limit="limit ?? 0" @close="limitRequestOpen = false" />
 </template>

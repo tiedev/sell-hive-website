@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, reactive, ref, watch } from 'vue'
 import { api } from '../api'
-import { errorDialog } from '../dialogs'
+import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
 import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
 import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits } from '../itemValidation'
@@ -25,6 +25,8 @@ const emit = defineEmits<{
   remove: [item: Item]
   unlabel: [item: Item]
   limitRequest: []
+  /** an item could not be changed anymore, the list must be reloaded */
+  changeRefused: []
 }>()
 
 type Field = keyof ItemInput
@@ -109,8 +111,13 @@ async function saveField(item: Item, field: Field): Promise<void> {
     } else {
       errors[item.id][field] = true
     }
-  } catch {
-    errorDialog()
+  } catch (error) {
+    if (isChangeRefused(error)) {
+      changeRefusedDialog()
+      emit('changeRefused')
+    } else {
+      errorDialog()
+    }
   }
 }
 
