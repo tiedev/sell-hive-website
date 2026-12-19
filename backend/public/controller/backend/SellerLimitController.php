@@ -6,22 +6,19 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Log\LoggerInterface as Logger;
 use Respect\Validation\Validator as v;
 use Propel\Runtime\ActiveQuery\Criteria as c;
-use Noodlehaus\Config;
 use Slim\Routing\RouteContext;
 
 class SellerLimitController
 {
     private Logger $logger;
-    private Config $config;
     private AuthService $auth;
     private MailService $mail;
     private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config, AuthService $auth, MailService $mail, SettingService $settings)
+    public function __construct(Logger $logger, AuthService $auth, MailService $mail, SettingService $settings)
     {
         $this->settings = $settings;
         $this->logger = $logger;
-        $this->config = $config;
         $this->auth = $auth;
         $this->mail = $mail;
     }
@@ -145,7 +142,7 @@ class SellerLimitController
      *     security={},
      *     summary="reset expired limits (scheduled job)",
      *     description="For every seller whose limit_till is over, the limit is set to the number of their items and limit_till is removed.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="seller.limit.secret of the configuration", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the job (page Einstellungen)", @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="limits reset"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
@@ -183,12 +180,12 @@ class SellerLimitController
 
     private function secretIsInvalid(Request $request): bool
     {
-        $validSecret = $this->config->get('seller.limit.secret');
-        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret', 'null');
-        $valid = v::equals($validSecret)->validate($submittedSecret);
+        // seller.limit.secret: a setting in the database (page "Einstellungen")
+        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
+        $valid = SettingService::secretMatches($this->settings->sellerLimitSecret(), $submittedSecret);
 
         if (!$valid) {
-            $this->logger->warning('invalid secret "' . $submittedSecret . '"');
+            $this->logger->warning('invalid secret');
         }
 
         return !$valid;

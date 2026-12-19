@@ -44,8 +44,8 @@ shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by
 ### Cashpoint Connection
 
 The electronic cash register uses these endpoints (group *cashpoint* in the API documentation, with request and
-result formats and errors). `{secret}` is a preshared secret (`cashpoint.secret` in the configuration, `dev`
-locally); a call with an invalid secret is answered with HTTP status 403.
+result formats and errors). `{secret}` is a preshared secret (setting on the page *Einstellungen*, generated at the first start); a call with
+an invalid secret is answered with HTTP status 403.
 
 | Call                                                | Purpose                                                    |
 |-----------------------------------------------------|------------------------------------------------------------|
@@ -82,8 +82,12 @@ value in brackets):
   in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
   mail, the start page names this number) and the day after which the limit of new sellers is reset to their number
   of items (no reset; job `DELETE /backend/seller/limit/{secret}`)
+- **access keys**: the preshared secrets `{secret}` of the cashpoint endpoints and of the job
+  `DELETE /backend/seller/limit/{secret}`; a secret never saved is generated at once (40 hex digits), so the endpoints
+  are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
+  the resulting URLs. The API never sends them to the frontend except to the admin; the log masks them.
 
-Formerly these were the section `context` and `seller.limit.maxStep`, `autoAccept`, `initTill` of the configuration
+Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration
 file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the
 cashpoint) was dropped: items are protected by their state – only items not yet labeled can be changed or deleted.
 
@@ -166,7 +170,7 @@ docker compose exec app composer db:init   # create tables in the (empty) dev da
 | Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
 | phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
-| Cashpoint API | secret `dev`, e.g. http://localhost:8080/backend/cashpoint/export/sellers/dev  |
+| Cashpoint API | secret on the page *Einstellungen* (generated), e.g. `/backend/cashpoint/export/sellers/{secret}` |
 
 Ports can be changed with the environment variables `FRONTEND_PORT`, `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
 
@@ -473,8 +477,10 @@ Settings: the table `config` is in the schema since 2024, but may be missing in 
 `IF NOT EXISTS` makes the statement harmless otherwise. Until the table exists, registering, limit requests, the
 frontend start (`GET /backend/configuration/context`) and the page *Einstellungen* fail. After the deployment,
 check the values on the page *Einstellungen*: the former values of the server's `config.yaml`
-(section `context`, `seller.limit.maxStep`, `autoAccept`, `initTill`) are not taken over and can be removed there;
-without saved settings the website is online and registering is not possible.
+(section `context`, `cashpoint.secret`, `seller.limit.*`) are not taken over and can be removed there; without
+saved settings the website is online and registering is not possible. **The secrets are generated anew**: enter the
+former values of `cashpoint.secret` / `seller.limit.secret` there, or configure the cashpoint and the scheduled job
+with the new ones (both shown as URL on the page).
 
 ```sql
 CREATE TABLE IF NOT EXISTS `config`

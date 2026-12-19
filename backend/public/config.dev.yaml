@@ -32,13 +32,6 @@ common:
     baseUrl: localhost:5173
     basePath: ""
 
-cashpoint:
-    secret: dev
-
-seller:
-    limit:
-        secret: dev
-
 # login with mail "admin" and this password
 admin:
     active: true

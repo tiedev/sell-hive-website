@@ -293,6 +293,8 @@ export interface Settings {
   seller_limit_max_step: number
   seller_limit_auto_accept: number
   seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
+  cashpoint_secret: string // preshared secret {secret} of the cashpoint endpoints
+  seller_limit_secret: string // preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}
 }
 
 export type SettingField = keyof Settings

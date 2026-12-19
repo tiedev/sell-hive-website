@@ -35,7 +35,8 @@ class SettingController
             return $response->withStatus(403);
         }
 
-        return $this->json($response, $this->settings->all());
+        $settings = $this->settings->all();
+        return $this->json($response, $settings, SettingService::masked($settings));
     }
 
     /**
@@ -57,7 +58,9 @@ class SettingController
      *             @OA\Property(property="too_much_items_message", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_max_step", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_auto_accept", type="string", enum={"invalid"}),
-     *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"})
+     *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"}),
+     *             @OA\Property(property="cashpoint_secret", type="string", enum={"invalid"}),
+     *             @OA\Property(property="seller_limit_secret", type="string", enum={"invalid"})
      *         )
      *     ),
      *     @OA\Response(response="400", description="body is no JSON object"),
@@ -76,7 +79,7 @@ class SettingController
         if (!is_array($in)) {
             return $response->withStatus(400);
         }
-        $this->logger->debug('input', $in);
+        $this->logger->debug('input', SettingService::masked($in));
 
         $checked = SettingService::validate($in);
         $out = ['valid' => !$checked['invalid']];
@@ -91,12 +94,14 @@ class SettingController
             $this->logger->debug('data invalid');
         }
 
-        return $this->json($response, $out);
+        $logged = isset($out['settings']) ? ['settings' => SettingService::masked($out['settings'])] + $out : $out;
+        return $this->json($response, $out, $logged);
     }
 
-    private function json(Response $response, array $out): Response
+    /** @param array|null $logged what the log gets instead of $out (without the secrets) */
+    private function json(Response $response, array $out, ?array $logged = null): Response
     {
-        $this->logger->debug('output', $out);
+        $this->logger->debug('output', $logged ?? $out);
 
         $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
 

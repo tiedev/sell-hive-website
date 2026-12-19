@@ -38,14 +38,8 @@ common:
     baseUrl: need2configure
     basePath: need2configure
 
-cashpoint:
-    secret: need2configure
-
-seller:
-    limit:
-        # preshared secret of the scheduled job DELETE /backend/seller/limit/{secret}; maximum, automatically granted
-        # and initial limit are settings in the database (admin page "Einstellungen")
-        secret: need2configure
+# the preshared secrets of the cashpoint and of the scheduled job, the limits of the sellers and the switches of
+# the website are settings in the database (admin page "Einstellungen")
 
 admin:
     active: false

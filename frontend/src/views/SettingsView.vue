@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { api } from '../api'
+import { api, backendUrl } from '../api'
 import { errorDialog } from '../dialogs'
 import { session } from '../session'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
@@ -15,6 +15,8 @@ const form = reactive({
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
   seller_limit_init_till: '',
+  cashpoint_secret: '',
+  seller_limit_secret: '',
 })
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
@@ -25,6 +27,8 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
+  cashpoint_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
+  seller_limit_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
 }
 
 function fill(settings: Settings): void {
@@ -36,6 +40,8 @@ function fill(settings: Settings): void {
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
+  form.cashpoint_secret = settings.cashpoint_secret
+  form.seller_limit_secret = settings.seller_limit_secret
 }
 
 onMounted(async () => {
@@ -46,6 +52,17 @@ onMounted(async () => {
     errorDialog()
   }
 })
+
+/** a new random secret (40 hex digits, as the backend generates it); takes effect when saved */
+function generateSecret(field: 'cashpoint_secret' | 'seller_limit_secret'): void {
+  const bytes = crypto.getRandomValues(new Uint8Array(20))
+  form[field] = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** absolute URL of an endpoint with the secret, as the cashpoint or the job calls it */
+function secretUrl(path: string, secret: string): string {
+  return new URL(backendUrl(path + encodeURIComponent(secret.trim())), window.location.href).href
+}
 
 function state(field: SettingField): string {
   return result.value?.[field] ? 'is-invalid' : ''
@@ -67,6 +84,8 @@ async function save(): Promise<void> {
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
+      cashpoint_secret: form.cashpoint_secret.trim(),
+      seller_limit_secret: form.seller_limit_secret.trim(),
     })
     result.value = answer
     if (answer.valid && answer.settings) {
@@ -162,6 +181,43 @@ async function save(): Promise<void> {
       <div class="form-text">
         Nach diesem Tag setzt der geplante Job das Kontingent auf die Zahl der eingetragenen Spiele zurück.
         Gilt für Verkäufer, die sich ab jetzt registrieren. Leer: kein Zurücksetzen.
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Zugangsschlüssel</h2>
+    <p class="small text-muted">
+      Die Kasse und der geplante Job melden sich mit diesen Schlüsseln an, sie stehen im Pfad der Adresse. Wer einen
+      Schlüssel kennt, kann die Schnittstelle nutzen. Nach einer Änderung müssen Kasse bzw. Job angepasst werden.
+    </p>
+
+    <div class="mb-3">
+      <label class="form-label" for="settingCashpointSecret">Schlüssel der Kasse</label>
+      <div class="input-group">
+        <input id="settingCashpointSecret" v-model="form.cashpoint_secret" type="text" class="form-control font-monospace"
+               :class="state('cashpoint_secret')" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn btn-outline-secondary" @click="generateSecret('cashpoint_secret')">
+          neu erzeugen
+        </button>
+        <div class="invalid-feedback">{{ invalidTexts.cashpoint_secret }}</div>
+      </div>
+      <div class="form-text text-break">
+        z. B. {{ secretUrl('backend/cashpoint/export/items/', form.cashpoint_secret) }}
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="settingSellerLimitSecret">Schlüssel des Jobs „Kontingente zurücksetzen“</label>
+      <div class="input-group">
+        <input id="settingSellerLimitSecret" v-model="form.seller_limit_secret" type="text"
+               class="form-control font-monospace" :class="state('seller_limit_secret')" autocomplete="off"
+               spellcheck="false">
+        <button type="button" class="btn btn-outline-secondary" @click="generateSecret('seller_limit_secret')">
+          neu erzeugen
+        </button>
+        <div class="invalid-feedback">{{ invalidTexts.seller_limit_secret }}</div>
+      </div>
+      <div class="form-text text-break">
+        DELETE {{ secretUrl('backend/seller/limit/', form.seller_limit_secret) }}
       </div>
     </div>
 

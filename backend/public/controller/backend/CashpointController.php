@@ -1,6 +1,5 @@
 <?php /** @noinspection PhpUnused */
 
-use Noodlehaus\Config;
 use Propel\Runtime\Propel;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -11,12 +10,12 @@ use Slim\Routing\RouteContext;
 class CashpointController
 {
     private Logger $logger;
-    private Config $config;
+    private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config)
+    public function __construct(Logger $logger, SettingService $settings)
     {
         $this->logger = $logger;
-        $this->config = $config;
+        $this->settings = $settings;
     }
 
     /**
@@ -25,7 +24,7 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="all sellers (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(
@@ -66,7 +65,7 @@ class CashpointController
      *     security={},
      *     summary="all items (cashpoint)",
      *     description="donation and multi_sale tell whether the cashpoint may report a donation with a sale of the item and whether it can be sold more than once (marked by the seller and enabled for the seller by the admin).",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Item"))
@@ -106,7 +105,7 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="report items as handed over to the flea market (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
      *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
@@ -194,7 +193,7 @@ class CashpointController
      *     security={},
      *     summary="report sold items (cashpoint), stored in the sales log",
      *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation. The former field analog_items (items without registration) is not supported anymore and ignored.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, description="item_ids and / or items, at least one of them; an item id may occur more than once (multi_sale)", @OA\JsonContent(
      *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of sold items without donation, may be empty"),
@@ -364,12 +363,12 @@ class CashpointController
 
     private function secretIsInvalid(Request $request): bool
     {
-        $validSecret = $this->config->get('cashpoint.secret');
-        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret', 'null');
-        $valid = v::equals($validSecret)->validate($submittedSecret);
+        // cashpoint.secret: a setting in the database (page "Einstellungen")
+        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
+        $valid = SettingService::secretMatches($this->settings->cashpointSecret(), $submittedSecret);
 
         if (!$valid) {
-            $this->logger->warning('invalid secret "' . $submittedSecret . '"');
+            $this->logger->warning('invalid secret');
         }
 
         return !$valid;

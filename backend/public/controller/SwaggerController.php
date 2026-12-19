@@ -39,9 +39,9 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
  *     name="cashpoint",
- *     description="connection of the electronic cash register: {secret} is the preshared secret cashpoint.secret of the configuration (dev locally), a call with an invalid secret is answered with HTTP status 403. Invalid entries in item_ids do not abort a request: they are skipped, counted in the result and logged."
+ *     description="connection of the electronic cash register: {secret} is the preshared secret of the cashpoint (setting on the page Einstellungen, generated at first), a call with an invalid secret is answered with HTTP status 403. Invalid entries in item_ids do not abort a request: they are skipped, counted in the result and logged."
  * )
- * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret seller.limit.secret of the configuration")
+ * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret of the jobs (setting on the page Einstellungen, generated at first)")
  *
  * @OA\Schema(
  *     schema="PhpDateTime",
@@ -88,7 +88,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till"},
+ *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret"},
  *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
  *     @OA\Property(property="test_mode_until", type="string", format="date", nullable=true, example="2027-01-15", description="the start page shows the test mode notice with this date up to and including this day; null: no test mode (default)"),
  *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
@@ -96,7 +96,9 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="too_much_items_message", type="boolean", description="notice on the start page: no more limit increases (default false)"),
  *     @OA\Property(property="seller_limit_max_step", type="integer", minimum=1, maximum=1000, example=300, description="a seller may ask for at most this many items on the registration, or this many more than he has in a limit request (default 300)"),
  *     @OA\Property(property="seller_limit_auto_accept", type="integer", minimum=0, maximum=1000, example=10, description="a limit up to this value is granted at once on the registration, a higher request is sent to the admin (default 10)"),
- *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)")
+ *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)"),
+ *     @OA\Property(property="cashpoint_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the cashpoint endpoints; generated if never saved"),
+ *     @OA\Property(property="seller_limit_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}; generated if never saved")
  * )
  * @OA\Schema(
  *     schema="PrintSettings",
