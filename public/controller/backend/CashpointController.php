@@ -19,6 +19,23 @@ class CashpointController
         $this->config = $config;
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/cashpoint/export/sellers/{secret}",
+     *     tags={"cashpoint"},
+     *     summary="all sellers (cashpoint)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *         @OA\Schema(type="string")),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(type="array", @OA\Items(
+     *             @OA\Property(property="id", type="integer"),
+     *             @OA\Property(property="barcode_id", type="string"),
+     *             @OA\Property(property="name", type="string")
+     *         ))
+     *     ),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
+     */
     public function exportSellers(Request $request, Response $response)
     {
         $this->logger->debug('=== CashpointController:exportSellers(...) ===');
@@ -41,6 +58,31 @@ class CashpointController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/backend/cashpoint/export/items/{secret}",
+     *     tags={"cashpoint"},
+     *     summary="all items (cashpoint)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *         @OA\Schema(type="string")),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(type="array", @OA\Items(
+     *             @OA\Property(property="id", type="integer"),
+     *             @OA\Property(property="barcode_id", type="string"),
+     *             @OA\Property(property="seller", type="integer", description="seller id"),
+     *             @OA\Property(property="name", type="string"),
+     *             @OA\Property(property="publisher", type="string"),
+     *             @OA\Property(property="price", type="integer", description="cent"),
+     *             @OA\Property(property="boxed_as_new", type="boolean"),
+     *             @OA\Property(property="labeled", type="boolean"),
+     *             @OA\Property(property="transfered", type="boolean"),
+     *             @OA\Property(property="sold", type="boolean"),
+     *             @OA\Property(property="state", type="string", enum={"created", "labeled", "transfered", "sold"})
+     *         ))
+     *     ),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
+     */
     public function exportItems(Request $request, Response $response): Response
     {
         $this->logger->debug('=== CashpointController:exportItems(...) ===');
@@ -64,6 +106,30 @@ class CashpointController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/cashpoint/confirm/transfer/{secret}",
+     *     tags={"cashpoint"},
+     *     summary="report items as handed over to the flea market (cashpoint)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *         @OA\Schema(type="string")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3})
+     *     )),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="item_ids", type="object",
+     *                 @OA\Property(property="transfered", type="integer", description="number of items set to transfered"),
+     *                 @OA\Property(property="unknown", type="integer", description="number of ids without an item"),
+     *                 @OA\Property(property="invalid", type="integer", description="number of ids that are no positive number")
+     *             ),
+     *             @OA\Property(property="timestamp", type="integer", description="time of the transfer, unix timestamp")
+     *         )
+     *     ),
+     *     @OA\Response(response="400", description="no body or item_ids missing / no list"),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
+     */
     public function confirmTransfer(Request $request, Response $response) : Response
     {
         $this->logger->debug('=== CashpointController:confirmTransfer(...) ===');
@@ -126,6 +192,33 @@ class CashpointController
             ->withStatus(200);
     }
 
+    /**
+     * @OA\Post(
+     *     path="/backend/cashpoint/confirm/sold/{secret}",
+     *     tags={"cashpoint"},
+     *     summary="report sold items (cashpoint), stored in the sales log",
+     *     description="Sets the items to sold with the time of the report. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first report.",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
+     *         @OA\Schema(type="string")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3})
+     *     )),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="item_ids", type="object",
+     *                 @OA\Property(property="sold", type="integer", description="number of items set to sold"),
+     *                 @OA\Property(property="already_sold", type="integer",
+     *                     description="number of items that were sold before (sold time unchanged)"),
+     *                 @OA\Property(property="unknown", type="integer", description="number of ids without an item"),
+     *                 @OA\Property(property="invalid", type="integer", description="number of ids that are no positive number")
+     *             ),
+     *             @OA\Property(property="timestamp", type="integer", description="time of the sale, unix timestamp")
+     *         )
+     *     ),
+     *     @OA\Response(response="400", description="no body or item_ids missing / no list"),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
+     */
     public function confirmSold(Request $request, Response $response) : Response
     {
         $this->logger->debug('=== CashpointController:confirmSold(...) ===');
