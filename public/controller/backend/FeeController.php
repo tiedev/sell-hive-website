@@ -186,20 +186,26 @@ class FeeController
      *                 @OA\Property(property="publisher", type="string"),
      *                 @OA\Property(property="price", type="integer", description="cent"),
      *                 @OA\Property(property="state", type="string"),
-     *                 @OA\Property(property="listing_fee", type="integer", description="cent, for every item"),
-     *                 @OA\Property(property="sale_fee", type="integer", description="cent, if sold, else 0"),
+     *                 @OA\Property(property="multi_sale", type="boolean", description="marked as can be sold more than once"),
+     *                 @OA\Property(property="donation_accepted", type="boolean", description="marked as accepts a donation"),
+     *                 @OA\Property(property="sales", type="integer", description="number of sales (more than 1 only for multi_sale items)"),
+     *                 @OA\Property(property="listing_fee", type="integer", description="cent, once for every item"),
+     *                 @OA\Property(property="sale_fee", type="integer", description="cent, for every sale on its price plus donation, 0 if not sold"),
      *                 @OA\Property(property="fee", type="integer", description="cent, listing_fee + sale_fee"),
-     *                 @OA\Property(property="revenue", type="integer", description="cent, price if sold, else 0")
+     *                 @OA\Property(property="revenue", type="integer", description="cent, sum of the prices of the sales (price at the time of the sale)"),
+     *                 @OA\Property(property="donation", type="integer", description="cent, sum of the donations of the sales")
      *             )),
      *             @OA\Property(property="sum", type="object",
      *                 @OA\Property(property="items", type="integer"),
-     *                 @OA\Property(property="sold", type="integer"),
+     *                 @OA\Property(property="sold", type="integer", description="number of items sold at least once"),
+     *                 @OA\Property(property="sales", type="integer", description="number of sales"),
      *                 @OA\Property(property="price", type="integer", description="cent, all items"),
      *                 @OA\Property(property="listing_fee", type="integer", description="cent, all items"),
-     *                 @OA\Property(property="sale_fee", type="integer", description="cent, sold items"),
+     *                 @OA\Property(property="sale_fee", type="integer", description="cent, all sales"),
      *                 @OA\Property(property="fee", type="integer", description="cent, listing_fee + sale_fee"),
-     *                 @OA\Property(property="revenue", type="integer", description="cent, sold items"),
-     *                 @OA\Property(property="profit", type="integer", description="cent, revenue - fee")
+     *                 @OA\Property(property="revenue", type="integer", description="cent, all sales"),
+     *                 @OA\Property(property="donation", type="integer", description="cent, all sales"),
+     *                 @OA\Property(property="profit", type="integer", description="cent, revenue + donation - fee")
      *             )
      *         )
      *     ),
@@ -216,15 +222,26 @@ class FeeController
 
         $out = array();
         $out['items'] = array();
-        $sum = ['items' => 0, 'sold' => 0, 'price' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'fee' => 0, 'revenue' => 0];
+        $sum = ['items' => 0, 'sold' => 0, 'sales' => 0, 'price' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'fee' => 0, 'revenue' => 0, 'donation' => 0];
+
+        // every sale of the items of the seller: item id -> [[price, donation], ...]
+        $salesByItem = array();
+        $sales = ItemSaleQuery::create()
+            ->useItemQuery()
+                ->filterByFkSellerId($_SESSION['user'])
+            ->endUse()
+            ->orderById()
+            ->find();
+        foreach ($sales as $sale) {
+            $salesByItem[$sale->getFkItemId()][] = [$sale->getPrice(), $sale->getDonation()];
+        }
 
         // the listing fee is due for every item of the seller, sold or not (as on the item list for the handover),
-        // the sale fee only for sold items
+        // the sale fee for every sale, on the price plus the donation
+        $rules = $this->fees->getRules();
         $items = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->orderById()->find();
         foreach ($items as $item) {
-            $listingFee = $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING);
-            $saleFee = $item->isSold() ? $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_SALE) : 0;
-            $revenue = $item->isSold() ? $item->getPrice() : 0;
+            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules);
 
             $out['items'][] = [
                 'id' => $item->getId(),
@@ -232,21 +249,18 @@ class FeeController
                 'publisher' => $item->getPublisher(),
                 'price' => $item->getPrice(),
                 'state' => $item->getState(),
-                'listing_fee' => $listingFee,
-                'sale_fee' => $saleFee,
-                'fee' => $listingFee + $saleFee,
-                'revenue' => $revenue,
-            ];
+                'multi_sale' => $item->getMultiSale(),
+                'donation_accepted' => $item->getDonation(),
+            ] + $settled;
 
             $sum['items']++;
-            $sum['sold'] += $item->isSold() ? 1 : 0;
+            $sum['sold'] += $settled['sales'] > 0 ? 1 : 0;
             $sum['price'] += $item->getPrice();
-            $sum['listing_fee'] += $listingFee;
-            $sum['sale_fee'] += $saleFee;
-            $sum['fee'] += $listingFee + $saleFee;
-            $sum['revenue'] += $revenue;
+            foreach (['sales', 'listing_fee', 'sale_fee', 'fee', 'revenue', 'donation'] as $key) {
+                $sum[$key] += $settled[$key];
+            }
         }
-        $sum['profit'] = $sum['revenue'] - $sum['fee'];
+        $sum['profit'] = $sum['revenue'] + $sum['donation'] - $sum['fee'];
         $out['sum'] = $sum;
 
         return $this->json($response, $out);

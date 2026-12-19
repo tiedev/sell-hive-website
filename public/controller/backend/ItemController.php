@@ -217,7 +217,9 @@ class ItemController
      *         @OA\Property(property="name", type="string", description="1 to 30 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="publisher", type="string", nullable=true, description="publisher or author, optional, 1 to 20 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
-     *         @OA\Property(property="boxed_as_new", type="boolean")
+     *         @OA\Property(property="boxed_as_new", type="boolean"),
+     *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
+     *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)")
      *     )),
      *     @OA\Response(response="200", description="valid and the saved item, or for each invalid field the field name with 'invalid' (limit: the seller has reached their limit)",
      *         @OA\JsonContent(ref="#/components/schemas/ItemSaveResult")
@@ -267,6 +269,14 @@ class ItemController
             $out['valid'] = false;
         }
 
+        // optional, true only if enabled for the seller by the admin
+        foreach (self::flagFields($seller) as $field => $enabled) {
+            if (array_key_exists($field, $in) && !self::validFlag($in[$field], $enabled)) {
+                $out[$field] = 'invalid';
+                $out['valid'] = false;
+            }
+        }
+
         // TODO check if adding is closed
 
         if ($out['valid']) {
@@ -278,6 +288,8 @@ class ItemController
             $item->setPublisher($in['publisher']);
             $item->setPrice($in['price']);
             $item->setBoxedAsNew($in['boxed_as_new']);
+            $item->setDonation(filter_var($in['donation'] ?? false, FILTER_VALIDATE_BOOLEAN));
+            $item->setMultiSale(filter_var($in['multi_sale'] ?? false, FILTER_VALIDATE_BOOLEAN));
             $item->save();
 
             $out['item'] = $item->toFlatArray();
@@ -305,6 +317,8 @@ class ItemController
      *         @OA\Property(property="publisher", type="string", nullable=true, description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
      *         @OA\Property(property="boxed_as_new", type="boolean"),
+     *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
+     *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)"),
      *         @OA\Property(property="unlabel", type="boolean", description="true: remove the label, e.g. to print it again")
      *     )),
      *     @OA\Response(response="200", description="valid and the saved item, or for each invalid field the field name with 'invalid' (nothing is saved then)",
@@ -384,6 +398,18 @@ class ItemController
             } else {
                 $out['boxed_as_new'] = 'invalid';
                 $out['valid'] = false;
+            }
+        }
+
+        foreach (self::flagFields($item->getSeller()) as $field => $enabled) {
+            if (array_key_exists($field, $in)) {
+                if (self::validFlag($in[$field], $enabled)) {
+                    $value = filter_var($in[$field], FILTER_VALIDATE_BOOLEAN);
+                    $field === 'donation' ? $item->setDonation($value) : $item->setMultiSale($value);
+                } else {
+                    $out[$field] = 'invalid';
+                    $out['valid'] = false;
+                }
             }
         }
 
@@ -484,5 +510,21 @@ class ItemController
         $this->logger->debug('item deleted');
 
         return $response->withStatus(200);
+    }
+
+    /**
+     * marks of an item that the admin has to enable for the seller: field => enabled for the seller
+     */
+    private static function flagFields(Seller $seller): array
+    {
+        return ['donation' => $seller->getDonationEnabled(), 'multi_sale' => $seller->getMultiSaleEnabled()];
+    }
+
+    /**
+     * a boolean, true only if enabled for the seller
+     */
+    private static function validFlag($value, bool $enabled): bool
+    {
+        return v::boolVal()->validate($value) && ($enabled || !filter_var($value, FILTER_VALIDATE_BOOLEAN));
     }
 }

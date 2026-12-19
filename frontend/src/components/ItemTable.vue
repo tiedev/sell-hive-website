@@ -5,6 +5,7 @@ import { errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
 import { stateIconSrc, stateIconTitle, stateIcons } from '../itemState'
 import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits } from '../itemValidation'
+import { session } from '../session'
 import type { Item, ItemInput, ItemSaveResult } from '../types'
 
 /**
@@ -35,6 +36,8 @@ interface Draft {
   publisher: string
   price: string // euro as text, e.g. "12,50"
   boxed_as_new: boolean
+  donation: boolean
+  multi_sale: boolean
 }
 
 /** item the draft was made from: a new object from the parent means the item changed on the server */
@@ -45,7 +48,7 @@ const errors = reactive<Record<number | 'new', Partial<Record<Field | 'limit', b
 /** fields that were just saved (green for a moment) */
 const saved = reactive<Record<number, Partial<Record<Field, boolean>>>>({})
 
-const emptyDraft = (): Draft => ({ name: '', publisher: '', price: '', boxed_as_new: false })
+const emptyDraft = (): Draft => ({ name: '', publisher: '', price: '', boxed_as_new: false, donation: false, multi_sale: false })
 const newDraft = reactive<Draft>(emptyDraft())
 const creating = ref(false)
 const table = ref<HTMLTableElement>()
@@ -56,6 +59,8 @@ function toDraft(item: Item): Draft {
     publisher: item.publisher ?? '',
     price: centToEuroText(item.price),
     boxed_as_new: item.boxed_as_new,
+    donation: item.donation,
+    multi_sale: item.multi_sale,
   }
 }
 
@@ -127,6 +132,8 @@ async function create(): Promise<void> {
       publisher: newDraft.publisher,
       price: euroToCent(newDraft.price),
       boxed_as_new: newDraft.boxed_as_new,
+      ...(session.permissions.donation ? { donation: newDraft.donation } : {}),
+      ...(session.permissions.multiSale ? { multi_sale: newDraft.multi_sale } : {}),
     })
     if (result.valid && result.item) {
       emit('saved', result.item)
@@ -137,7 +144,8 @@ async function create(): Promise<void> {
     } else {
       errors.new = {
         name: !!result.name, publisher: !!result.publisher, price: !!result.price,
-        boxed_as_new: !!result.boxed_as_new, limit: !!result.limit,
+        boxed_as_new: !!result.boxed_as_new, donation: !!result.donation, multi_sale: !!result.multi_sale,
+        limit: !!result.limit,
       }
     }
   } catch {
@@ -180,6 +188,8 @@ function onEnter(row: number, col: number): void {
           <th>Verlag oder Autor</th>
           <th>Preis</th>
           <th title="Originalverpackt">OVP</th>
+          <th v-if="session.permissions.donation" title="Die Kasse kann beim Verkauf eine Spende annehmen">Spenden</th>
+          <th v-if="session.permissions.multiSale" title="Das Spiel kann mehrfach verkauft werden">mehrfach</th>
           <th>Status</th>
           <th></th>
         </tr>
@@ -219,6 +229,16 @@ function onEnter(row: number, col: number): void {
                      :data-row="row" :data-col="3" @change="saveField(item, 'boxed_as_new')"
                      @keydown.enter.prevent="onEnter(row, 3)">
             </td>
+            <td v-if="session.permissions.donation" class="text-center">
+              <input v-model="drafts[item.id].donation" type="checkbox" class="form-check-input"
+                     :class="fieldClass(item.id, 'donation')" title="Spenden annehmen" :data-row="row" :data-col="4"
+                     @change="saveField(item, 'donation')" @keydown.enter.prevent="onEnter(row, 4)">
+            </td>
+            <td v-if="session.permissions.multiSale" class="text-center">
+              <input v-model="drafts[item.id].multi_sale" type="checkbox" class="form-check-input"
+                     :class="fieldClass(item.id, 'multi_sale')" title="mehrfach verkaufen" :data-row="row"
+                     :data-col="5" @change="saveField(item, 'multi_sale')" @keydown.enter.prevent="onEnter(row, 5)">
+            </td>
           </template>
 
           <template v-else>
@@ -229,6 +249,8 @@ function onEnter(row: number, col: number): void {
               <img :src="item.boxed_as_new ? 'img/icons/ice_cube.png' : 'img/icons/ice_cube_inactive.png'"
                    :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" alt="OVP">
             </td>
+            <td v-if="session.permissions.donation" class="text-center">{{ item.donation ? '✓' : '' }}</td>
+            <td v-if="session.permissions.multiSale" class="text-center">{{ item.multi_sale ? '✓' : '' }}</td>
           </template>
 
           <td class="text-nowrap">
@@ -270,6 +292,16 @@ function onEnter(row: number, col: number): void {
             <input v-model="newDraft.boxed_as_new" type="checkbox" class="form-check-input"
                    title="Spiel ist noch eingeschweißt (OVP)" :data-row="items.length" :data-col="3"
                    @keydown.enter.prevent="create">
+          </td>
+          <td v-if="session.permissions.donation" class="text-center">
+            <input v-model="newDraft.donation" type="checkbox" class="form-check-input"
+                   :class="fieldClass('new', 'donation')" title="Spenden annehmen" :data-row="items.length"
+                   :data-col="4" @keydown.enter.prevent="create">
+          </td>
+          <td v-if="session.permissions.multiSale" class="text-center">
+            <input v-model="newDraft.multi_sale" type="checkbox" class="form-check-input"
+                   :class="fieldClass('new', 'multi_sale')" title="mehrfach verkaufen" :data-row="items.length"
+                   :data-col="5" @keydown.enter.prevent="create">
           </td>
           <td></td>
           <td class="text-end">

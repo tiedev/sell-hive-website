@@ -9,7 +9,7 @@ import type { SellerEditResult } from '../types'
 const props = defineProps<{ sellerId: number }>()
 const emit = defineEmits<{ close: []; saved: [seller: SellerEditResult['seller']] }>()
 
-const form = reactive({ limitRequest: 0, limit: 0, limitTill: '' })
+const form = reactive({ limitRequest: 0, limit: 0, limitTill: '', donationEnabled: false, multiSaleEnabled: false })
 const invalid = ref(false)
 
 onMounted(async () => {
@@ -18,6 +18,8 @@ onMounted(async () => {
     form.limitRequest = seller.limit_request
     form.limit = seller.limit
     form.limitTill = phpDateToIso(seller.limit_till)
+    form.donationEnabled = seller.donation_enabled
+    form.multiSaleEnabled = seller.multi_sale_enabled
   } catch {
     emit('close')
     errorDialog()
@@ -30,6 +32,8 @@ async function save(): Promise<void> {
       limitRequest: form.limitRequest,
       limit: form.limit,
       limitTill: form.limitTill || null,
+      donationEnabled: form.donationEnabled,
+      multiSaleEnabled: form.multiSaleEnabled,
     })
     emit('saved', result.seller)
   } catch (error) {
@@ -62,6 +66,19 @@ async function save(): Promise<void> {
       <label class="form-label" for="sellerLimitTill">gültig bis</label>
       <input id="sellerLimitTill" v-model="form.limitTill" type="date" :min="tomorrowIso()" class="form-control">
     </div>
+    <div class="form-check mb-2">
+      <input id="sellerDonationEnabled" v-model="form.donationEnabled" type="checkbox" class="form-check-input">
+      <label class="form-check-label" for="sellerDonationEnabled">Spenden erlauben</label>
+      <div class="form-text">Der Verkäufer kann Spiele markieren, für die die Kasse eine Spende annimmt.</div>
+    </div>
+    <div class="form-check mb-2">
+      <input id="sellerMultiSaleEnabled" v-model="form.multiSaleEnabled" type="checkbox" class="form-check-input">
+      <label class="form-check-label" for="sellerMultiSaleEnabled">Mehrfachverkauf erlauben</label>
+      <div class="form-text">Der Verkäufer kann Spiele markieren, die mehrfach verkauft werden können.</div>
+    </div>
+    <p class="small text-muted mb-0">
+      Wird eine Erlaubnis entzogen, bleiben die Markierungen der Spiele erhalten, wirken aber nicht mehr.
+    </p>
     <template #footer>
       <button type="button" class="btn btn-primary btn-sm" @click="save">abschicken</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" @click="emit('close')">abbrechen</button>

@@ -15,6 +15,8 @@ class SaleReportItem extends BaseSaleReportItem
     public const RESULT_UNKNOWN = 'unknown';
     /** reported id is no positive number */
     public const RESULT_INVALID = 'invalid';
+    /** a donation was reported for an item that accepts none: the item was not sold */
+    public const RESULT_DONATION_DENIED = 'donation_denied';
 
     public function toFlatArray(): array
     {
@@ -25,6 +27,7 @@ class SaleReportItem extends BaseSaleReportItem
         $array['seller_id'] = $this->getSellerId();
         $array['item_name'] = $this->getItemName();
         $array['item_price'] = $this->getItemPrice();
+        $array['donation'] = $this->getDonation();
         return $array;
     }
 }

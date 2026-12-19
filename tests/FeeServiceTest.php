@@ -118,4 +118,53 @@ class FeeServiceTest extends TestCase
         $this->assertEquals(500, FeeService::calculate(8050, $rules, self::LISTING));
         $this->assertEquals(0, FeeService::calculate(8050, $rules, self::SALE));
     }
+
+    public function testSettleUnsoldItem(): void
+    {
+        $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
+        $settled = FeeService::settleItem(400, [], $rules);
+        // listing fee only: 3 % of 4 € = 12 ct
+        $this->assertEquals(['sales' => 0, 'listing_fee' => 12, 'sale_fee' => 0, 'fee' => 12, 'revenue' => 0, 'donation' => 0], $settled);
+    }
+
+    public function testSaleFeeIsChargedOnPricePlusDonation(): void
+    {
+        $rules = [self::rule(0, null, 0, 10, self::SALE)];
+        // 10 € + 1,50 € donation: 10 % of 11,50 €
+        $settled = FeeService::settleItem(1000, [[1000, 150]], $rules);
+        $this->assertEquals(115, $settled['sale_fee']);
+        $this->assertEquals(1000, $settled['revenue']);
+        $this->assertEquals(150, $settled['donation']);
+    }
+
+    public function testDonationCanReachAnotherPriceRange(): void
+    {
+        // sale fee of 1 € only above 5 €: 5 € without donation is not above, 5 € + 1 € donation is
+        $rules = [self::rule(500, null, 100, 0, self::SALE)];
+        $this->assertEquals(0, FeeService::settleItem(500, [[500, 0]], $rules)['sale_fee']);
+        $this->assertEquals(100, FeeService::settleItem(500, [[500, 100]], $rules)['sale_fee']);
+    }
+
+    public function testMultiSaleChargesListingFeeOnceAndSaleFeePerSale(): void
+    {
+        $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
+        // 2 € item sold three times with 0,50 €, no and 0,25 € donation; rounded per sale: 25 + 20 + 22,5 -> 23
+        $settled = FeeService::settleItem(200, [[200, 50], [200, 0], [200, 25]], $rules);
+        $this->assertEquals(3, $settled['sales']);
+        $this->assertEquals(6, $settled['listing_fee']);
+        $this->assertEquals(68, $settled['sale_fee']);
+        $this->assertEquals(74, $settled['fee']);
+        $this->assertEquals(600, $settled['revenue']);
+        $this->assertEquals(75, $settled['donation']);
+    }
+
+    public function testRevenueUsesThePriceAtTheTimeOfTheSale(): void
+    {
+        // price changed to 3 € after a sale for 2 €: listing fee on the current price, revenue of the sale
+        $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
+        $settled = FeeService::settleItem(300, [[200, 0]], $rules);
+        $this->assertEquals(9, $settled['listing_fee']);
+        $this->assertEquals(20, $settled['sale_fee']);
+        $this->assertEquals(200, $settled['revenue']);
+    }
 }

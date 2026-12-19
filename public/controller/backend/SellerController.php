@@ -151,7 +151,9 @@ class SellerController
      *             @OA\Property(property="mail", type="string"),
      *             @OA\Property(property="limit", type="integer", description="granted number of items"),
      *             @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true, description="the limit is reset to the number of items after this day"),
-     *             @OA\Property(property="limit_request", type="integer", description="requested number of items, 0 = none")
+     *             @OA\Property(property="limit_request", type="integer", description="requested number of items, 0 = none"),
+     *             @OA\Property(property="donation_enabled", type="boolean", description="the seller may mark items that accept a donation"),
+     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="the seller may mark items that can be sold more than once")
      *         )
      *     ),
      *     @OA\Response(response="400", description="invalid seller id"),
@@ -182,6 +184,8 @@ class SellerController
         $out['limit'] = $seller->getLimit();
         $out['limit_till'] = $seller->getLimitTill();
         $out['limit_request'] = $seller->getLimitRequest() ?: 0;
+        $out['donation_enabled'] = $seller->getDonationEnabled();
+        $out['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
 
         $this->logger->debug('output', $out);
 
@@ -201,7 +205,9 @@ class SellerController
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"limitRequest", "limit", "limitTill"},
      *         @OA\Property(property="limitRequest", type="integer", minimum=0, description="requested number of items, 0 = none"),
      *         @OA\Property(property="limit", type="integer", minimum=0, description="granted number of items"),
-     *         @OA\Property(property="limitTill", type="string", format="date", nullable=true, description="from tomorrow on, null = no end")
+     *         @OA\Property(property="limitTill", type="string", format="date", nullable=true, description="from tomorrow on, null = no end"),
+     *         @OA\Property(property="donationEnabled", type="boolean", description="optional: the seller may mark items that accept a donation (the marks stay when disabled, but have no effect then)"),
+     *         @OA\Property(property="multiSaleEnabled", type="boolean", description="optional: the seller may mark items that can be sold more than once (the marks stay when disabled, but have no effect then)")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -211,7 +217,9 @@ class SellerController
      *             @OA\Property(property="seller", type="object",
      *                 @OA\Property(property="limit_request", type="integer"),
      *                 @OA\Property(property="limit", type="integer"),
-     *                 @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true)
+     *                 @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true),
+     *                 @OA\Property(property="donation_enabled", type="boolean"),
+     *                 @OA\Property(property="multi_sale_enabled", type="boolean")
      *             )
      *         )
      *     ),
@@ -254,6 +262,13 @@ class SellerController
         $seller->setLimitRequest($in['limitRequest']);
         $seller->setLimit($in['limit']);
         $seller->setLimitTill($in['limitTill']);
+        // the marks of the items stay when disabled, but have no effect then (see Item::acceptsDonation)
+        if (array_key_exists('donationEnabled', $in)) {
+            $seller->setDonationEnabled(filter_var($in['donationEnabled'], FILTER_VALIDATE_BOOLEAN));
+        }
+        if (array_key_exists('multiSaleEnabled', $in)) {
+            $seller->setMultiSaleEnabled(filter_var($in['multiSaleEnabled'], FILTER_VALIDATE_BOOLEAN));
+        }
         $seller->save();
 
         if ($out['limit_changed']) {
@@ -264,6 +279,8 @@ class SellerController
         $out['seller']['limit_request'] = $seller->getLimitRequest();
         $out['seller']['limit'] = $seller->getLimit();
         $out['seller']['limit_till'] = $seller->getLimitTill();
+        $out['seller']['donation_enabled'] = $seller->getDonationEnabled();
+        $out['seller']['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
 
         $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
 
@@ -287,6 +304,8 @@ class SellerController
      *                     @OA\Property(property="limit", type="integer"),
      *                     @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true),
      *                     @OA\Property(property="limit_request", type="integer", description="0 = none"),
+     *                     @OA\Property(property="donation_enabled", type="boolean"),
+     *                     @OA\Property(property="multi_sale_enabled", type="boolean"),
      *                     @OA\Property(property="count_items", ref="#/components/schemas/ItemStateCounts")
      *                 )
      *             ),
@@ -329,6 +348,8 @@ class SellerController
             $box['limit'] = $seller->getLimit();
             $box['limit_till'] = $seller->getLimitTill();
             $box['limit_request'] = $seller->getLimitRequest() ?: 0;
+            $box['donation_enabled'] = $seller->getDonationEnabled();
+            $box['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
 
             $countBox = array();
             $countBox['created'] = ItemQuery::create()->filterBySeller($seller)->filterByLabeled(null, c::ISNULL)->count();

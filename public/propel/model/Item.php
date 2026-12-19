@@ -28,6 +28,8 @@ class Item extends BaseItem
         $array['labeled'] = $this->isLabeled();
         $array['transfered'] = $this->isTransfered();
         $array['sold'] = $this->isSold();
+        $array['donation'] = $this->getDonation();
+        $array['multi_sale'] = $this->getMultiSale();
         $array['state'] = $this->getState();
         return $array;
     }
@@ -62,6 +64,22 @@ class Item extends BaseItem
     public function isSold(): bool
     {
         return isset($this->sold);
+    }
+
+    /**
+     * the cashpoint may report a donation with a sale: marked by the seller and enabled for the seller by the admin
+     */
+    public function acceptsDonation(): bool
+    {
+        return $this->getDonation() && $this->getSeller()->getDonationEnabled();
+    }
+
+    /**
+     * the item can be sold more than once: marked by the seller and enabled for the seller by the admin
+     */
+    public function canBeSoldAgain(): bool
+    {
+        return $this->getMultiSale() && $this->getSeller()->getMultiSaleEnabled();
     }
 
     public function setLabeledToNull(): void

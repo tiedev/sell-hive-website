@@ -31,12 +31,13 @@ class SaleLogController
      *             @OA\Property(property="client_ip", type="string", nullable=true),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="reported_id", type="string", description="item id as sent by the cashpoint"),
-     *                 @OA\Property(property="result", type="string", enum={"sold", "already_sold", "unknown", "invalid"}),
+     *                 @OA\Property(property="result", type="string", enum={"sold", "already_sold", "unknown", "invalid", "donation_denied"}),
      *                 @OA\Property(property="item_id", type="integer", nullable=true),
      *                 @OA\Property(property="seller_id", type="integer", nullable=true),
      *                 @OA\Property(property="seller_name", type="string", nullable=true, description="current name of the seller"),
      *                 @OA\Property(property="item_name", type="string", nullable=true, description="at the time of the report"),
-     *                 @OA\Property(property="item_price", type="integer", nullable=true, description="cent, at the time of the report")
+     *                 @OA\Property(property="item_price", type="integer", nullable=true, description="cent, at the time of the report"),
+     *                 @OA\Property(property="donation", type="integer", description="cent, as reported by the cashpoint, 0 = none")
      *             ))
      *         ))
      *     ),

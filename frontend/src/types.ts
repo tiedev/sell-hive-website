@@ -12,8 +12,10 @@ export interface Item {
   boxed_as_new: boolean
   labeled: boolean
   transfered: boolean
-  sold: boolean
+  sold: boolean // sold at least once
   state: ItemState
+  donation: boolean // the cashpoint may report a donation with a sale
+  multi_sale: boolean // can be sold more than once
 }
 
 export interface ItemInput {
@@ -21,6 +23,8 @@ export interface ItemInput {
   publisher: string
   price: number // in cent
   boxed_as_new: boolean
+  donation?: boolean // only if enabled for the seller
+  multi_sale?: boolean // only if enabled for the seller
 }
 
 /** answer of create / edit item: field name -> 'invalid' for each invalid field */
@@ -31,6 +35,8 @@ export interface ItemSaveResult {
   publisher?: 'invalid'
   price?: 'invalid'
   boxed_as_new?: 'invalid'
+  donation?: 'invalid'
+  multi_sale?: 'invalid'
   limit?: 'invalid'
 }
 
@@ -60,6 +66,8 @@ export interface AppConfig {
 export interface AuthState {
   authenticated: boolean
   admin: boolean
+  donation_enabled?: boolean // only for a seller
+  multi_sale_enabled?: boolean // only for a seller
 }
 
 export interface LoginResult {
@@ -124,6 +132,8 @@ export interface SellerDetails {
   limit: number
   limit_till: PhpDateTime | null
   limit_request: number
+  donation_enabled: boolean
+  multi_sale_enabled: boolean
   count_items: ItemCounts
 }
 
@@ -143,12 +153,16 @@ export interface Seller {
   limit: number
   limit_till: PhpDateTime | null
   limit_request: number
+  donation_enabled: boolean
+  multi_sale_enabled: boolean
 }
 
 export interface SellerEditInput {
   limitRequest: number
   limit: number
   limitTill: string | null // yyyy-mm-dd
+  donationEnabled: boolean
+  multiSaleEnabled: boolean
 }
 
 export interface SellerEditResult {
@@ -159,6 +173,8 @@ export interface SellerEditResult {
     limit_request: number
     limit: number
     limit_till: PhpDateTime | null
+    donation_enabled: boolean
+    multi_sale_enabled: boolean
   }
 }
 
@@ -193,28 +209,34 @@ export interface SettlementItem {
   publisher: string | null
   price: number // in cent
   state: ItemState
-  listing_fee: number // in cent
-  sale_fee: number // in cent, 0 if not sold
+  multi_sale: boolean
+  donation_accepted: boolean
+  sales: number // number of sales, more than 1 only for multi_sale items
+  listing_fee: number // in cent, once per item
+  sale_fee: number // in cent, for every sale on price + donation
   fee: number // in cent, listing_fee + sale_fee
-  revenue: number // in cent, price if sold
+  revenue: number // in cent, prices of the sales
+  donation: number // in cent, donations of the sales
 }
 
 export interface Settlement {
   items: SettlementItem[]
   sum: {
     items: number
-    sold: number
+    sold: number // items sold at least once
+    sales: number
     price: number
     listing_fee: number
     sale_fee: number
     fee: number
     revenue: number
-    profit: number
+    donation: number
+    profit: number // revenue + donation - fee
   }
 }
 
 /** result of a reported item id: see SaleReportItem in the backend */
-export type SaleResult = 'sold' | 'already_sold' | 'unknown' | 'invalid'
+export type SaleResult = 'sold' | 'already_sold' | 'unknown' | 'invalid' | 'donation_denied'
 
 export interface SaleReportItem {
   reported_id: string // as sent by the cashpoint
@@ -224,6 +246,7 @@ export interface SaleReportItem {
   seller_name: string | null // current name of the seller
   item_name: string | null // at the time of the report
   item_price: number | null // in cent, at the time of the report
+  donation: number // in cent, as reported by the cashpoint, 0 = none
 }
 
 /** sales log: one call of the cashpoint reporting sold items */

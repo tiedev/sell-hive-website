@@ -12,6 +12,9 @@
         <column name="limit" type="smallint" required="true" defaultValue="0"/>
         <column name="limit_till" type="date"/>
         <column name="limit_request" type="smallint"/>
+        <!-- set by the admin: the seller may mark items that accept a donation / can be sold more than once -->
+        <column name="donation_enabled" type="boolean" required="true" defaultValue="false"/>
+        <column name="multi_sale_enabled" type="boolean" required="true" defaultValue="false"/>
         <behavior name="timestampable"/>
         <unique name="unique_seller_mail">
             <unique-column name="mail" />
@@ -43,7 +46,11 @@
         <column name="boxed_as_new" type="boolean" required="true"/>
         <column name="labeled" type="timestamp"/>
         <column name="transfered" type="timestamp"/>
+        <!-- time of the first sale (every sale: item_sale) -->
         <column name="sold" type="timestamp"/>
+        <!-- set by the seller (only if enabled for them): the cashpoint may report a donation with a sale / sell the item more than once -->
+        <column name="donation" type="boolean" required="true" defaultValue="false"/>
+        <column name="multi_sale" type="boolean" required="true" defaultValue="false"/>
         <behavior name="timestampable"/>
         <foreign-key foreignTable="seller">
             <reference local="fk_seller_id" foreign="id"/>
@@ -93,13 +100,15 @@
         <column name="fk_sale_report_id" type="integer" required="true"/>
         <!-- item id as sent by the cashpoint (may be invalid) -->
         <column name="reported_id" type="varchar" size="32" required="true"/>
-        <!-- sold: set to sold, already_sold: was sold before (sold time unchanged), unknown: no item, invalid: no positive number -->
+        <!-- sold: set to sold, already_sold: was sold before (sold time unchanged), unknown: no item, invalid: no positive number, donation_denied: donation for an item that accepts none (not sold) -->
         <column name="result" type="varchar" size="16" required="true"/>
         <!-- copy of the item, no foreign keys: the log stays complete if items or sellers are deleted -->
         <column name="item_id" type="integer"/>
         <column name="seller_id" type="integer"/>
         <column name="item_name" type="varchar" size="128"/>
         <column name="item_price" type="smallint"/>
+        <!-- donation in cent as reported by the cashpoint, 0 = none -->
+        <column name="donation" type="integer" required="true" defaultValue="0"/>
         <behavior name="timestampable"/>
         <foreign-key foreignTable="sale_report" onDelete="cascade">
             <reference local="fk_sale_report_id" foreign="id"/>
@@ -107,6 +116,24 @@
         <index name="sale_report_item_item_id">
             <index-column name="item_id"/>
         </index>
+    </table>
+
+    <!-- every sale of an item (an item marked as multi_sale can be sold more than once): price and donation at the time of the sale -->
+    <table name="item_sale">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="fk_item_id" type="integer" required="true"/>
+        <!-- entry of the sales log that reported the sale, null for sales before the sales log -->
+        <column name="fk_sale_report_item_id" type="integer"/>
+        <!-- cent -->
+        <column name="price" type="integer" required="true"/>
+        <column name="donation" type="integer" required="true" defaultValue="0"/>
+        <behavior name="timestampable"/>
+        <foreign-key foreignTable="item">
+            <reference local="fk_item_id" foreign="id"/>
+        </foreign-key>
+        <foreign-key foreignTable="sale_report_item" onDelete="setnull">
+            <reference local="fk_sale_report_item_id" foreign="id"/>
+        </foreign-key>
     </table>
 
 </database>
