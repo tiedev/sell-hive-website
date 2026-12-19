@@ -32,7 +32,8 @@ class AuthController
      *             @OA\Property(property="authenticated", type="boolean"),
      *             @OA\Property(property="admin", type="boolean"),
      *             @OA\Property(property="donation_enabled", type="boolean", description="only for a seller: may mark items that accept a donation"),
-     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="only for a seller: may mark items that can be sold more than once")
+     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="only for a seller: may mark items that can be sold more than once"),
+     *             @OA\Property(property="profile_complete", type="boolean", description="only for a seller: name, address and IBAN are entered (page Meine Daten)")
      *        )
      *     )
      * )
@@ -51,6 +52,7 @@ class AuthController
             $seller = SellerQuery::create()->findOneById($_SESSION['user']);
             $out['donation_enabled'] = $seller?->getDonationEnabled() ?? false;
             $out['multi_sale_enabled'] = $seller?->getMultiSaleEnabled() ?? false;
+            $out['profile_complete'] = $seller?->isProfileComplete() ?? false;
         }
 
         $this->logger->debug('output', $out);

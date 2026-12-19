@@ -68,6 +68,7 @@ export interface AuthState {
   admin: boolean
   donation_enabled?: boolean // only for a seller
   multi_sale_enabled?: boolean // only for a seller
+  profile_complete?: boolean // only for a seller: name, address and IBAN entered
 }
 
 export interface LoginResult {
@@ -78,8 +79,6 @@ export interface LoginResult {
 
 export interface RegisterInput {
   mail: string
-  firstName: string
-  lastName: string
   limit: string
   contract: boolean
 }
@@ -89,8 +88,6 @@ export interface RegisterResult {
   saved: boolean
   mailed: boolean
   mail?: 'invalid' | 'exists'
-  firstName?: 'invalid'
-  lastName?: 'invalid'
   limit?: 'invalid'
   contract?: 'invalid'
 }
@@ -126,8 +123,8 @@ export interface ItemCounts {
 }
 
 export interface SellerDetails {
-  last_name: string
-  first_name: string
+  last_name: string | null // null until entered by the seller
+  first_name: string | null
   mail: string
   limit: number
   limit_till: PhpDateTime | null
@@ -147,14 +144,20 @@ export interface SellerList {
 
 export interface Seller {
   id: number
-  last_name: string
-  first_name: string
+  last_name: string | null
+  first_name: string | null
   mail: string
   limit: number
   limit_till: PhpDateTime | null
   limit_request: number
   donation_enabled: boolean
   multi_sale_enabled: boolean
+  street: string | null
+  house_number: string | null
+  zip: string | null
+  city: string | null
+  iban: string | null
+  profile_complete: boolean
 }
 
 export interface SellerEditInput {
@@ -256,3 +259,24 @@ export interface SaleReport {
   client_ip: string | null
   items: SaleReportItem[]
 }
+
+/** name, address and IBAN of the logged in seller (page "Meine Daten"), empty fields are null */
+export interface SellerProfile {
+  mail: string // can not be changed
+  first_name: string | null
+  last_name: string | null
+  street: string | null
+  house_number: string | null
+  zip: string | null
+  city: string | null
+  iban: string | null // without spaces, upper case
+  complete: boolean // all fields filled
+  locked: boolean // an item is handed over: no changes anymore
+}
+
+export type SellerProfileField = 'first_name' | 'last_name' | 'street' | 'house_number' | 'zip' | 'city' | 'iban'
+
+export type SellerProfileInput = Record<SellerProfileField, string | null>
+
+export type SellerProfileSaveResult = { valid: boolean; profile?: SellerProfile } &
+  Partial<Record<SellerProfileField, 'invalid'>>

@@ -73,7 +73,7 @@ class SaleLogController
 
         $sellerNames = array();
         foreach (SellerQuery::create()->findPks(array_keys($sellerIds)) as $seller) {
-            $sellerNames[$seller->getId()] = $seller->getName();
+            $sellerNames[$seller->getId()] = $seller->getDisplayName();
         }
         foreach ($out as &$report) {
             foreach ($report['items'] as &$item) {

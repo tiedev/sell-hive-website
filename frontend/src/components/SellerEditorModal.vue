@@ -4,17 +4,21 @@ import BaseModal from './BaseModal.vue'
 import { ApiError, api } from '../api'
 import { errorDialog } from '../dialogs'
 import { phpDateToIso, tomorrowIso } from '../format'
-import type { SellerEditResult } from '../types'
+import { formatIban } from '../profileFormat'
+import type { Seller, SellerEditResult } from '../types'
 
 const props = defineProps<{ sellerId: number }>()
 const emit = defineEmits<{ close: []; saved: [seller: SellerEditResult['seller']] }>()
 
 const form = reactive({ limitRequest: 0, limit: 0, limitTill: '', donationEnabled: false, multiSaleEnabled: false })
 const invalid = ref(false)
+/** name, address and IBAN as entered by the seller (read only) */
+const profile = ref<Seller | null>(null)
 
 onMounted(async () => {
   try {
     const seller = await api.seller(props.sellerId)
+    profile.value = seller
     form.limitRequest = seller.limit_request
     form.limit = seller.limit
     form.limitTill = phpDateToIso(seller.limit_till)
@@ -50,6 +54,17 @@ async function save(): Promise<void> {
 
 <template>
   <BaseModal title="Verkäufer bearbeiten" @close="emit('close')" @enter="save">
+    <div v-if="profile" class="mb-3 small">
+      <div class="fw-bold">Angaben des Verkäufers</div>
+      <template v-if="profile.first_name || profile.last_name || profile.street || profile.iban">
+        <div>{{ [profile.first_name, profile.last_name].filter(Boolean).join(' ') || '–' }}</div>
+        <div>{{ [profile.street, profile.house_number].filter(Boolean).join(' ') || '–' }}</div>
+        <div>{{ [profile.zip, profile.city].filter(Boolean).join(' ') || '–' }}</div>
+        <div class="font-monospace">IBAN {{ formatIban(profile.iban) || '–' }}</div>
+      </template>
+      <div v-else class="text-body-secondary">noch keine Angaben</div>
+      <div v-if="!profile.profile_complete" class="text-warning-emphasis">Angaben unvollständig</div>
+    </div>
     <div v-if="invalid" class="alert alert-danger" role="alert">
       Bitte die Eingaben prüfen: Limitwunsch und Limit müssen Zahlen ab 0 sein, „gültig bis" muss leer sein oder in
       der Zukunft liegen.

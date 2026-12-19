@@ -31,10 +31,8 @@ class SellerController
      *     tags={"seller"},
      *     security={},
      *     summary="register as seller: the password is sent by mail",
-     *     description="A limit request above seller.limit.autoAccept is sent to the admin by mail, up to it the limit is granted at once.",
-     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"lastName", "firstName", "mail", "limit", "contract"},
-     *         @OA\Property(property="lastName", type="string", description="1 to 64 letters and the characters of validation.sellerName"),
-     *         @OA\Property(property="firstName", type="string", description="1 to 64 letters and the characters of validation.sellerName"),
+     *     description="A limit request above seller.limit.autoAccept is sent to the admin by mail, up to it the limit is granted at once. Name, address and IBAN are entered by the seller afterwards (POST /backend/seller/profile).",
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"mail", "limit", "contract"},
      *         @OA\Property(property="mail", type="string", format="email", description="must not be registered yet"),
      *         @OA\Property(property="limit", type="integer", description="requested number of items, 1 to seller.limit.maxStep"),
      *         @OA\Property(property="contract", type="boolean", description="contract accepted, must be true")
@@ -44,8 +42,6 @@ class SellerController
      *             @OA\Property(property="valid", type="boolean"),
      *             @OA\Property(property="saved", type="boolean"),
      *             @OA\Property(property="mailed", type="boolean", description="welcome mail with the password was sent"),
-     *             @OA\Property(property="lastName", type="string", enum={"invalid"}),
-     *             @OA\Property(property="firstName", type="string", enum={"invalid"}),
      *             @OA\Property(property="mail", type="string", enum={"invalid", "exists"}),
      *             @OA\Property(property="limit", type="string", enum={"invalid"}),
      *             @OA\Property(property="contract", type="string", enum={"invalid"})
@@ -65,18 +61,6 @@ class SellerController
         $in = $request->getParsedBody();
 
         $this->logger->debug('input', $in);
-
-        $additionalAllowedChars = $this->config->get('validation.sellerName');
-
-        if (!v::alpha($additionalAllowedChars)->length(1, 64)->validate($in['lastName'])) {
-            $out['lastName'] = 'invalid';
-            $out['valid'] = false;
-        }
-
-        if (!v::alpha($additionalAllowedChars)->length(1, 64)->validate($in['firstName'])) {
-            $out['firstName'] = 'invalid';
-            $out['valid'] = false;
-        }
 
         if (!v::email()->length(1, 254)->validate($in['mail'])) {
             $out['mail'] = 'invalid';
@@ -107,8 +91,6 @@ class SellerController
             $initLimitTill = $this->config->get('seller.limit.initTill');
 
             $seller = new Seller();
-            $seller->setLastName($in['lastName']);
-            $seller->setFirstName($in['firstName']);
             $seller->setMail($in['mail']);
             $seller->initLimit($in['limit'], $autoAcceptLimit, $initLimitTill);
             $seller->genPassword();
@@ -146,14 +128,20 @@ class SellerController
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="id", type="integer"),
-     *             @OA\Property(property="last_name", type="string"),
-     *             @OA\Property(property="first_name", type="string"),
+     *             @OA\Property(property="last_name", type="string", nullable=true, description="null until entered by the seller"),
+     *             @OA\Property(property="first_name", type="string", nullable=true, description="null until entered by the seller"),
      *             @OA\Property(property="mail", type="string"),
      *             @OA\Property(property="limit", type="integer", description="granted number of items"),
      *             @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true, description="the limit is reset to the number of items after this day"),
      *             @OA\Property(property="limit_request", type="integer", description="requested number of items, 0 = none"),
      *             @OA\Property(property="donation_enabled", type="boolean", description="the seller may mark items that accept a donation"),
-     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="the seller may mark items that can be sold more than once")
+     *             @OA\Property(property="multi_sale_enabled", type="boolean", description="the seller may mark items that can be sold more than once"),
+     *             @OA\Property(property="street", type="string", nullable=true),
+     *             @OA\Property(property="house_number", type="string", nullable=true),
+     *             @OA\Property(property="zip", type="string", nullable=true),
+     *             @OA\Property(property="city", type="string", nullable=true),
+     *             @OA\Property(property="iban", type="string", nullable=true, description="without spaces, upper case"),
+     *             @OA\Property(property="profile_complete", type="boolean", description="name, address and IBAN are entered")
      *         )
      *     ),
      *     @OA\Response(response="400", description="invalid seller id"),
@@ -186,6 +174,12 @@ class SellerController
         $out['limit_request'] = $seller->getLimitRequest() ?: 0;
         $out['donation_enabled'] = $seller->getDonationEnabled();
         $out['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
+        // name, address and IBAN entered by the seller (page "Meine Daten"), e.g. for the payout
+        $profile = $seller->toProfileArray();
+        foreach (['street', 'house_number', 'zip', 'city', 'iban'] as $field) {
+            $out[$field] = $profile[$field];
+        }
+        $out['profile_complete'] = $profile['complete'];
 
         $this->logger->debug('output', $out);
 
@@ -298,8 +292,8 @@ class SellerController
      *         @OA\JsonContent(
      *             @OA\Property(property="details", type="object", description="sellers by id, newest first",
      *                 @OA\AdditionalProperties(
-     *                     @OA\Property(property="last_name", type="string"),
-     *                     @OA\Property(property="first_name", type="string"),
+     *                     @OA\Property(property="last_name", type="string", nullable=true),
+     *                     @OA\Property(property="first_name", type="string", nullable=true),
      *                     @OA\Property(property="mail", type="string"),
      *                     @OA\Property(property="limit", type="integer"),
      *                     @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true),

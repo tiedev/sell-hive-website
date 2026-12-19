@@ -83,6 +83,6 @@ class ItemListPdf extends UserPdf
         $pdf->SetFont('Arial', '', 12);
         $pdf->Cell(40, 10, 'Spiele-Liste / Flohmarkt Bremer Spiele-Tage vom ' . date('d.m.Y'));
         $pdf->SetXY(12, 15);
-        $pdf->Cell(40, 10, mb_convert_encoding('Verkäufer: ' . $this->seller->getId() . ' - ' . $this->seller->getName(), 'ISO-8859-1', 'UTF-8'));
+        $pdf->Cell(40, 10, mb_convert_encoding('Verkäufer: ' . $this->seller->getId() . ' - ' . $this->seller->getDisplayName(), 'ISO-8859-1', 'UTF-8'));
     }
 }
