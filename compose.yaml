@@ -31,7 +31,7 @@ services:
   # frontend (Vue, frontend/) - dev server with hot reload: http://localhost:5173
   # forwards /backend, /pdf, /api and /swagger.json to the 'app' container (see frontend/vite.config.ts)
   frontend:
-    image: node:24-alpine
+    image: node:25-alpine
     working_dir: /frontend
     command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
     ports:
@@ -101,7 +101,7 @@ services:
 
   # builds the copy of the frontend in build/prod/frontend (result: build/prod/frontend/dist)
   frontend-build:
-    image: node:24-alpine
+    image: node:25-alpine
     profiles: [deploy]
     working_dir: /frontend
     volumes:
