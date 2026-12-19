@@ -16,6 +16,14 @@ use OpenApi\Utils\Pipeline;
  *     version="1.0.0",
  *     description="REST API of Sell-Hive. Sellers and the admin are identified by the PHP session (cookie), created by POST /backend/auth. Endpoints for the cashpoint and for scheduled jobs use a preshared secret in the path instead. Prices are in cent."
  * )
+ * @OA\OpenApi(security={{"session": {}}})
+ * @OA\SecurityScheme(
+ *     securityScheme="session",
+ *     type="apiKey",
+ *     in="cookie",
+ *     name="PHPSESSID",
+ *     description="PHP session cookie, set by the server on the first request and authenticated by POST /backend/auth (login as seller or admin). Required by all endpoints except those marked without authorization. Whether the admin is required, is noted in the summary; a missing or wrong session is answered with HTTP status 403."
+ * )
  * @OA\Tag(name="auth", description="login, logout and session")
  * @OA\Tag(name="seller", description="registration of sellers, their limit of items, management of sellers (admin)")
  * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")

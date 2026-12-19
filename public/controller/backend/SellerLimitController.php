@@ -140,6 +140,7 @@ class SellerLimitController
      * @OA\Delete(
      *     path="/backend/seller/limit/{secret}",
      *     tags={"jobs"},
+     *     security={},
      *     summary="reset expired limits (scheduled job)",
      *     description="For every seller whose limit_till is over, the limit is set to the number of their items and limit_till is removed.",
      *     @OA\Parameter(name="secret", in="path", required=true, description="seller.limit.secret of the configuration", @OA\Schema(type="string")),

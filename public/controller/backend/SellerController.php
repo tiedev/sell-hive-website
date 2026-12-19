@@ -29,6 +29,7 @@ class SellerController
      * @OA\Post(
      *     path="/backend/seller",
      *     tags={"seller"},
+     *     security={},
      *     summary="register as seller: the password is sent by mail",
      *     description="A limit request above seller.limit.autoAccept is sent to the admin by mail, up to it the limit is granted at once.",
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"lastName", "firstName", "mail", "limit", "contract"},

@@ -23,6 +23,7 @@ class CashpointController
      * @OA\Get(
      *     path="/backend/cashpoint/export/sellers/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="all sellers (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
@@ -62,6 +63,7 @@ class CashpointController
      * @OA\Get(
      *     path="/backend/cashpoint/export/items/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="all items (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
@@ -98,6 +100,7 @@ class CashpointController
      * @OA\Post(
      *     path="/backend/cashpoint/confirm/transfer/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="report items as handed over to the flea market (cashpoint)",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
      *         @OA\Schema(type="string")),
@@ -184,6 +187,7 @@ class CashpointController
      * @OA\Post(
      *     path="/backend/cashpoint/confirm/sold/{secret}",
      *     tags={"cashpoint"},
+     *     security={},
      *     summary="report sold items (cashpoint), stored in the sales log",
      *     description="Sets the items to sold with the time of the report. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first report. The former field analog_items (items without registration) is not supported anymore and ignored.",
      *     @OA\Parameter(name="secret", in="path", required=true, description="cashpoint.secret of the configuration",
