@@ -6,6 +6,7 @@ use Psr\Log\LoggerInterface as Logger;
 use Slim\Views\Twig as Twig;
 use OpenApi\Builder;
 use OpenApi\Utils\Pipeline;
+use Slim\Routing\RouteContext;
 
 /**
  * Swagger PHP: https://github.com/zircote/swagger-php
@@ -17,6 +18,10 @@ use OpenApi\Utils\Pipeline;
  *     description="REST API of Sell-Hive. Sellers and the admin are identified by the PHP session (cookie), created by POST /backend/auth. Endpoints for the cashpoint and for scheduled jobs use a preshared secret in the path instead. Prices are in cent."
  * )
  * @OA\OpenApi(security={{"session": {}}})
+ * @OA\Server(
+ *     url="/",
+ *     description="this installation (the url is set to common.basePath when swagger.json is generated)"
+ * )
  * @OA\SecurityScheme(
  *     securityScheme="session",
  *     type="apiKey",
@@ -112,6 +117,14 @@ class SwaggerController
             // keep all schemas, also those not referenced by an endpoint (e.g. PdfFile)
             ->withAugmenters(fn(Pipeline $augmenters) => $augmenters->configure(['cleanup' => ['enabled' => false]]))
             ->build();
+
+        // Swagger UI takes the path of a relative server url literally, so it is an absolute path: the base path
+        // of this installation (@OA\Server above)
+        $servers = $result->openApi()?->servers;
+        if (is_array($servers) && isset($servers[0])) {
+            $servers[0]->url = RouteContext::fromRequest($request)->getBasePath() ?: '/';
+        }
+
         $response->getBody()->write($result->toYaml());
 
         return $response;
