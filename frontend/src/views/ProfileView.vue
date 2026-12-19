@@ -14,12 +14,12 @@ const saving = ref(false)
 const saved = ref(false)
 
 const invalidTexts: Record<SellerProfileField, string> = {
-  first_name: 'Nur Buchstaben (auch Umlaute), Leerzeichen und Bindestrich, max. 64 Zeichen.',
-  last_name: 'Nur Buchstaben (auch Umlaute), Leerzeichen und Bindestrich, max. 64 Zeichen.',
-  street: 'Nur Buchstaben, Zahlen, Leerzeichen und . - \' /, max. 128 Zeichen.',
+  first_name: 'Nur Buchstaben (auch mit Akzent), Leerzeichen, Bindestrich und Apostroph, max. 64 Zeichen.',
+  last_name: 'Nur Buchstaben (auch mit Akzent), Leerzeichen, Bindestrich und Apostroph, max. 64 Zeichen.',
+  street: 'Nur Buchstaben (auch mit Akzent), Zahlen, Leerzeichen und . - \' /, max. 128 Zeichen.',
   house_number: 'Nur Buchstaben, Zahlen, Leerzeichen und - /, max. 16 Zeichen.',
   zip: '3 bis 10 Zeichen: Ziffern, Buchstaben, Leerzeichen und Bindestrich.',
-  city: 'Nur Buchstaben (auch Umlaute), Leerzeichen und . - \' ( ) /, max. 64 Zeichen.',
+  city: 'Nur Buchstaben (auch mit Akzent), Leerzeichen und . - \' ( ) /, max. 64 Zeichen.',
   iban: 'Die IBAN ist nicht gültig (bitte Tippfehler prüfen).',
 }
 
