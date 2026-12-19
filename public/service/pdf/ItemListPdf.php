@@ -3,10 +3,12 @@
 class ItemListPdf extends UserPdf
 {
     private $items;
+    private FeeService $fees;
 
-    public function __construct($logger)
+    public function __construct($logger, FeeService $fees)
     {
         parent::__construct($logger, 'liste');
+        $this->fees = $fees;
     }
 
     public function initItems(): void
@@ -24,31 +26,15 @@ class ItemListPdf extends UserPdf
 
         $this->addHeader($pdf);
 
+        // listing fee in cent, from the fee rules (see FeeService); the sale fee is only due for sold items
         $fee = 0;
-        $feeComposition = array();
-        $feeComposition['80+'] = 0;
-        $feeComposition['50+'] = 0;
-        $feeComposition['20+'] = 0;
-        $feeComposition['1+'] = 0;
 
         foreach ($this->items as $item) {
             if ($i % 2) {
                 $pdf->Rect(0, 21 + $i * 6.5, 300, 6.5, 'F');
             }
 
-            if ($item->getPrice() / 100 > 80) {
-                $fee += 5.00;
-                $feeComposition['80+']++;
-            } else if ($item->getPrice() / 100 > 50) {
-                $fee += 2.00;
-                $feeComposition['50+']++;
-            } else if ($item->getPrice() / 100 > 20) {
-                $fee += 1.00;
-                $feeComposition['20+']++;
-            } else {
-                $fee += 0.5;
-                $feeComposition['1+']++;
-            }
+            $fee += $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING);
 
             $pdf->SetXY(12, 20 + $i * 6.5);
             $pdf->SetFont('Arial', '', 12);
@@ -74,14 +60,21 @@ class ItemListPdf extends UserPdf
 
         $pdf->SetXY(20, 280);
         $pdf->Cell(40, 10,
-            mb_convert_encoding('Einstellgebühr alle Spiele: ' . number_format($fee, 2, ',', '.'), 'ISO-8859-1', 'UTF-8') . ' '
-            . chr(128) . ' (' . $feeComposition['1+'] . 'x0,50 '
-            . chr(128) . ' / ' . $feeComposition['20+'] . 'x1,00 '
-            . chr(128) . ' / ' . $feeComposition['50+'] . 'x2,00 '
-            . chr(128) . ' / ' . $feeComposition['80+'] . 'x5,00 '
-            . chr(128) . ')');
+            mb_convert_encoding('Einstellgebühr alle Spiele: ' . number_format($fee / 100, 2, ',', '.'), 'ISO-8859-1', 'UTF-8')
+            . ' ' . chr(128)
+            . ($this->hasSaleFee() ? mb_convert_encoding(' (zzgl. Verkaufsgebühr für verkaufte Spiele)', 'ISO-8859-1', 'UTF-8') : ''));
 
         return $this->closePdf($pdf);
+    }
+
+    private function hasSaleFee(): bool
+    {
+        foreach ($this->fees->getRules() as $rule) {
+            if ($rule->getType() === FeeRule::TYPE_SALE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function addHeader($pdf): void

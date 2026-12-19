@@ -17,9 +17,11 @@ export const router = createRouter({
     { path: '/items', component: () => import('./views/ItemManagerView.vue'), meta: { role: 'seller' } },
     { path: '/labels', component: () => import('./views/LabelCreatorView.vue'), meta: { role: 'seller' } },
     { path: '/handover', component: () => import('./views/HandoverView.vue'), meta: { role: 'seller' } },
+    { path: '/settlement', component: () => import('./views/SettlementView.vue'), meta: { role: 'seller' } },
     // admin
     { path: '/sellers', component: () => import('./views/SellerManagerView.vue'), meta: { role: 'admin' } },
     { path: '/search', component: () => import('./views/ItemSearchView.vue'), meta: { role: 'admin' } },
+    { path: '/fees', component: () => import('./views/FeeRulesView.vue'), meta: { role: 'admin' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

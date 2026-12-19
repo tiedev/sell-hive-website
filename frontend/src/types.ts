@@ -161,3 +161,54 @@ export interface SellerEditResult {
     limit_till: PhpDateTime | null
   }
 }
+
+/** listing: fee for every item (Einstellgebühr), sale: fee for sold items only (Verkaufsgebühr) */
+export type FeeType = 'listing' | 'sale'
+
+/** fee rule: applies to prices over price_from up to price_to (cent, null = no limit) */
+export interface FeeRule {
+  id: number
+  type: FeeType
+  price_from: number // in cent, exclusive
+  price_to: number | null // in cent, inclusive
+  fixed_fee: number // in cent
+  percent_fee: number // percent of the price
+}
+
+export type FeeRuleInput = Omit<FeeRule, 'id'>
+
+export type FeeRuleSaveResult = { valid: boolean; rule?: FeeRule; fee?: 'invalid' } &
+  Partial<Record<keyof FeeRuleInput, 'invalid'>>
+
+export interface FeePreview {
+  price: number // in cent
+  listing_fee: number // in cent
+  sale_fee: number // in cent, if the item is sold
+  rules: number[] // ids of the applying rules
+}
+
+export interface SettlementItem {
+  id: number
+  name: string
+  publisher: string | null
+  price: number // in cent
+  state: ItemState
+  listing_fee: number // in cent
+  sale_fee: number // in cent, 0 if not sold
+  fee: number // in cent, listing_fee + sale_fee
+  revenue: number // in cent, price if sold
+}
+
+export interface Settlement {
+  items: SettlementItem[]
+  sum: {
+    items: number
+    sold: number
+    price: number
+    listing_fee: number
+    sale_fee: number
+    fee: number
+    revenue: number
+    profit: number
+  }
+}
