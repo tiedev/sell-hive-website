@@ -9,6 +9,13 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # the dev database should match the MariaDB version of the hoster: major updates by hand
+      - dependency-name: "mariadb"
+        update-types: ["version-update:semver-major"]
+      # odd Node.js versions never become LTS and reach end of life after a few months: only even (LTS) versions
+      - dependency-name: "node"
+        versions: [">= 25, < 26", ">= 27, < 28", ">= 29, < 30", ">= 31, < 32"]
   - package-ecosystem: "composer"
     directory: "/"
     schedule:
@@ -17,3 +24,11 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    ignore:
+      # must match the Node.js version of the node image in compose.yaml: major updates together with it, by hand
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # vue-tsc (type check of .vue files) does not work with TypeScript 7 yet (vue-tsc 3.4.3):
+      # remove this rule as soon as a vue-tsc version supports it
+      - dependency-name: "typescript"
+        versions: [">= 7"]
