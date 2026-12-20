@@ -8,6 +8,13 @@ use Slim\Routing\RouteContext;
 
 class CashpointController
 {
+    /** id of a sale given by the cashpoint (client_sale_id), e.g. a UUID */
+    public const CLIENT_SALE_ID_PATTERN = '/^[A-Za-z0-9_-]{8,64}\z/';
+    /** sold_at: a sale while offline may be reported this late (seconds) */
+    public const SOLD_AT_MAX_AGE = 30 * 24 * 3600;
+    /** sold_at: tolerance for a clock of the cashpoint that is ahead (seconds) */
+    public const SOLD_AT_MAX_AHEAD = 600;
+
     private Logger $logger;
     private SaleBookingService $booking;
     private PaymentService $payments;
@@ -204,7 +211,11 @@ class CashpointController
      *                 @OA\Property(property="id", type="integer", example=4),
      *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price; optional, default 0 (no donation)")
      *             )
-     *         )
+     *         ),
+     *         @OA\Property(property="client_sale_id", type="string", pattern="^[A-Za-z0-9_-]{8,64}$", example="3f2c9a6e-1b7d-4e0a-9c55-8d2f61a0b4e7",
+     *             description="optional: id of the sale given by the cashpoint (e.g. a UUID). A sale reported again with the same id is not booked again, the answer is the one of the first report with repeated = true (e.g. the answer got lost and the cashpoint repeats the request, or it sends its sales made while offline)"),
+     *         @OA\Property(property="sold_at", type="integer", example=1797793236,
+     *             description="optional: time of the sale at the cashpoint (unix timestamp), for sales made while offline; at most 30 days ago and 10 minutes ahead. Stored as sold time of the items, the sales log shows it besides the time of the report")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -217,11 +228,19 @@ class CashpointController
      *                 @OA\Property(property="invalid", type="integer", description="number of entries with an id that is no positive number or a donation that is no number >= 0"),
      *                 @OA\Property(property="donation_denied", type="integer", description="number of entries with a donation for an item that accepts none (not sold)")
      *             ),
+     *             @OA\Property(property="results", type="array", description="result of each entry, in the order of the request",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", description="id as reported (as text if repeated)", example=4),
+     *                     @OA\Property(property="item_id", type="integer", nullable=true, description="the item, null if invalid or unknown"),
+     *                     @OA\Property(property="result", type="string", enum={"sold", "already_sold", "reserved", "unknown", "invalid", "donation_denied"})
+     *                 )
+     *             ),
      *             @OA\Property(property="timestamp", type="integer", description="time of the sale, unix timestamp"),
-     *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations")
+     *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations"),
+     *             @OA\Property(property="repeated", type="boolean", description="only present (true) if the sale was reported before with the same client_sale_id: nothing was booked now, the answer is the one of the first report")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing), client_sale_id or sold_at invalid (answer client_sale_id / sold_at = invalid)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -256,9 +275,20 @@ class CashpointController
                 ->withStatus(400);
         }
 
+        $clientSaleId = $in['client_sale_id'] ?? null;
+        if ($clientSaleId !== null && !(is_string($clientSaleId) && preg_match(self::CLIENT_SALE_ID_PATTERN, $clientSaleId))) {
+            $this->logger->error('client_sale_id is invalid');
+            return $this->json($response, ['client_sale_id' => 'invalid'], 400);
+        }
+        $soldAt = $in['sold_at'] ?? null;
+        if ($soldAt !== null && !(is_int($soldAt) && $soldAt >= time() - self::SOLD_AT_MAX_AGE && $soldAt <= time() + self::SOLD_AT_MAX_AHEAD)) {
+            $this->logger->error('sold_at is invalid: ' . json_encode($soldAt));
+            return $this->json($response, ['sold_at' => 'invalid'], 400);
+        }
+
         // sales log: every report with every reported entry and the cashpoint
         $out = $this->booking->book(SaleBookingService::entriesOf($in['items']), $this->cashpoint->getId(),
-            $request->getServerParams()['REMOTE_ADDR'] ?? null)['out'];
+            $request->getServerParams()['REMOTE_ADDR'] ?? null, null, $clientSaleId, $soldAt)['out'];
 
         $this->logger->debug('output', $out);
 

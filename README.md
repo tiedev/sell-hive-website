@@ -11,6 +11,7 @@ All items can paid on a single cash point with an electronic register.
 |----------|-------------|----------------------------------------------|------------------------------------------------------|
 | Frontend | `frontend/` | Vue 3, TypeScript, Vite, Bootstrap 5         | user interface (single page application)             |
 | Backend  | `backend/`  | PHP 8.3, Slim 4, Propel, MariaDB             | REST API (`/backend/...`), API docs (`/api`), PDFs   |
+| Cashpoint app | `cashpoint/` | Vue 3, TypeScript, Vite, Bootstrap 5, Capacitor (Android) | cash register: sells items, offline mode |
 
 The frontend only talks to the backend via the JSON REST API. In production both are delivered from the same
 web server and directory (same origin): the frontend as static files (`index.html`, `assets/`, `img/`, `data/`),
@@ -63,6 +64,46 @@ Every report of sold items is stored in the sales log (tables `sale_report` and 
 *Verkaufslog*): time, cashpoint, its IP address and each reported id with its result and the item (name, price,
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
 its first report.
+
+The answer of `confirm/sold` has the result of each reported entry (`results`, in the order of the request), so the
+cashpoint can show which item was not sold. Two optional fields make reporting safe over a bad connection:
+
+- `client_sale_id`: id of the sale given by the cashpoint (e.g. a UUID). A sale reported again with the same id (the
+  answer got lost and the cashpoint repeats the request, or it sends its sales made while offline) is not booked
+  again; the answer is the one of the first report with `repeated: true`.
+- `sold_at`: time of the sale at the cashpoint (unix timestamp) for sales made while offline, at most 30 days ago
+  and 10 minutes ahead. It becomes the sold time of the items; the sales log shows it besides the time of the report.
+
+The cashpoint endpoints allow calls from every origin (CORS, `Access-Control-Allow-Origin: *`), so the cashpoint app
+can call them from the browser and from the Android app. They are authorized by the secret in the path, not by
+cookies, so this opens nothing else; all other endpoints send no CORS headers.
+
+### Cashpoint app
+
+The cash register is an app of its own (`cashpoint/`, see *Cashpoint app (development)*): a web application that runs
+in every browser (for tests without Android device) and as Android app (Capacitor). It is set up with the address of
+the website and the secret of its cashpoint (page *Kassen*), downloads all items and sellers and keeps them on the
+device (IndexedDB), together with its own sales (page *Verlauf*: sums of cash and card, result of each sale).
+
+- **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
+  item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
+  payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
+- **Online** every sale goes directly to the website (`confirm/sold` with `client_sale_id`); the answer tells which
+  items were sold, items not sold are listed and not charged. The data is downloaded again every 3 minutes and when an
+  unknown code is scanned.
+- **Offline mode**: if the website can not be reached (also during a sale), the app switches to the offline mode by
+  itself. Cash sales are then checked with the data on the device (an item sold offline counts as sold) and queued.
+  Every 15 seconds the app asks the website; as soon as it answers, the queued sales are sent (with `client_sale_id`
+  and `sold_at`) and the app is online again. Items sold meanwhile at another cashpoint are shown as conflict in the
+  history. The offline mode can also be switched on by hand (page *Einrichtung*), e.g. on a very slow connection.
+- **Card payment**: the app starts the payment, shows "Bitte am Terminal bezahlen" and asks for the status every
+  2 seconds until it is decided; it can be cancelled. If the connection breaks during a payment, the app keeps asking
+  (the result must not get lost) and does not switch to cash.
+- Switching to another website or cashpoint and deleting the data of the device are refused while sales are queued.
+
+QR codes (e.g. scanning the codes with the camera, or setting up the app by a QR code from the page *Kassen*) are not
+implemented yet; Capacitor supports them (`@capacitor-mlkit/barcode-scanning` on Android, a camera library such as
+zxing in the browser).
 
 ### Card payments with SumUp (optional)
 
@@ -289,9 +330,11 @@ It runs only with `APP_ENV=dev` and the local database container (`host=db` in `
 | Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
 | phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
-| Cashpoint API | secret on the page *Einstellungen* (generated), e.g. `/backend/cashpoint/export/sellers/{secret}` |
+| Cashpoint app | http://localhost:5174 (address of the website: `http://localhost:8080`, secret: page *Kassen*) |
+| Cashpoint API | secret of a cashpoint (page *Kassen*), e.g. `/backend/cashpoint/export/sellers/{secret}` |
 
-Ports can be changed with the environment variables `FRONTEND_PORT`, `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
+Ports can be changed with the environment variables `FRONTEND_PORT`, `CASHPOINT_PORT`, `APP_PORT`, `DB_PORT`,
+`MAILPIT_PORT` and `PMA_PORT`.
 
 ### Frontend
 
@@ -319,6 +362,43 @@ docker compose run --rm --no-deps frontend npm install <package>                
 
 The base URL of the REST API can be set at build time with `VITE_API_BASE_URL` (default: same origin and directory).
 The backend would then additionally need CORS headers and a `SameSite=None` session cookie.
+
+### Cashpoint app (development)
+
+The cashpoint app (`cashpoint/`, see *Cashpoint app*) is a Vue 3 application in TypeScript like the frontend, built
+with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/android/`, an Android Studio project).
+
+| File / directory               | Content                                                                         |
+|--------------------------------|---------------------------------------------------------------------------------|
+| `src/api.ts`, `types.ts`       | calls of the cashpoint endpoints; unreachable website (network, timeout, 502–504) vs. error answers |
+| `src/register.ts`              | the cashpoint: connection, online / offline mode, queue of the offline sales, sync |
+| `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales                         |
+| `src/cart.ts`                  | codes, cart rules (already sold, in cart), totals                                |
+| `src/views/`                   | *Kasse* (selling, card payment), *Verlauf*, *Einrichtung*                       |
+| `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
+
+The container `cashpoint` runs the Vite dev server on http://localhost:5174. It has no proxy: the app calls the
+website at the address entered in the app, e.g. `http://localhost:8080` (the `app` container), exactly like the
+Android app (CORS, see *Cashpoint Connection*). For a test with a real cashpoint, create one on the page *Kassen*.
+
+```
+docker compose logs -f cashpoint                                                   # dev server log
+docker compose run --rm --no-deps cashpoint npm test                               # unit tests (Vitest)
+docker compose run --rm --no-deps cashpoint npm run build                          # type check + build into cashpoint/dist
+docker compose run --rm --no-deps cashpoint npx cap sync android                   # copy the build into the Android project
+```
+
+Android app: needs Android Studio (with the Android SDK) on the computer, not in Docker. After `npm run build` and
+`npx cap sync android` (both above), open `cashpoint/android` in Android Studio and run it on a device or emulator,
+or build an APK (*Build › Generate Signed App Bundle or APK*) to install on the cash register tablets. The app loads
+nothing from the internet except the website: all of it is in the APK.
+
+- the website must be reachable over **HTTPS** from the Android app (Android blocks plain HTTP by default, and the
+  WebView of Capacitor runs on `https://localhost`); for a test on a device against the dev environment use a tunnel
+  with HTTPS or the browser of the device (http://<computer>:5174 works there, but only with the IP address: the Vite
+  dev server refuses other host names)
+- Capacitor and its Android project are updated together (`npm install @capacitor/core@latest …` and
+  `npx cap migrate`), not by Dependabot
 
 ### Logs
 

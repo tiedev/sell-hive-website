@@ -20,7 +20,8 @@ Content-Type: application/json
   "items" : [
     { "id" : 1 },
     { "id" : 3, "donation" : 150 }
-  ]
+  ],
+  "client_sale_id" : "3f2c9a6e-1b7d-4e0a-9c55-8d2f61a0b4e7"
 }
 
 ### the cashpoint of the secret (own secret of a cashpoint, page "Kassen"), card payment possible

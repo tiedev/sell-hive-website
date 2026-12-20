@@ -28,8 +28,9 @@ class SaleLogController
      *         @OA\JsonContent(type="array", @OA\Items(
      *             @OA\Property(property="id", type="integer"),
      *             @OA\Property(property="created_at", type="string", description="time of the report, ISO 8601"),
+     *             @OA\Property(property="sold_at", type="string", nullable=true, description="time of the sale at the cashpoint if it reported it (sale while offline), ISO 8601"),
      *             @OA\Property(property="client_ip", type="string", nullable=true),
-     *             @OA\Property(property="cashpoint_name", type="string", nullable=true, description="cashpoint with its own secret (page Kassen), null: shared secret or deleted cashpoint"),
+     *             @OA\Property(property="cashpoint_name", type="string", nullable=true, description="cashpoint that reported the sale (page Kassen), null: deleted cashpoint"),
      *             @OA\Property(property="payment", type="object", nullable=true, description="card payment (SumUp) of the sale, null: cash",
      *                 @OA\Property(property="id", type="integer"),
      *                 @OA\Property(property="amount", type="integer", description="cent"),
@@ -92,6 +93,7 @@ class SaleLogController
         }
         foreach ($reports as $index => $report) {
             $out[$index]['cashpoint_name'] = $cashpointNames[$report->getFkCashpointId()] ?? null;
+            $out[$index]['sold_at'] = $report->getSoldAt('c');
             $out[$index]['payment'] = $payments[$report->getId()] ?? null;
         }
 

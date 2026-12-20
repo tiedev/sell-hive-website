@@ -260,6 +260,7 @@ export interface SaleReportItem {
 export interface SaleReport {
   id: number
   created_at: string // time of the report, ISO 8601
+  sold_at: string | null // time of the sale at the cashpoint (sale while offline), ISO 8601
   client_ip: string | null
   cashpoint_name: string | null // cashpoint that reported the sale (page "Kassen"), null: deleted
   payment: { id: number; amount: number; transaction_code: string | null } | null // card payment, null: cash

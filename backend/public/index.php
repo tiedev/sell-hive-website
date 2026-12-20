@@ -56,6 +56,21 @@ $app->addRoutingMiddleware();
 
 $app->addErrorMiddleware($displayErrorDetails, $logErrors, $logErrorDetails);
 
+// The cashpoint app (cashpoint/) runs on another origin (browser, Android app): the cashpoint endpoints allow calls
+// from every origin. They are authorized by the secret in the path, not by cookies, so this opens nothing else.
+// Added last, so it runs first and also marks error answers (403, 500).
+$app->add(function ($request, $handler) {
+    $response = $handler->handle($request);
+    if (!str_contains($request->getUri()->getPath(), '/backend/cashpoint/')) {
+        return $response;
+    }
+    return $response
+        ->withHeader('Access-Control-Allow-Origin', '*')
+        ->withHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
+        ->withHeader('Access-Control-Allow-Headers', 'Content-Type')
+        ->withHeader('Access-Control-Max-Age', '600');
+});
+
 // The user interface is a separate JavaScript application (frontend/), this is only the REST API.
 // Where the frontend is deployed next to it, its index.html is delivered for '/' (see .htaccess),
 // otherwise (e.g. the 'app' container in development) '/' leads to the API documentation.
@@ -214,6 +229,9 @@ $app->post('/backend/cashpoint/confirm/transfer/{secret}', CashpointController::
 
 // receipt for sold items
 $app->post('/backend/cashpoint/confirm/sold/{secret}', CashpointController::class . ':confirmSold');
+
+// preflight requests of the browser for the cashpoint endpoints (CORS, see above)
+$app->options('/backend/cashpoint/{path:.+}', fn($request, $response) => $response->withStatus(204));
 
 // the cashpoint of the secret, card payment possible
 $app->get('/backend/cashpoint/self/{secret}', CashpointController::class . ':self');

@@ -13,6 +13,10 @@ use Respect\Validation\Validator as v;
  * Results (in this order): invalid (id no positive number or donation no number >= 0), unknown (no item),
  * donation_denied (donation for an item that accepts none), already_sold (sold before, not multi_sale), reserved
  * (in a pending card payment of a cashpoint, not multi_sale), sold.
+ *
+ * A cashpoint can give each sale its own id (client_sale_id): a sale reported again with the same id (e.g. the
+ * answer got lost and the cashpoint repeats the request) is not booked again, the answer is the one of the first
+ * report (repeated = true).
  */
 class SaleBookingService
 {
@@ -71,15 +75,30 @@ class SaleBookingService
      * Sells the entries and stores the report in the sales log (all or nothing).
      *
      * @param int|null $ownPayment the card payment that is booked: its own reservations do not count
-     * @return array{report: SaleReport, out: array} out: counters per result, sum of the accepted donations, time
+     * @param string|null $clientSaleId id of the sale given by the cashpoint: if the cashpoint reported it before,
+     *                                  nothing is booked and out is the one of that report (repeated = true)
+     * @param int|null $soldAt time of the sale at the cashpoint (unix timestamp), null: now
+     * @return array{report: SaleReport, out: array} out: counters per result, result of each entry, sum of the
+     *                                                accepted donations, time
      */
-    public function book(array $entries, ?int $cashpointId, ?string $clientIp, ?int $ownPayment = null): array
+    public function book(array $entries, ?int $cashpointId, ?string $clientIp, ?int $ownPayment = null,
+                         ?string $clientSaleId = null, ?int $soldAt = null): array
     {
-        return $this->locked(function () use ($entries, $cashpointId, $clientIp, $ownPayment) {
+        return $this->locked(function () use ($entries, $cashpointId, $clientIp, $ownPayment, $clientSaleId, $soldAt) {
+            if ($clientSaleId !== null && $cashpointId !== null) {
+                $former = SaleReportQuery::create()
+                    ->filterByFkCashpointId($cashpointId)
+                    ->filterByClientSaleId($clientSaleId)
+                    ->findOne();
+                if ($former !== null) {
+                    $this->logger->warning("sale $clientSaleId of cashpoint $cashpointId was reported again: not booked again");
+                    return ['report' => $former, 'out' => self::outOf($former) + ['repeated' => true]];
+                }
+            }
             $connection = Propel::getWriteConnection(Map\SaleReportTableMap::DATABASE_NAME);
             $connection->beginTransaction();
             try {
-                $result = $this->bookIn($connection, $entries, $cashpointId, $clientIp, $ownPayment);
+                $result = $this->bookIn($connection, $entries, $cashpointId, $clientIp, $ownPayment, $clientSaleId, $soldAt);
                 $connection->commit();
                 return $result;
             } catch (Throwable $exception) {
@@ -108,21 +127,21 @@ class SaleBookingService
     }
 
     /** book() within a transaction of the caller */
-    public function bookIn(ConnectionInterface $connection, array $entries, ?int $cashpointId, ?string $clientIp, ?int $ownPayment = null): array
+    public function bookIn(ConnectionInterface $connection, array $entries, ?int $cashpointId, ?string $clientIp,
+                           ?int $ownPayment = null, ?string $clientSaleId = null, ?int $soldAt = null): array
     {
         $report = new SaleReport();
         $report->setClientIp($clientIp);
         $report->setFkCashpointId($cashpointId);
+        $report->setClientSaleId($clientSaleId);
+        $report->setSoldAt($soldAt);
         $report->save($connection);
 
-        // time of the report (created_at, set by timestampable) is the sold time of the items
-        $transferTime = $report->getCreatedAt()->getTimestamp();
+        // time of the sale at the cashpoint, otherwise of the report (created_at, set by timestampable), is the sold
+        // time of the items
+        $transferTime = $soldAt ?? $report->getCreatedAt()->getTimestamp();
 
-        $out = [
-            'items' => ['sold' => 0, 'already_sold' => 0, 'reserved' => 0, 'unknown' => 0, 'invalid' => 0, 'donation_denied' => 0],
-            'donation' => 0,
-            'timestamp' => $transferTime,
-        ];
+        $out = self::emptyOut($transferTime);
 
         foreach ($entries as $entry) {
             $logEntry = new SaleReportItem();
@@ -143,6 +162,7 @@ class SaleBookingService
             }
             $logEntry->setResult($result);
             $out['items'][$result]++;
+            $out['results'][] = ['id' => $reported, 'item_id' => $item?->getId(), 'result' => $result];
 
             $itemId = $item?->getId();
             $donation = (int)$entry['donation'];
@@ -184,6 +204,44 @@ class SaleBookingService
         $report->save($connection);
 
         return ['report' => $report, 'out' => $out];
+    }
+
+    /** answer of a sale without entries yet */
+    private static function emptyOut(int $timestamp): array
+    {
+        return [
+            'items' => ['sold' => 0, 'already_sold' => 0, 'reserved' => 0, 'unknown' => 0, 'invalid' => 0, 'donation_denied' => 0],
+            'results' => [],
+            'donation' => 0,
+            'timestamp' => $timestamp,
+        ];
+    }
+
+    /** the answer of a stored report, as book() gave it (the reported ids as stored, i.e. as text) */
+    public static function outOf(SaleReport $report): array
+    {
+        return self::outOfEntries($report->getSaleReportItems(), self::timeOf($report));
+    }
+
+    /** sold time of the items of a report: time of the sale at the cashpoint if reported, otherwise of the report */
+    public static function timeOf(SaleReport $report): int
+    {
+        return $report->getSoldAt() !== null ? $report->getSoldAt()->getTimestamp() : $report->getCreatedAt()->getTimestamp();
+    }
+
+    /** @param iterable<SaleReportItem> $entries */
+    public static function outOfEntries(iterable $entries, int $timestamp): array
+    {
+        $out = self::emptyOut($timestamp);
+        foreach ($entries as $entry) {
+            $result = $entry->getResult();
+            $out['items'][$result] = ($out['items'][$result] ?? 0) + 1;
+            $out['results'][] = ['id' => $entry->getReportedId(), 'item_id' => $entry->getItemId(), 'result' => $result];
+            if ($result === SaleReportItem::RESULT_SOLD) {
+                $out['donation'] += $entry->getDonation();
+            }
+        }
+        return $out;
     }
 
     /** @return array{0: string, 1: ?Item} result and item (null if invalid or unknown) */

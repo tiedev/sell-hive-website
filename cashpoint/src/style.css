@@ -1,0 +1,29 @@
+/* touch devices: large enough controls, no zoom on double tap */
+html {
+  touch-action: manipulation;
+}
+
+body {
+  /* Android: content not below the status bar / navigation bar */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.total {
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.btn-pay {
+  min-height: 4rem;
+  font-size: 1.25rem;
+}
+
+.code-input {
+  font-size: 1.5rem;
+}
