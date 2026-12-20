@@ -9,17 +9,29 @@ function fetchAnswering(status: number, body: string, calls: { url: string; init
 }
 
 describe('CashpointApi', () => {
-  it('builds the URL with the secret and sends JSON', async () => {
+  it('sends the secret in a header, not in the URL, and the body as JSON', async () => {
     const calls: { url: string; init?: RequestInit }[] = []
-    const api = new CashpointApi('https://site.example/flohmarkt/', 'a b', fetchAnswering(200, '{"results":[]}', calls))
+    const api = new CashpointApi('https://site.example/flohmarkt/', 'geheim-123', fetchAnswering(200, '{"results":[]}', calls))
     await api.sold([{ id: 3, donation: 0 }], 'sale-0001', 1700000000)
-    expect(calls[0].url).toBe('https://site.example/flohmarkt/backend/cashpoint/confirm/sold/a%20b')
+    expect(calls[0].url).toBe('https://site.example/flohmarkt/backend/cashpoint/confirm/sold')
     expect(calls[0].init?.method).toBe('POST')
+    expect(calls[0].init?.headers).toEqual({ 'X-Cashpoint-Secret': 'geheim-123', 'Content-Type': 'application/json' })
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({
       items: [{ id: 3, donation: 0 }], client_sale_id: 'sale-0001', sold_at: 1700000000,
     })
     await api.payment(12)
-    expect(calls[1].url).toBe('https://site.example/flohmarkt/backend/cashpoint/payment/a%20b/12')
+    expect(calls[1].url).toBe('https://site.example/flohmarkt/backend/cashpoint/payment/12')
+    expect(calls[1].init?.headers).toEqual({ 'X-Cashpoint-Secret': 'geheim-123' })
+  })
+
+  it('refuses a secret that can not be sent in a header as invalid, without a request', async () => {
+    const calls: { url: string; init?: RequestInit }[] = []
+    for (const secret of ['a b', 'schlüssel', '']) {
+      const error = await new CashpointApi('http://x', secret, fetchAnswering(200, '{}', calls)).self().catch((e) => e)
+      expect(error).toBeInstanceOf(HttpError)
+      expect(error.status).toBe(403)
+    }
+    expect(calls).toHaveLength(0)
   })
 
   it('reports network errors and gateways as unreachable', async () => {

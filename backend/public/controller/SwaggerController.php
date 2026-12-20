@@ -29,6 +29,13 @@ use Slim\Routing\RouteContext;
  *     name="PHPSESSID",
  *     description="PHP session cookie, set by the server on the first request and authenticated by POST /backend/auth (login as seller or admin). Required by all endpoints except those marked without authorization. Whether the admin is required, is noted in the summary; a missing or wrong session is answered with HTTP status 403."
  * )
+ * @OA\SecurityScheme(
+ *     securityScheme="cashpointSecret",
+ *     type="apiKey",
+ *     in="header",
+ *     name="X-Cashpoint-Secret",
+ *     description="secret of a cashpoint (page Kassen, generated when the cashpoint is created), required by the cashpoint endpoints; a header and not part of the path, so it is not written to the access logs. A missing or wrong secret is answered with HTTP status 403."
+ * )
  * @OA\Tag(name="auth", description="login, logout and session")
  * @OA\Tag(name="seller", description="registration of sellers, their limit of items, management of sellers (admin)")
  * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")
@@ -39,7 +46,7 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
  *     name="cashpoint",
- *     description="connection of the electronic cash registers: {secret} is the secret of a cashpoint (page Kassen, generated when the cashpoint is created; stored with its sales), a call with an invalid secret is answered with HTTP status 403. Invalid entries do not abort a report of sold items: they are skipped, counted in the result and logged. Card payments (optional): the cashpoint starts a payment at its SumUp Solo, asks for the status until it is no longer pending, the items are sold when SumUp reports the payment as successful."
+ *     description="connection of the electronic cash registers: authorized by the secret of a cashpoint in the header X-Cashpoint-Secret (page Kassen, generated when the cashpoint is created; the cashpoint is stored with its sales), a call with a missing or invalid secret is answered with HTTP status 403. Invalid entries do not abort a report of sold items: they are skipped, counted in the result and logged. Card payments (optional): the cashpoint starts a payment at its SumUp Solo, asks for the status until it is no longer pending, the items are sold when SumUp reports the payment as successful."
  * )
  * @OA\Tag(name="cashpoints", description="cashpoints with their own secret, SumUp Solo terminals and their assignment, card payments (admin, page Kassen)")
  * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret of the jobs (setting on the page Einstellungen, generated at first)")
@@ -119,7 +126,7 @@ use Slim\Routing\RouteContext;
  *     schema="Cashpoint",
  *     @OA\Property(property="id", type="integer"),
  *     @OA\Property(property="name", type="string", example="Kasse 1"),
- *     @OA\Property(property="secret", type="string", description="secret {secret} of the cashpoint endpoints for this cashpoint"),
+ *     @OA\Property(property="secret", type="string", description="secret of this cashpoint for the cashpoint endpoints (header X-Cashpoint-Secret)"),
  *     @OA\Property(property="sumup_reader_id", type="string", nullable=true, description="assigned SumUp Solo (reader id), null: none")
  * )
  * @OA\Schema(

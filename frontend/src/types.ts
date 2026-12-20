@@ -359,7 +359,7 @@ export interface SepaPreview {
 export interface Cashpoint {
   id: number
   name: string
-  secret: string // {secret} of the cashpoint endpoints for this cashpoint
+  secret: string // secret of the cashpoint endpoints for this cashpoint (header X-Cashpoint-Secret)
   sumup_reader_id: string | null
 }
 

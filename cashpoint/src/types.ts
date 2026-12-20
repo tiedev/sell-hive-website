@@ -1,6 +1,6 @@
 /** formats of the cashpoint endpoints of the website (group "cashpoint" in the API documentation, /api) */
 
-/** GET /backend/cashpoint/export/items/{secret}; prices in cent */
+/** GET /backend/cashpoint/export/items; prices in cent */
 export interface Item {
   id: number
   barcode_id: string // id with the prefix of the year, as printed in the barcode of the label
@@ -15,14 +15,14 @@ export interface Item {
   multi_sale: boolean // can be sold more than once
 }
 
-/** GET /backend/cashpoint/export/sellers/{secret} */
+/** GET /backend/cashpoint/export/sellers */
 export interface Seller {
   id: number
   barcode_id: string
   name: string
 }
 
-/** GET /backend/cashpoint/self/{secret} */
+/** GET /backend/cashpoint/self */
 export interface SelfInfo {
   cashpoint: { id: number; name: string }
   card_payment: boolean // SumUp configured and a Solo assigned to the cashpoint
@@ -36,7 +36,7 @@ export interface SaleEntry {
   donation: number
 }
 
-/** answer of POST /backend/cashpoint/confirm/sold/{secret} */
+/** answer of POST /backend/cashpoint/confirm/sold */
 export interface SoldAnswer {
   items: Record<SaleResult, number>
   results: { id: number | string; item_id: number | null; result: SaleResult }[]
@@ -47,7 +47,7 @@ export interface SoldAnswer {
 
 export type PaymentStatus = 'pending' | 'successful' | 'failed' | 'error'
 
-/** card payment at the SumUp Solo (POST/GET/DELETE /backend/cashpoint/payment/{secret}[/{id}]) */
+/** card payment at the SumUp Solo (POST/GET/DELETE /backend/cashpoint/payment[/{id}]) */
 export interface Payment {
   id: number
   status: PaymentStatus
@@ -81,7 +81,7 @@ export interface LocalSale {
 
 export type TransferResult = 'transfered' | 'already_transfered' | 'unknown' | 'invalid'
 
-/** answer of POST /backend/cashpoint/confirm/transfer/{secret} */
+/** answer of POST /backend/cashpoint/confirm/transfer */
 export interface TransferAnswer {
   item_ids: Record<TransferResult, number>
   results: { id: number | string; result: TransferResult }[]

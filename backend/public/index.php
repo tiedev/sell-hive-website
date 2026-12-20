@@ -57,7 +57,8 @@ $app->addRoutingMiddleware();
 $app->addErrorMiddleware($displayErrorDetails, $logErrors, $logErrorDetails);
 
 // The cashpoint app (cashpoint/) runs on another origin (browser, Android app): the cashpoint endpoints allow calls
-// from every origin. They are authorized by the secret in the path, not by cookies, so this opens nothing else.
+// from every origin. They are authorized by the secret of the cashpoint in the header X-Cashpoint-Secret, not by
+// cookies, so this opens nothing else.
 // Added last, so it runs first and also marks error answers (403, 500).
 $app->add(function ($request, $handler) {
     $response = $handler->handle($request);
@@ -67,7 +68,7 @@ $app->add(function ($request, $handler) {
     return $response
         ->withHeader('Access-Control-Allow-Origin', '*')
         ->withHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
-        ->withHeader('Access-Control-Allow-Headers', 'Content-Type')
+        ->withHeader('Access-Control-Allow-Headers', 'Content-Type, ' . CashpointController::SECRET_HEADER)
         ->withHeader('Access-Control-Max-Age', '600');
 });
 
@@ -218,28 +219,29 @@ $app->get('/backend/configuration/context', ConfigController::class . ':getConte
 
 
 /** CashPointController **/
+// all authorized by the secret of a cashpoint in the header X-Cashpoint-Secret (see CashpointController)
 // list sellers
-$app->get('/backend/cashpoint/export/sellers/{secret}', CashpointController::class . ':exportSellers');
+$app->get('/backend/cashpoint/export/sellers', CashpointController::class . ':exportSellers');
 
 // list items
-$app->get('/backend/cashpoint/export/items/{secret}', CashpointController::class . ':exportItems');
+$app->get('/backend/cashpoint/export/items', CashpointController::class . ':exportItems');
 
 // confirm items transferred
-$app->post('/backend/cashpoint/confirm/transfer/{secret}', CashpointController::class . ':confirmTransfer');
+$app->post('/backend/cashpoint/confirm/transfer', CashpointController::class . ':confirmTransfer');
 
 // receipt for sold items
-$app->post('/backend/cashpoint/confirm/sold/{secret}', CashpointController::class . ':confirmSold');
+$app->post('/backend/cashpoint/confirm/sold', CashpointController::class . ':confirmSold');
 
 // preflight requests of the browser for the cashpoint endpoints (CORS, see above)
 $app->options('/backend/cashpoint/{path:.+}', fn($request, $response) => $response->withStatus(204));
 
 // the cashpoint of the secret, card payment possible
-$app->get('/backend/cashpoint/self/{secret}', CashpointController::class . ':self');
+$app->get('/backend/cashpoint/self', CashpointController::class . ':self');
 
 // card payment at the SumUp Solo of the cashpoint: start, status, cancel
-$app->post('/backend/cashpoint/payment/{secret}', CashpointController::class . ':startPayment');
-$app->get('/backend/cashpoint/payment/{secret}/{id:[0-9]+}', CashpointController::class . ':paymentStatus');
-$app->delete('/backend/cashpoint/payment/{secret}/{id:[0-9]+}', CashpointController::class . ':cancelPayment');
+$app->post('/backend/cashpoint/payment', CashpointController::class . ':startPayment');
+$app->get('/backend/cashpoint/payment/{id:[0-9]+}', CashpointController::class . ':paymentStatus');
+$app->delete('/backend/cashpoint/payment/{id:[0-9]+}', CashpointController::class . ':cancelPayment');
 
 // result of a card payment from SumUp (return_url of the checkout)
 $app->post('/backend/sumup/webhook', CashpointController::class . ':sumUpWebhook');

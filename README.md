@@ -45,20 +45,21 @@ shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by
 ### Cashpoint Connection
 
 The electronic cash registers use these endpoints (group *cashpoint* in the API documentation, with request and
-result formats and errors). `{secret}` is the secret of a cashpoint (admin page *Kassen*:
-one cashpoint per cash register, the secret is generated when it is created); a call with an invalid secret is
-answered with HTTP status 403. The sales are stored with the cashpoint (sales log).
+result formats and errors). Every call sends the secret of a cashpoint in the header `X-Cashpoint-Secret` (admin page
+*Kassen*: one cashpoint per cash register, the secret is generated when it is created); a call with a missing or
+invalid secret is answered with HTTP status 403. A header and not the path: the path is written to the access logs of
+the web server. The sales are stored with the cashpoint (sales log).
 
 | Call                                                | Purpose                                                    |
 |-----------------------------------------------------|------------------------------------------------------------|
-| `GET /backend/cashpoint/export/sellers/{secret}`    | all sellers                                                |
-| `GET /backend/cashpoint/export/items/{secret}`      | all items                                                  |
-| `POST /backend/cashpoint/confirm/transfer/{secret}` | items handed over to the flea market (state `transfered`)  |
-| `POST /backend/cashpoint/confirm/sold/{secret}`     | items sold (state `sold`), stored in the sales log         |
-| `GET /backend/cashpoint/self/{secret}`             | the cashpoint of the secret, card payment possible         |
-| `POST /backend/cashpoint/payment/{secret}`          | start a card payment at the SumUp Solo of the cashpoint    |
-| `GET /backend/cashpoint/payment/{secret}/{id}`      | status of the card payment (ask until no longer `pending`) |
-| `DELETE /backend/cashpoint/payment/{secret}/{id}`   | cancel the card payment at the Solo                        |
+| `GET /backend/cashpoint/export/sellers`             | all sellers                                                |
+| `GET /backend/cashpoint/export/items`               | all items                                                  |
+| `POST /backend/cashpoint/confirm/transfer`          | items handed over to the flea market (state `transfered`)  |
+| `POST /backend/cashpoint/confirm/sold`              | items sold (state `sold`), stored in the sales log         |
+| `GET /backend/cashpoint/self`                       | the cashpoint of the secret, card payment possible         |
+| `POST /backend/cashpoint/payment`                   | start a card payment at the SumUp Solo of the cashpoint    |
+| `GET /backend/cashpoint/payment/{id}`               | status of the card payment (ask until no longer `pending`) |
+| `DELETE /backend/cashpoint/payment/{id}`            | cancel the card payment at the Solo                        |
 
 Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
 *Verkaufslog*): time, cashpoint, its IP address and each reported id with its result and the item (name, price,
@@ -80,7 +81,7 @@ so reporting it again is harmless; the optional `transfered_at` is the time of a
 (same limits as `sold_at`).
 
 The cashpoint endpoints allow calls from every origin (CORS, `Access-Control-Allow-Origin: *`), so the cashpoint app
-can call them from the browser and from the Android app. They are authorized by the secret in the path, not by
+can call them from the browser and from the Android app. They are authorized by the header `X-Cashpoint-Secret`, not by
 cookies, so this opens nothing else; all other endpoints send no CORS headers.
 
 ### Cashpoint app
@@ -135,17 +136,17 @@ The cashpoints can take card payments at a **SumUp Solo** (SumUp Cloud API; the 
 Flow (`PaymentService`):
 
 1. The cashpoint sends the items (`{"items": [{"id": 3}, {"id": 4, "donation": 150}]}`) to
-   `POST /backend/cashpoint/payment/{secret}`. Only if every item can be sold (same rules as `confirm/sold`), the
+   `POST /backend/cashpoint/payment`. Only if every item can be sold (same rules as `confirm/sold`), the
    items are **reserved** for this payment and the amount (prices and donations) goes to the Solo of the cashpoint;
    otherwise HTTP 409 with the result of each item. While reserved, other cashpoints get the result `reserved` for
    these items (cash and card), except `multi_sale` items.
-2. The cashpoint asks `GET /backend/cashpoint/payment/{secret}/{id}` about every 2 seconds until the status is no
+2. The cashpoint asks `GET /backend/cashpoint/payment/{id}` about every 2 seconds until the status is no
    longer `pending`. The backend learns the result by the webhook of SumUp (`POST /backend/sumup/webhook`, the
    `return_url` of the checkout; only set if the backend is called over HTTPS, as SumUp calls only public HTTPS URLs)
    and asks SumUp itself while the cashpoint asks (at most every 2 seconds per payment). The webhook is only a hint:
    the result is always looked up at SumUp.
 3. `successful`: the items are sold, the sales log shows the report with the cashpoint and the card payment.
-   `failed`: declined, cancelled (`DELETE …/payment/{secret}/{id}`, possible while the Solo waits for the card or
+   `failed`: declined, cancelled (`DELETE …/payment/{id}`, possible while the Solo waits for the card or
    PIN) or not started at the Solo within 2 minutes; the reservation ends. `error`: SumUp did not accept the payment,
    e.g. Solo offline (`reader_offline`) or a payment started at it within the last minute (`reader_busy`).
 
@@ -350,7 +351,7 @@ It runs only with `APP_ENV=dev` and the local database container (`host=db` in `
 | phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
 | Cashpoint app | http://localhost:5174 (address of the website: `http://localhost:8080`, secret: page *Kassen*) |
-| Cashpoint API | secret of a cashpoint (page *Kassen*), e.g. `/backend/cashpoint/export/sellers/{secret}` |
+| Cashpoint API | header `X-Cashpoint-Secret` with the secret of a cashpoint (page *Kassen*), e.g. `GET /backend/cashpoint/export/sellers` |
 
 Ports can be changed with the environment variables `FRONTEND_PORT`, `CASHPOINT_PORT`, `APP_PORT`, `DB_PORT`,
 `MAILPIT_PORT` and `PMA_PORT`.

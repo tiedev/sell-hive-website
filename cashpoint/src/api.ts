@@ -21,6 +21,9 @@ const UNREACHABLE_STATUS = [502, 503, 504]
 
 export type Fetch = typeof fetch
 
+/** header with the secret of the cashpoint: not in the path, which the web server writes to its access logs */
+export const SECRET_HEADER = 'X-Cashpoint-Secret'
+
 /** connection of the cashpoint to the website: address of the website and secret of the cashpoint (page "Kassen") */
 export class CashpointApi {
   constructor(
@@ -57,22 +60,30 @@ export class CashpointApi {
   }
 
   payment(id: number): Promise<Payment> {
-    return this.request('GET', 'payment', undefined, `/${id}`)
+    return this.request('GET', `payment/${id}`)
   }
 
   cancelPayment(id: number): Promise<Payment> {
-    return this.request('DELETE', 'payment', undefined, `/${id}`)
+    return this.request('DELETE', `payment/${id}`)
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, suffix = ''): Promise<T> {
-    const url = `${this.baseUrl.replace(/\/+$/, '')}/backend/cashpoint/${path}/${encodeURIComponent(this.secret)}${suffix}`
+  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    if (!/^[\x21-\x7e]+$/.test(this.secret)) {
+      // not possible in a header (fetch would fail as if offline), and never a secret of the website
+      throw new HttpError(403, null)
+    }
+    const url = `${this.baseUrl.replace(/\/+$/, '')}/backend/cashpoint/${path}`
+    const headers: Record<string, string> = { [SECRET_HEADER]: this.secret }
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+    }
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), this.timeoutMs)
     let response: Response
     try {
       response = await this.fetchImpl(url, {
         method,
-        headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+        headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
         cache: 'no-store',

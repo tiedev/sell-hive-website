@@ -194,11 +194,8 @@ async function remove(cashpoint: Cashpoint): Promise<void> {
   }
 }
 
-/** example URL of the cashpoint with its secret (masked while hidden) */
-function exampleUrl(cashpoint: Cashpoint): string {
-  const base = new URL(backendUrl('backend/cashpoint/self/'), window.location.href).href
-  return base + (visible[cashpoint.id] ? encodeURIComponent(cashpoint.secret) : MASK)
-}
+/** address of the website as the cashpoint app needs it (it calls backend/cashpoint/... below) */
+const websiteUrl = new URL(backendUrl('.'), window.location.href).href.replace(/\/+$/, '')
 
 // --- SumUp terminals ------------------------------------------------------------------------
 
@@ -261,10 +258,11 @@ function escapeHtml(text: string): string {
   </div>
 
   <p class="text-body-secondary">
-    Jede Kasse meldet sich mit ihrem eigenen Schlüssel an, er steht im Pfad der Adresse. So ist bei jedem Verkauf
+    Jede Kasse meldet sich mit ihrem eigenen Schlüssel an (HTTP-Header <code>X-Cashpoint-Secret</code>). So ist bei jedem Verkauf
     bekannt, von welcher Kasse er kommt, und eine Kasse mit SumUp-Terminal kann Kartenzahlungen starten. Wer einen
     Schlüssel kennt, kann die Schnittstelle der Kasse nutzen: nach einem neuen Schlüssel muss er in der Kasse ersetzt
-    werden.
+    werden. In der Kassen-App werden die Adresse der Website, <code class="text-break">{{ websiteUrl }}</code>, und
+    der Schlüssel eingetragen.
   </p>
 
   <template v-if="loaded">
@@ -309,10 +307,7 @@ function escapeHtml(text: string): string {
                   <AppIcon name="refresh" :size="16" />
                 </button>
               </div>
-              <div class="form-text text-break">
-                <span v-if="copied === cashpoint.id" class="text-success me-2">Kopiert.</span>
-                z. B. {{ exampleUrl(cashpoint) }}
-              </div>
+              <div v-if="copied === cashpoint.id" class="form-text text-success">Kopiert.</div>
             </td>
             <td>
               <select class="form-select form-select-sm" :value="cashpoint.sumup_reader_id ?? ''"
