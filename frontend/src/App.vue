@@ -89,8 +89,6 @@ async function logout(): Promise<void> {
         <a href="https://getbootstrap.com/" target="_blank">used Bootstrap</a>
         -
         <a href="https://vuejs.org/" target="_blank">used Vue.js</a>
-        -
-        <a href="https://www.designevo.com/" title="Free Online Logo Maker" target="_blank">used DesignEvo</a>
       </small>
     </p>
   </footer>
