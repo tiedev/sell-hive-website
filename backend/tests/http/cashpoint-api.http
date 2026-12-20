@@ -1,11 +1,14 @@
 ### export all sellers
-GET {{base_path}}/backend/cashpoint/export/sellers/{{cashpoint_secret}}
+GET {{base_path}}/backend/cashpoint/export/sellers
+X-Cashpoint-Secret: {{cashpoint_secret}}
 
 ### export all items
-GET {{base_path}}/backend/cashpoint/export/items/{{cashpoint_secret}}
+GET {{base_path}}/backend/cashpoint/export/items
+X-Cashpoint-Secret: {{cashpoint_secret}}
 
 ### items arrived / transferred
-POST {{base_path}}/backend/cashpoint/confirm/transfer/{{cashpoint_secret}}
+POST {{base_path}}/backend/cashpoint/confirm/transfer
+X-Cashpoint-Secret: {{cashpoint_secret}}
 Content-Type: application/json
 
 {
@@ -13,21 +16,25 @@ Content-Type: application/json
 }
 
 ### items sold: the donation (cent) is optional
-POST {{base_path}}/backend/cashpoint/confirm/sold/{{cashpoint_secret}}
+POST {{base_path}}/backend/cashpoint/confirm/sold
+X-Cashpoint-Secret: {{cashpoint_secret}}
 Content-Type: application/json
 
 {
   "items" : [
     { "id" : 1 },
     { "id" : 3, "donation" : 150 }
-  ]
+  ],
+  "client_sale_id" : "3f2c9a6e-1b7d-4e0a-9c55-8d2f61a0b4e7"
 }
 
 ### the cashpoint of the secret (own secret of a cashpoint, page "Kassen"), card payment possible
-GET {{base_path}}/backend/cashpoint/self/{{cashpoint_secret}}
+GET {{base_path}}/backend/cashpoint/self
+X-Cashpoint-Secret: {{cashpoint_secret}}
 
 ### card payment at the SumUp Solo of the cashpoint (own secret of the cashpoint)
-POST {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}
+POST {{base_path}}/backend/cashpoint/payment
+X-Cashpoint-Secret: {{cashpoint_secret}}
 Content-Type: application/json
 
 {
@@ -38,7 +45,9 @@ Content-Type: application/json
 }
 
 ### status of the card payment: ask until it is no longer "pending"
-GET {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}/1
+GET {{base_path}}/backend/cashpoint/payment/1
+X-Cashpoint-Secret: {{cashpoint_secret}}
 
 ### cancel the card payment at the Solo
-DELETE {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}/1
+DELETE {{base_path}}/backend/cashpoint/payment/1
+X-Cashpoint-Secret: {{cashpoint_secret}}

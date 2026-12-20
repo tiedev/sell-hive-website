@@ -1,4 +1,4 @@
-# unit tests of backend (PHPUnit) and frontend (Vitest, type check, build) for every pull request and on main
+# unit tests of backend (PHPUnit), frontend and cashpoint app (Vitest, type check, build) for every pull request and on main
 name: Tests
 
 on:
@@ -72,6 +72,30 @@ jobs:
           node-version: '26'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Vitest
+        run: npm test
+
+      - name: Type check and build
+        run: npm run build
+
+  cashpoint:
+    name: Cashpoint app (Vitest, type check, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cashpoint
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: cashpoint/package-lock.json
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund

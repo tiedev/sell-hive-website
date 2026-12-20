@@ -114,11 +114,19 @@
         <column name="client_ip" type="varchar" size="45"/>
         <!-- cashpoint that reported the sale (page "Kassen"), null if the cashpoint was deleted -->
         <column name="fk_cashpoint_id" type="integer"/>
-        <!-- created_at: time of the report, also stored as sold time of the items -->
+        <!-- id of the sale given by the cashpoint: a repeated report of the same sale (e.g. answer lost) is not booked again -->
+        <column name="client_sale_id" type="varchar" size="64"/>
+        <!-- time of the sale at the cashpoint if it reported it (sale while offline), otherwise null -->
+        <column name="sold_at" type="timestamp"/>
+        <!-- created_at: time of the report, also stored as sold time of the items (unless sold_at) -->
         <behavior name="timestampable"/>
         <index name="sale_report_created_at">
             <index-column name="created_at"/>
         </index>
+        <unique name="sale_report_client_sale_unique">
+            <unique-column name="fk_cashpoint_id"/>
+            <unique-column name="client_sale_id"/>
+        </unique>
         <foreign-key foreignTable="cashpoint" onDelete="setnull">
             <reference local="fk_cashpoint_id" foreign="id"/>
         </foreign-key>

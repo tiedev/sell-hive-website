@@ -1,0 +1,7 @@
+<!-- the honeycomb of the website (frontend/public/favicon.svg) in green: the cashpoint app; same drawing as the
+     Android icon android/app/src/main/res/drawable/ic_launcher_foreground.xml -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="#2f9e44" stroke-width="2" stroke-linejoin="round">
+  <path fill="#69db7c" d="M12 3.25L16.33 5.75L16.33 10.75L12 13.25L7.67 10.75L7.67 5.75z"/>
+  <path fill="#8ce99a" d="M7.67 10.75L12 13.25L12 18.25L7.67 20.75L3.34 18.25L3.34 13.25z"/>
+  <path fill="#51cf66" d="M16.33 10.75L20.66 13.25L20.66 18.25L16.33 20.75L12 18.25L12 13.25z"/>
+</svg>

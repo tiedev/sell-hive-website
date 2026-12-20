@@ -236,12 +236,12 @@ class FeeController
             $salesByItem[$sale->getFkItemId()][] = [$sale->getPrice(), $sale->getDonation()];
         }
 
-        // the listing fee is due for every item of the seller, sold or not (as on the item list for the handover),
+        // the listing fee is due for every item of the seller accepted at the handover (transfered or sold),
         // the sale fee for every sale, on the price plus the donation
         $rules = $this->fees->getRules();
         $items = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->orderById()->find();
         foreach ($items as $item) {
-            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules);
+            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules, $item->isTransfered());
 
             $out['items'][] = [
                 'id' => $item->getId(),

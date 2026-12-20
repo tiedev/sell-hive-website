@@ -60,7 +60,7 @@ class ItemListPdf extends UserPdf
 
         $pdf->SetXY(20, 280);
         $pdf->Cell(40, 10,
-            mb_convert_encoding('Einstellgebühr alle Spiele: ' . number_format($fee / 100, 2, ',', '.'), 'ISO-8859-1', 'UTF-8')
+            mb_convert_encoding('Einstellgebühr bei Annahme aller Spiele: ' . number_format($fee / 100, 2, ',', '.'), 'ISO-8859-1', 'UTF-8')
             . ' ' . chr(128)
             . ($this->hasSaleFee() ? mb_convert_encoding(' (zzgl. Verkaufsgebühr für verkaufte Spiele)', 'ISO-8859-1', 'UTF-8') : ''));
 

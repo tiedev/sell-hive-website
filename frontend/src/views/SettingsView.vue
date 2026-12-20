@@ -439,7 +439,7 @@ async function reset(): Promise<void> {
 
     <h2 class="h5 mb-3">Zugangsschlüssel</h2>
     <p class="small text-muted">
-      Der geplante Job meldet sich mit diesem Schlüssel an, er steht im Pfad der Adresse. Wer den Schlüssel kennt, kann
+      Der geplante Job meldet sich mit diesem Schlüssel an (HTTP-Header <code>X-Job-Secret</code>). Wer den Schlüssel kennt, kann
       die Schnittstelle nutzen. Nach einer Änderung muss der Job angepasst werden. Die Kassen haben eigene Schlüssel
       (Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink>).
     </p>
@@ -447,8 +447,8 @@ async function reset(): Promise<void> {
     <div class="mb-4">
       <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"
                    label="Schlüssel des Jobs „Kontingente zurücksetzen“" :invalid="!!result?.seller_limit_secret"
-                   :invalid-text="invalidTexts.seller_limit_secret ?? ''" url-path="backend/seller/limit/"
-                   url-prefix="DELETE" />
+                   :invalid-text="invalidTexts.seller_limit_secret ?? ''" url-path="backend/seller/limit"
+                   url-prefix="DELETE" header="X-Job-Secret" />
     </div>
 
     <div class="d-flex align-items-center gap-3">

@@ -32,6 +32,17 @@ updates:
       # remove this rule as soon as a vue-tsc version supports it
       - dependency-name: "typescript"
         versions: [">= 7"]
+  - package-ecosystem: "npm"
+    directory: "/cashpoint"
+    schedule:
+      interval: "weekly"
+    ignore:
+      # same rules as for the frontend
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        versions: [">= 7"]
+  # no Gradle updates of cashpoint/android: its versions come from Capacitor (updated with "npx cap migrate")
   # actions used in .github/workflows
   - package-ecosystem: "github-actions"
     directory: "/"

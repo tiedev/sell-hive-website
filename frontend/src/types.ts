@@ -260,6 +260,7 @@ export interface SaleReportItem {
 export interface SaleReport {
   id: number
   created_at: string // time of the report, ISO 8601
+  sold_at: string | null // time of the sale at the cashpoint (sale while offline), ISO 8601
   client_ip: string | null
   cashpoint_name: string | null // cashpoint that reported the sale (page "Kassen"), null: deleted
   payment: { id: number; amount: number; transaction_code: string | null } | null // card payment, null: cash
@@ -297,7 +298,7 @@ export interface Settings {
   seller_limit_max_step: number
   seller_limit_auto_accept: number
   seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
-  seller_limit_secret: string // preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}
+  seller_limit_secret: string // preshared secret of the job DELETE /backend/seller/limit (header X-Job-Secret)
   sepa_debtor_name: string // account holder of the organizer (SEPA export of the payouts)
   sepa_debtor_iban: string | null
   sepa_debtor_bic: string | null // null: IBAN only
@@ -358,7 +359,7 @@ export interface SepaPreview {
 export interface Cashpoint {
   id: number
   name: string
-  secret: string // {secret} of the cashpoint endpoints for this cashpoint
+  secret: string // secret of the cashpoint endpoints for this cashpoint (header X-Cashpoint-Secret)
   sumup_reader_id: string | null
 }
 

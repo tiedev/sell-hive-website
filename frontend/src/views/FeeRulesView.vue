@@ -218,8 +218,8 @@ function appliedRulesText(preview: FeePreview): string {
   <h1 class="mb-3">Gebühren</h1>
 
   <p class="text-body-secondary">
-    Die Gebühren eines Spiels hängen von seinem Verkaufspreis ab. Die <b>Einstellgebühr</b> fällt für jedes eingestellte
-    Spiel an, die <b>Verkaufsgebühr</b> nur für verkaufte Spiele. Je Gebührenart werden <b>alle</b> Regeln angewendet,
+    Die Gebühren eines Spiels hängen von seinem Verkaufspreis ab. Die <b>Einstellgebühr</b> fällt für jedes bei der Abgabe
+    angenommene Spiel an (verkaufte Spiele gelten als angenommen), die <b>Verkaufsgebühr</b> nur für verkaufte Spiele. Je Gebührenart werden <b>alle</b> Regeln angewendet,
     in deren Preisbereich der Verkaufspreis liegt, und ihre Gebühren addiert (feste Gebühr + Prozent vom
     Verkaufspreis, auf ganze Cent gerundet). Ein Preisbereich gilt für Preise <b>über</b> dem Von-Betrag
     <b>bis einschließlich</b> dem Bis-Betrag; ohne Bis-Betrag gibt es keine Obergrenze.

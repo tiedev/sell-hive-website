@@ -30,8 +30,8 @@ class SettingService
         'seller_limit_auto_accept' => ['seller.limit.autoAccept', 'int', 10, 0, 1000],
         // limit_till of a new seller: after it the job resets the limit to the number of items; null: none
         'seller_limit_init_till' => ['seller.limit.initTill', 'date', null],
-        // preshared secret in the path of the job DELETE /backend/seller/limit/{secret} (the cashpoints have their own
-        // secrets, page "Kassen")
+        // preshared secret of the job DELETE /backend/seller/limit, sent in the header X-Job-Secret (the cashpoints have
+        // their own secrets, page "Kassen")
         'seller_limit_secret' => ['seller.limit.secret', 'secret', null],
         // SEPA credit transfer of the payouts (export on the page "Verkaufslog"): account of the organizer, remittance
         // information (the seller number is appended)

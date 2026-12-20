@@ -46,6 +46,22 @@ services:
     depends_on:
       - app
 
+  # cashpoint app (Vue + Capacitor, cashpoint/) - dev server: http://localhost:5174
+  # no proxy: the app calls the website at the address entered in the app (e.g. http://localhost:8080), like on
+  # Android; the backend allows this for the cashpoint endpoints (CORS)
+  cashpoint:
+    image: node:26-alpine
+    working_dir: /cashpoint
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "${CASHPOINT_PORT:-5174}:5174"
+    volumes:
+      - ./cashpoint:/cashpoint
+    environment:
+      VITE_POLLING: "true"
+    depends_on:
+      - app
+
   db:
     image: mariadb:11
     environment:

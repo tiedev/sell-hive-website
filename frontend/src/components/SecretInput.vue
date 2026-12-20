@@ -10,10 +10,12 @@ const props = defineProps<{
   label: string
   invalid: boolean
   invalidText: string
-  /** path of the endpoint before the secret, e.g. 'backend/cashpoint/export/items/' */
+  /** path of the endpoint, e.g. 'backend/seller/limit' */
   urlPath: string
   /** text before the URL, e.g. the HTTP method */
   urlPrefix: string
+  /** HTTP header with the secret, e.g. 'X-Job-Secret' */
+  header: string
 }>()
 
 const secret = defineModel<string>({ required: true })
@@ -22,12 +24,10 @@ const copied = ref<'' | 'ok' | 'failed'>('')
 
 const MASK = '••••••••'
 
-/** absolute URL as the cashpoint or the job calls it, the secret masked while hidden */
-const url = computed(() => {
-  const value = secret.value.trim()
-  const base = new URL(backendUrl(props.urlPath), window.location.href).href
-  return base + (visible.value ? encodeURIComponent(value) : MASK)
-})
+/** absolute URL as the job calls it */
+const url = computed(() => new URL(backendUrl(props.urlPath), window.location.href).href)
+/** the header with the secret, masked while hidden */
+const headerLine = computed(() => `${props.header}: ${visible.value ? secret.value.trim() : MASK}`)
 
 /** 40 hex digits, as the backend generates it; asks before an existing key is replaced */
 async function generate(): Promise<void> {
@@ -79,6 +79,6 @@ async function copy(): Promise<void> {
     <span v-else-if="copied === 'failed'" class="text-danger me-2">
       Kopieren nicht möglich, bitte anzeigen und von Hand kopieren.
     </span>
-    {{ urlPrefix }} {{ url }}
+    {{ urlPrefix }} {{ url }}, Header <code class="text-break">{{ headerLine }}</code>
   </div>
 </template>

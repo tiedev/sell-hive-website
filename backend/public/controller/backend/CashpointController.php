@@ -8,9 +8,26 @@ use Slim\Routing\RouteContext;
 
 class CashpointController
 {
+    /** id of a sale given by the cashpoint (client_sale_id), e.g. a UUID */
+    public const CLIENT_SALE_ID_PATTERN = '/^[A-Za-z0-9_-]{8,64}\z/';
+    /** sold_at, transfered_at: a sale / acceptance while offline may be reported this late (seconds) */
+    public const TIME_MAX_AGE = 30 * 24 * 3600;
+    /** sold_at, transfered_at: tolerance for a clock of the cashpoint that is ahead (seconds) */
+    public const TIME_MAX_AHEAD = 600;
+
+    /** a time reported by the cashpoint (sold_at, transfered_at): unix timestamp, not too old, not ahead */
+    public static function isTimeOfTheCashpoint(mixed $time, ?int $now = null): bool
+    {
+        $now ??= time();
+        return is_int($time) && $time >= $now - self::TIME_MAX_AGE && $time <= $now + self::TIME_MAX_AHEAD;
+    }
+
     private Logger $logger;
     private SaleBookingService $booking;
     private PaymentService $payments;
+    /** header with the secret of the cashpoint */
+    public const string SECRET_HEADER = 'X-Cashpoint-Secret';
+
     /** cashpoint of the secret of the request (see secretIsInvalid) */
     private Cashpoint $cashpoint;
 
@@ -23,12 +40,10 @@ class CashpointController
 
     /**
      * @OA\Get(
-     *     path="/backend/cashpoint/export/sellers/{secret}",
+     *     path="/backend/cashpoint/export/sellers",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="all sellers (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(
      *             @OA\Property(property="id", type="integer"),
@@ -63,13 +78,11 @@ class CashpointController
 
     /**
      * @OA\Get(
-     *     path="/backend/cashpoint/export/items/{secret}",
+     *     path="/backend/cashpoint/export/items",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="all items (cashpoint)",
      *     description="donation and multi_sale tell whether the cashpoint may report a donation with a sale of the item and whether it can be sold more than once (marked by the seller and enabled for the seller by the admin).",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Item"))
      *     ),
@@ -104,26 +117,34 @@ class CashpointController
 
     /**
      * @OA\Post(
-     *     path="/backend/cashpoint/confirm/transfer/{secret}",
+     *     path="/backend/cashpoint/confirm/transfer",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="report items as handed over to the flea market (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
+     *     description="Sets the items to transfered (handed over by the seller at the acceptance). An item that is already transfered keeps the time of its first report, so reporting it again is harmless (e.g. the answer got lost, or the cashpoint sends its acceptances made while offline).",
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty"),
+     *         @OA\Property(property="transfered_at", type="integer", example=1797793236,
+     *             description="optional: time of the acceptance at the cashpoint (unix timestamp), for acceptances made while offline; at most 30 days ago and 10 minutes ahead")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="item_ids", type="object",
      *                 @OA\Property(property="transfered", type="integer", description="number of items set to transfered"),
+     *                 @OA\Property(property="already_transfered", type="integer", description="number of items that were transfered before (time unchanged)"),
      *                 @OA\Property(property="unknown", type="integer", description="number of ids without an item"),
      *                 @OA\Property(property="invalid", type="integer", description="number of ids that are no positive number")
+     *             ),
+     *             @OA\Property(property="results", type="array", description="result of each id, in the order of the request",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", description="id as reported", example=4),
+     *                     @OA\Property(property="result", type="string", enum={"transfered", "already_transfered", "unknown", "invalid"})
+     *                 )
      *             ),
      *             @OA\Property(property="timestamp", type="integer", description="time of the transfer, unix timestamp")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing), transfered_at invalid (answer transfered_at = invalid)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -158,26 +179,40 @@ class CashpointController
                 ->withStatus(400);
         }
 
-        $transferTime = time();
+        $transferedAt = $in['transfered_at'] ?? null;
+        if ($transferedAt !== null && !self::isTimeOfTheCashpoint($transferedAt)) {
+            $this->logger->error('transfered_at is invalid: ' . json_encode($transferedAt));
+            return $this->json($response, ['transfered_at' => 'invalid'], 400);
+        }
 
-        $out = ['item_ids' => ['transfered' => 0, 'unknown' => 0, 'invalid' => 0], 'timestamp' => $transferTime];
-
+        $transferTime = $transferedAt ?? time();
+        $out = [
+            'item_ids' => ['transfered' => 0, 'already_transfered' => 0, 'unknown' => 0, 'invalid' => 0],
+            'results' => [],
+            'timestamp' => $transferTime,
+        ];
         foreach ($in['item_ids'] as $itemId) {
-            if (v::intVal()->positive()->validate($itemId)) {
+            if (!v::intVal()->positive()->validate($itemId)) {
+                $this->logger->error('submitted item id is not a positive number (' . json_encode($itemId) . ')');
+                $result = 'invalid';
+            } else {
                 $item = ItemQuery::create()->findOneById($itemId);
-                if (isset($item)) {
+                if ($item === null) {
+                    $this->logger->error("item (id:$itemId) should be transfered (time:$transferTime) but was not found");
+                    $result = 'unknown';
+                } elseif ($item->isTransfered()) {
+                    // reported again: keeps the time of the first report
+                    $this->logger->info("item (id:$itemId) was already transfered");
+                    $result = 'already_transfered';
+                } else {
                     $this->logger->info("item (id:$itemId) was transfered (time:$transferTime)");
                     $item->setTransfered($transferTime);
                     $item->save();
-                    $out['item_ids']['transfered']++;
-                } else {
-                    $this->logger->error("item (id:$itemId) should be transfered (time:$transferTime) but was not found");
-                    $out['item_ids']['unknown']++;
+                    $result = 'transfered';
                 }
-            } else {
-                $this->logger->error("submitted item id is not a positive number ($itemId)");
-                $out['item_ids']['invalid']++;
             }
+            $out['item_ids'][$result]++;
+            $out['results'][] = ['id' => $itemId, 'result' => $result];
         }
 
         $this->logger->debug('output', $out);
@@ -191,20 +226,22 @@ class CashpointController
 
     /**
      * @OA\Post(
-     *     path="/backend/cashpoint/confirm/sold/{secret}",
+     *     path="/backend/cashpoint/confirm/sold",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="report sold items (cashpoint), stored in the sales log",
      *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. The cashpoint is stored with the report. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, description="an item id may occur more than once (multi_sale)", @OA\JsonContent(required={"items"},
      *         @OA\Property(property="items", type="array", description="sold items, each with its id and an optional donation; may be empty",
      *             @OA\Items(required={"id"},
      *                 @OA\Property(property="id", type="integer", example=4),
      *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price; optional, default 0 (no donation)")
      *             )
-     *         )
+     *         ),
+     *         @OA\Property(property="client_sale_id", type="string", pattern="^[A-Za-z0-9_-]{8,64}$", example="3f2c9a6e-1b7d-4e0a-9c55-8d2f61a0b4e7",
+     *             description="optional: id of the sale given by the cashpoint (e.g. a UUID). A sale reported again with the same id is not booked again, the answer is the one of the first report with repeated = true (e.g. the answer got lost and the cashpoint repeats the request, or it sends its sales made while offline)"),
+     *         @OA\Property(property="sold_at", type="integer", example=1797793236,
+     *             description="optional: time of the sale at the cashpoint (unix timestamp), for sales made while offline; at most 30 days ago and 10 minutes ahead. Stored as sold time of the items, the sales log shows it besides the time of the report")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -217,11 +254,19 @@ class CashpointController
      *                 @OA\Property(property="invalid", type="integer", description="number of entries with an id that is no positive number or a donation that is no number >= 0"),
      *                 @OA\Property(property="donation_denied", type="integer", description="number of entries with a donation for an item that accepts none (not sold)")
      *             ),
+     *             @OA\Property(property="results", type="array", description="result of each entry, in the order of the request",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", description="id as reported (as text if repeated)", example=4),
+     *                     @OA\Property(property="item_id", type="integer", nullable=true, description="the item, null if invalid or unknown"),
+     *                     @OA\Property(property="result", type="string", enum={"sold", "already_sold", "reserved", "unknown", "invalid", "donation_denied"})
+     *                 )
+     *             ),
      *             @OA\Property(property="timestamp", type="integer", description="time of the sale, unix timestamp"),
-     *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations")
+     *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations"),
+     *             @OA\Property(property="repeated", type="boolean", description="only present (true) if the sale was reported before with the same client_sale_id: nothing was booked now, the answer is the one of the first report")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing), client_sale_id or sold_at invalid (answer client_sale_id / sold_at = invalid)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -256,9 +301,20 @@ class CashpointController
                 ->withStatus(400);
         }
 
+        $clientSaleId = $in['client_sale_id'] ?? null;
+        if ($clientSaleId !== null && !(is_string($clientSaleId) && preg_match(self::CLIENT_SALE_ID_PATTERN, $clientSaleId))) {
+            $this->logger->error('client_sale_id is invalid');
+            return $this->json($response, ['client_sale_id' => 'invalid'], 400);
+        }
+        $soldAt = $in['sold_at'] ?? null;
+        if ($soldAt !== null && !self::isTimeOfTheCashpoint($soldAt)) {
+            $this->logger->error('sold_at is invalid: ' . json_encode($soldAt));
+            return $this->json($response, ['sold_at' => 'invalid'], 400);
+        }
+
         // sales log: every report with every reported entry and the cashpoint
         $out = $this->booking->book(SaleBookingService::entriesOf($in['items']), $this->cashpoint->getId(),
-            $request->getServerParams()['REMOTE_ADDR'] ?? null)['out'];
+            $request->getServerParams()['REMOTE_ADDR'] ?? null, null, $clientSaleId, $soldAt)['out'];
 
         $this->logger->debug('output', $out);
 
@@ -271,12 +327,10 @@ class CashpointController
 
     /**
      * @OA\Get(
-     *     path="/backend/cashpoint/self/{secret}",
+     *     path="/backend/cashpoint/self",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="the cashpoint of the secret and whether it can take card payments (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="cashpoint", type="object",
@@ -307,13 +361,11 @@ class CashpointController
 
     /**
      * @OA\Post(
-     *     path="/backend/cashpoint/payment/{secret}",
+     *     path="/backend/cashpoint/payment",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="start a card payment at the SumUp Solo of the cashpoint (cashpoint)",
-     *     description="Checks the items like a sale (see confirm/sold): only if every item can be sold, they are reserved for this payment (other cashpoints get result reserved for them, except multi_sale items) and the amount (prices and donations) is sent to the SumUp Solo assigned to the cashpoint on the page Kassen. The answer comes at once; the cashpoint asks for the result with GET /backend/cashpoint/payment/{secret}/{id} (about every 2 seconds) until the status is no longer pending. When SumUp reports the payment as successful, the items are sold (sales log with the cashpoint). A payment SumUp does not know after 2 minutes (not started at the Solo) fails; a reservation ends after 5 minutes at the latest.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
-     *         @OA\Schema(type="string")),
+     *     description="Checks the items like a sale (see confirm/sold): only if every item can be sold, they are reserved for this payment (other cashpoints get result reserved for them, except multi_sale items) and the amount (prices and donations) is sent to the SumUp Solo assigned to the cashpoint on the page Kassen. The answer comes at once; the cashpoint asks for the result with GET /backend/cashpoint/payment/{id} (about every 2 seconds) until the status is no longer pending. When SumUp reports the payment as successful, the items are sold (sales log with the cashpoint). A payment SumUp does not know after 2 minutes (not started at the Solo) fails; a reservation ends after 5 minutes at the latest.",
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"items"},
      *         @OA\Property(property="items", type="array", description="items to pay, each with its id and an optional donation; an item id may occur more than once (multi_sale)",
      *             @OA\Items(required={"id"},
@@ -367,12 +419,11 @@ class CashpointController
 
     /**
      * @OA\Get(
-     *     path="/backend/cashpoint/payment/{secret}/{id}",
+     *     path="/backend/cashpoint/payment/{id}",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="status of a card payment of the cashpoint (cashpoint)",
      *     description="While the payment is pending, the backend asks SumUp for the result (at most every 2 seconds). Status successful: the items are sold, sale has the counters of the booking (all sold, unless the reservation had expired).",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/Payment")),
      *     @OA\Response(response="403", description="invalid secret"),
@@ -394,12 +445,11 @@ class CashpointController
 
     /**
      * @OA\Delete(
-     *     path="/backend/cashpoint/payment/{secret}/{id}",
+     *     path="/backend/cashpoint/payment/{id}",
      *     tags={"cashpoint"},
-     *     security={},
+     *     security={{"cashpointSecret": {}}},
      *     summary="cancel a pending card payment at the SumUp Solo (cashpoint)",
      *     description="Possible only while the Solo waits for the card or the PIN. SumUp does not confirm the cancellation: the payment becomes failed when SumUp reports it, the cashpoint keeps asking for the status as usual.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Response(response="202", description="cancellation sent to the Solo (or payment no longer pending)", @OA\JsonContent(ref="#/components/schemas/Payment")),
      *     @OA\Response(response="403", description="invalid secret"),
@@ -477,10 +527,13 @@ class CashpointController
         return $response->withHeader('Content-Type', 'application/json')->withStatus($status);
     }
 
-    /** the secret of the path is the secret of a cashpoint (page "Kassen"), then it is $this->cashpoint */
+    /**
+     * the secret in the header X-Cashpoint-Secret is the secret of a cashpoint (page "Kassen"), then it is
+     * $this->cashpoint; a header, not the path: the path is written to the access logs of the web server
+     */
     private function secretIsInvalid(Request $request): bool
     {
-        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
+        $submittedSecret = $request->getHeaderLine(self::SECRET_HEADER);
         $cashpoint = is_string($submittedSecret) && preg_match(SettingService::SECRET_PATTERN, $submittedSecret)
             ? CashpointQuery::create()->findOneBySecret($submittedSecret) : null;
         if ($cashpoint !== null && SettingService::secretMatches($cashpoint->getSecret(), $submittedSecret)) {

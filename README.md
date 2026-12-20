@@ -11,6 +11,7 @@ All items can paid on a single cash point with an electronic register.
 |----------|-------------|----------------------------------------------|------------------------------------------------------|
 | Frontend | `frontend/` | Vue 3, TypeScript, Vite, Bootstrap 5         | user interface (single page application)             |
 | Backend  | `backend/`  | PHP 8.3, Slim 4, Propel, MariaDB             | REST API (`/backend/...`), API docs (`/api`), PDFs   |
+| Cashpoint app | `cashpoint/` | Vue 3, TypeScript, Vite, Bootstrap 5, Capacitor (Android) | cash register: sells items, offline mode |
 
 The frontend only talks to the backend via the JSON REST API. In production both are delivered from the same
 web server and directory (same origin): the frontend as static files (`index.html`, `assets/`, `img/`, `data/`),
@@ -44,25 +45,82 @@ shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by
 ### Cashpoint Connection
 
 The electronic cash registers use these endpoints (group *cashpoint* in the API documentation, with request and
-result formats and errors). `{secret}` is the secret of a cashpoint (admin page *Kassen*:
-one cashpoint per cash register, the secret is generated when it is created); a call with an invalid secret is
-answered with HTTP status 403. The sales are stored with the cashpoint (sales log).
+result formats and errors). Every call sends the secret of a cashpoint in the header `X-Cashpoint-Secret` (admin page
+*Kassen*: one cashpoint per cash register, the secret is generated when it is created); a call with a missing or
+invalid secret is answered with HTTP status 403. A header and not the path: the path is written to the access logs of
+the web server. The sales are stored with the cashpoint (sales log).
 
 | Call                                                | Purpose                                                    |
 |-----------------------------------------------------|------------------------------------------------------------|
-| `GET /backend/cashpoint/export/sellers/{secret}`    | all sellers                                                |
-| `GET /backend/cashpoint/export/items/{secret}`      | all items                                                  |
-| `POST /backend/cashpoint/confirm/transfer/{secret}` | items handed over to the flea market (state `transfered`)  |
-| `POST /backend/cashpoint/confirm/sold/{secret}`     | items sold (state `sold`), stored in the sales log         |
-| `GET /backend/cashpoint/self/{secret}`             | the cashpoint of the secret, card payment possible         |
-| `POST /backend/cashpoint/payment/{secret}`          | start a card payment at the SumUp Solo of the cashpoint    |
-| `GET /backend/cashpoint/payment/{secret}/{id}`      | status of the card payment (ask until no longer `pending`) |
-| `DELETE /backend/cashpoint/payment/{secret}/{id}`   | cancel the card payment at the Solo                        |
+| `GET /backend/cashpoint/export/sellers`             | all sellers                                                |
+| `GET /backend/cashpoint/export/items`               | all items                                                  |
+| `POST /backend/cashpoint/confirm/transfer`          | items handed over to the flea market (state `transfered`)  |
+| `POST /backend/cashpoint/confirm/sold`              | items sold (state `sold`), stored in the sales log         |
+| `GET /backend/cashpoint/self`                       | the cashpoint of the secret, card payment possible         |
+| `POST /backend/cashpoint/payment`                   | start a card payment at the SumUp Solo of the cashpoint    |
+| `GET /backend/cashpoint/payment/{id}`               | status of the card payment (ask until no longer `pending`) |
+| `DELETE /backend/cashpoint/payment/{id}`            | cancel the card payment at the Solo                        |
 
 Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
 *Verkaufslog*): time, cashpoint, its IP address and each reported id with its result and the item (name, price,
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
 its first report.
+
+The answer of `confirm/sold` has the result of each reported entry (`results`, in the order of the request), so the
+cashpoint can show which item was not sold. Two optional fields make reporting safe over a bad connection:
+
+- `client_sale_id`: id of the sale given by the cashpoint (e.g. a UUID). A sale reported again with the same id (the
+  answer got lost and the cashpoint repeats the request, or it sends its sales made while offline) is not booked
+  again; the answer is the one of the first report with `repeated: true`.
+- `sold_at`: time of the sale at the cashpoint (unix timestamp) for sales made while offline, at most 30 days ago
+  and 10 minutes ahead. It becomes the sold time of the items; the sales log shows it besides the time of the report.
+
+`confirm/transfer` (acceptance of the handed over items) answers with the result of each id as well (`transfered`,
+`already_transfered`, `unknown`, `invalid`). An item that is already transfered keeps the time of its first report,
+so reporting it again is harmless; the optional `transfered_at` is the time of an acceptance made while offline
+(same limits as `sold_at`).
+
+The cashpoint endpoints allow calls from every origin (CORS, `Access-Control-Allow-Origin: *`), so the cashpoint app
+can call them from the browser and from the Android app. They are authorized by the header `X-Cashpoint-Secret`, not by
+cookies, so this opens nothing else; all other endpoints send no CORS headers.
+
+### Cashpoint app
+
+The cash register is an app of its own (`cashpoint/`, see *Cashpoint app (development)*): a web application that runs
+in every browser (for tests without Android device) and as Android app (Capacitor). It is set up with the address of
+the website and the secret of its cashpoint (page *Kassen*), downloads all items and sellers and keeps them on the
+device (IndexedDB), together with its own sales and acceptances (page *Verlauf*: sums of cash and card, result of
+each sale and acceptance).
+
+- **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
+  item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
+  payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
+- **Scanning with the camera** (button *Scannen* on the pages *Kasse* and *Annahme*): the camera reads the barcode
+  (Code 39) of the labels, or a QR code with the same text, continuously; each label counts once while it stays in
+  front of the camera (beep and vibration). At the acceptance a scanned label opens its seller. The decoder (ZXing as
+  WebAssembly, `zxing-wasm`) is part of the app, the same in the browser and on Android, and works offline. The
+  camera needs a secure origin: the Android app, `https://` or `localhost` in the browser.
+- **Acceptance** (page *Annahme*, when the sellers hand over their items): choose the seller from the list (search
+  by name or number); the page lists all items of the seller with the sum of their prices. The open items (not yet
+  accepted, not sold) are all selected; items the seller did not bring are deselected, then *Spiele annehmen*
+  (`confirm/transfer` of the selected items). Only accepted items cost a listing fee (see *Fees*). Items without
+  label according to the website are marked.
+- **Online** every sale goes directly to the website (`confirm/sold` with `client_sale_id`); the answer tells which
+  items were sold, items not sold are listed and not charged. The data is downloaded again every 3 minutes and when an
+  unknown code is scanned.
+- **Offline mode**: if the website can not be reached (also during a sale), the app switches to the offline mode by
+  itself. Cash sales are then checked with the data on the device (an item sold offline counts as sold) and queued.
+  Every 15 seconds the app asks the website; as soon as it answers, the queued sales are sent (with `client_sale_id`
+  and `sold_at`) and the app is online again. Items sold meanwhile at another cashpoint are shown as conflict in the
+  history. The offline mode can also be switched on by hand (page *Einrichtung*), e.g. on a very slow connection.
+- **Card payment**: the app starts the payment, shows "Bitte am Terminal bezahlen" and asks for the status every
+  2 seconds until it is decided; it can be cancelled. If the connection breaks during a payment, the app keeps asking
+  (the result must not get lost) and does not switch to cash.
+- Acceptances use the same online / offline mode: offline they are queued and sent later (with `transfered_at`).
+- Switching to another website or cashpoint and deleting the data of the device are refused while sales or
+  acceptances are queued.
+
+Setting up the app by a QR code from the page *Kassen* is not implemented yet.
 
 ### Card payments with SumUp (optional)
 
@@ -78,17 +136,17 @@ The cashpoints can take card payments at a **SumUp Solo** (SumUp Cloud API; the 
 Flow (`PaymentService`):
 
 1. The cashpoint sends the items (`{"items": [{"id": 3}, {"id": 4, "donation": 150}]}`) to
-   `POST /backend/cashpoint/payment/{secret}`. Only if every item can be sold (same rules as `confirm/sold`), the
+   `POST /backend/cashpoint/payment`. Only if every item can be sold (same rules as `confirm/sold`), the
    items are **reserved** for this payment and the amount (prices and donations) goes to the Solo of the cashpoint;
    otherwise HTTP 409 with the result of each item. While reserved, other cashpoints get the result `reserved` for
    these items (cash and card), except `multi_sale` items.
-2. The cashpoint asks `GET /backend/cashpoint/payment/{secret}/{id}` about every 2 seconds until the status is no
+2. The cashpoint asks `GET /backend/cashpoint/payment/{id}` about every 2 seconds until the status is no
    longer `pending`. The backend learns the result by the webhook of SumUp (`POST /backend/sumup/webhook`, the
    `return_url` of the checkout; only set if the backend is called over HTTPS, as SumUp calls only public HTTPS URLs)
    and asks SumUp itself while the cashpoint asks (at most every 2 seconds per payment). The webhook is only a hint:
    the result is always looked up at SumUp.
 3. `successful`: the items are sold, the sales log shows the report with the cashpoint and the card payment.
-   `failed`: declined, cancelled (`DELETE …/payment/{secret}/{id}`, possible while the Solo waits for the card or
+   `failed`: declined, cancelled (`DELETE …/payment/{id}`, possible while the Solo waits for the card or
    PIN) or not started at the Solo within 2 minutes; the reservation ends. `error`: SumUp did not accept the payment,
    e.g. Solo offline (`reader_offline`) or a payment started at it within the last minute (`reader_busy`).
 
@@ -127,7 +185,7 @@ value in brackets):
 - **limit of the sellers**: the maximum desired number of items (300; registration, and how many more than entered
   in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
   mail, the start page names this number) and the day after which the limit of new sellers is reset to their number
-  of items (no reset; job `DELETE /backend/seller/limit/{secret}`)
+  of items (no reset; job `DELETE /backend/seller/limit`)
 - **prices of the items**: optional minimum and maximum price (none; steps of 50 cent). Without them only the
   technical limits apply: 0,50 € (steps of 50 cent) to 327,50 € (the column `item.price` is a `SMALLINT`). The limits
   are checked when an item is created or changed; prices saved before stay, but when the seller changes such an item
@@ -136,10 +194,11 @@ value in brackets):
 - **card payments with SumUp**: API key, merchant code, app id and affiliate key of the SumUp account (empty: no
   card payments, see *Card payments with SumUp*); API key and affiliate key are hidden like passwords and masked in
   the log
-- **access key**: the preshared secret `{secret}` of the job `DELETE /backend/seller/limit/{secret}` (the cashpoints have
-  their own secrets, page *Kassen*); a secret never saved is generated at once (40 hex digits), so the endpoint is
-  never open. 8 to 128 characters: letters, digits and `. _ ~ -` (it is part of the URL path). The page shows the
-  resulting URL; the key is hidden like a password and can be shown, copied and generated anew (icon buttons with
+- **access key**: the preshared secret of the job `DELETE /backend/seller/limit`, sent in the header `X-Job-Secret`
+  (not in the path, which is written to the access logs; the cashpoints have their own secrets, page *Kassen*); a
+  secret never saved is generated at once (40 hex digits), so the endpoint is never open. 8 to 128 characters:
+  letters, digits and `. _ ~ -`. The page shows the call with the header, e.g.
+  `curl -X DELETE -H 'X-Job-Secret: …' https://…/backend/seller/limit` for a cron job; the key is hidden like a password and can be shown, copied and generated anew (icon buttons with
   tooltip; replacing the key asks first, a new value takes effect when saved). The API never sends it to the
   frontend except to the admin; the log masks it.
 - **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of
@@ -183,7 +242,10 @@ is the time of the first sale.
 The admin defines the fees for items on the page *Gebühren* (table `fee_rule`). A rule has a type, a price range and
 a fixed fee and / or a fee in percent of the price. The type is either
 
-- *Einstellgebühr* (`listing`): due for every item of a seller, sold or not, or
+- *Einstellgebühr* (`listing`): due for every item of a seller accepted at the handover (page *Annahme* of the
+  cashpoint app), sold or not. A sold item counts as accepted anyway (a forgotten acceptance costs nothing); items
+  not handed over or deselected at the acceptance cost nothing. The item list for the handover (PDF) shows the
+  listing fee for the case that all items are accepted. Or
 - *Verkaufsgebühr* (`sale`): due for every sale, calculated on the price plus the donation of the sale.
 
 For each type, the fee of an item is the sum of **all** rules of this type whose range contains the price of the
@@ -289,9 +351,11 @@ It runs only with `APP_ENV=dev` and the local database container (`host=db` in `
 | Mails         | http://localhost:8025 (Mailpit catches all outgoing mails)                     |
 | phpMyAdmin    | http://localhost:8081 (logged in automatically as root)                        |
 | Database      | `localhost:3306`, database/user/password `sellhive`, root password `root`      |
-| Cashpoint API | secret on the page *Einstellungen* (generated), e.g. `/backend/cashpoint/export/sellers/{secret}` |
+| Cashpoint app | http://localhost:5174 (address of the website: `http://localhost:8080`, secret: page *Kassen*) |
+| Cashpoint API | header `X-Cashpoint-Secret` with the secret of a cashpoint (page *Kassen*), e.g. `GET /backend/cashpoint/export/sellers` |
 
-Ports can be changed with the environment variables `FRONTEND_PORT`, `APP_PORT`, `DB_PORT`, `MAILPIT_PORT` and `PMA_PORT`.
+Ports can be changed with the environment variables `FRONTEND_PORT`, `CASHPOINT_PORT`, `APP_PORT`, `DB_PORT`,
+`MAILPIT_PORT` and `PMA_PORT`.
 
 ### Frontend
 
@@ -319,6 +383,44 @@ docker compose run --rm --no-deps frontend npm install <package>                
 
 The base URL of the REST API can be set at build time with `VITE_API_BASE_URL` (default: same origin and directory).
 The backend would then additionally need CORS headers and a `SameSite=None` session cookie.
+
+### Cashpoint app (development)
+
+The cashpoint app (`cashpoint/`, see *Cashpoint app*) is a Vue 3 application in TypeScript like the frontend, built
+with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/android/`, an Android Studio project).
+
+| File / directory               | Content                                                                         |
+|--------------------------------|---------------------------------------------------------------------------------|
+| `src/api.ts`, `types.ts`       | calls of the cashpoint endpoints; unreachable website (network, timeout, 502–504) vs. error answers |
+| `src/register.ts`              | the cashpoint: connection, online / offline mode, queue of the offline sales and acceptances, sync |
+| `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales, acceptances            |
+| `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
+| `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
+| `src/views/`                   | *Kasse* (selling, card payment), *Annahme*, *Verlauf*, *Einrichtung*            |
+| `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
+
+The container `cashpoint` runs the Vite dev server on http://localhost:5174. It has no proxy: the app calls the
+website at the address entered in the app, e.g. `http://localhost:8080` (the `app` container), exactly like the
+Android app (CORS, see *Cashpoint Connection*). For a test with a real cashpoint, create one on the page *Kassen*.
+
+```
+docker compose logs -f cashpoint                                                   # dev server log
+docker compose run --rm --no-deps cashpoint npm test                               # unit tests (Vitest)
+docker compose run --rm --no-deps cashpoint npm run build                          # type check + build into cashpoint/dist
+docker compose run --rm --no-deps cashpoint npx cap sync android                   # copy the build into the Android project
+```
+
+Android app: needs Android Studio (with the Android SDK) on the computer, not in Docker. After `npm run build` and
+`npx cap sync android` (both above), open `cashpoint/android` in Android Studio and run it on a device or emulator,
+or build an APK (*Build › Generate Signed App Bundle or APK*) to install on the cash register tablets. The app loads
+nothing from the internet except the website: all of it is in the APK.
+
+- the website must be reachable over **HTTPS** from the Android app (Android blocks plain HTTP by default, and the
+  WebView of Capacitor runs on `https://localhost`); for a test on a device against the dev environment use a tunnel
+  with HTTPS or the browser of the device (http://<computer>:5174 works there, but only with the IP address: the Vite
+  dev server refuses other host names); the camera scanner does not work there (no secure origin)
+- Capacitor and its Android project are updated together (`npm install @capacitor/core@latest …` and
+  `npx cap migrate`), not by Dependabot
 
 ### Logs
 

@@ -199,6 +199,7 @@ function countText(report: SaleReport): string {
               <span class="text-body-secondary ms-2">
                 Meldung {{ report.id }}<template v-if="report.cashpoint_name"> von {{ report.cashpoint_name }}</template><template
                   v-if="report.client_ip"> ({{ report.client_ip }})</template><template
+                  v-if="report.sold_at">, offline verkauft {{ dateTime.format(new Date(report.sold_at)) }}</template><template
                   v-if="report.payment">, Kartenzahlung {{ formatPrice(report.payment.amount) }}<template
                   v-if="report.payment.transaction_code"> ({{ report.payment.transaction_code }})</template></template>:
                 {{ countText(report) }}

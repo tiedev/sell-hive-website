@@ -122,7 +122,7 @@ class FeeServiceTest extends TestCase
     public function testSettleUnsoldItem(): void
     {
         $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
-        $settled = FeeService::settleItem(400, [], $rules);
+        $settled = FeeService::settleItem(400, [], $rules, true);
         // listing fee only: 3 % of 4 € = 12 ct
         $this->assertEquals(['sales' => 0, 'listing_fee' => 12, 'sale_fee' => 0, 'fee' => 12, 'revenue' => 0, 'donation' => 0], $settled);
     }
@@ -131,7 +131,7 @@ class FeeServiceTest extends TestCase
     {
         $rules = [self::rule(0, null, 0, 10, self::SALE)];
         // 10 € + 1,50 € donation: 10 % of 11,50 €
-        $settled = FeeService::settleItem(1000, [[1000, 150]], $rules);
+        $settled = FeeService::settleItem(1000, [[1000, 150]], $rules, true);
         $this->assertEquals(115, $settled['sale_fee']);
         $this->assertEquals(1000, $settled['revenue']);
         $this->assertEquals(150, $settled['donation']);
@@ -141,15 +141,15 @@ class FeeServiceTest extends TestCase
     {
         // sale fee of 1 € only above 5 €: 5 € without donation is not above, 5 € + 1 € donation is
         $rules = [self::rule(500, null, 100, 0, self::SALE)];
-        $this->assertEquals(0, FeeService::settleItem(500, [[500, 0]], $rules)['sale_fee']);
-        $this->assertEquals(100, FeeService::settleItem(500, [[500, 100]], $rules)['sale_fee']);
+        $this->assertEquals(0, FeeService::settleItem(500, [[500, 0]], $rules, true)['sale_fee']);
+        $this->assertEquals(100, FeeService::settleItem(500, [[500, 100]], $rules, true)['sale_fee']);
     }
 
     public function testMultiSaleChargesListingFeeOnceAndSaleFeePerSale(): void
     {
         $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
         // 2 € item sold three times with 0,50 €, no and 0,25 € donation; rounded per sale: 25 + 20 + 22,5 -> 23
-        $settled = FeeService::settleItem(200, [[200, 50], [200, 0], [200, 25]], $rules);
+        $settled = FeeService::settleItem(200, [[200, 50], [200, 0], [200, 25]], $rules, true);
         $this->assertEquals(3, $settled['sales']);
         $this->assertEquals(6, $settled['listing_fee']);
         $this->assertEquals(68, $settled['sale_fee']);
@@ -162,9 +162,21 @@ class FeeServiceTest extends TestCase
     {
         // price changed to 3 € after a sale for 2 €: listing fee on the current price, revenue of the sale
         $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
-        $settled = FeeService::settleItem(300, [[200, 0]], $rules);
+        $settled = FeeService::settleItem(300, [[200, 0]], $rules, true);
         $this->assertEquals(9, $settled['listing_fee']);
         $this->assertEquals(20, $settled['sale_fee']);
         $this->assertEquals(200, $settled['revenue']);
+    }
+
+    public function testListingFeeOnlyForAcceptedItems(): void
+    {
+        $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
+        // not handed over (or deselected at the acceptance): no fee at all
+        $this->assertEquals(['sales' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'fee' => 0, 'revenue' => 0, 'donation' => 0],
+            FeeService::settleItem(400, [], $rules, false));
+        // sold without acceptance at the cashpoint: it was there, so the listing fee is due
+        $settled = FeeService::settleItem(400, [[400, 0]], $rules, false);
+        $this->assertEquals(12, $settled['listing_fee']);
+        $this->assertEquals(40, $settled['sale_fee']);
     }
 }

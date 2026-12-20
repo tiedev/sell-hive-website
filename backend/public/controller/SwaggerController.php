@@ -29,6 +29,20 @@ use Slim\Routing\RouteContext;
  *     name="PHPSESSID",
  *     description="PHP session cookie, set by the server on the first request and authenticated by POST /backend/auth (login as seller or admin). Required by all endpoints except those marked without authorization. Whether the admin is required, is noted in the summary; a missing or wrong session is answered with HTTP status 403."
  * )
+ * @OA\SecurityScheme(
+ *     securityScheme="cashpointSecret",
+ *     type="apiKey",
+ *     in="header",
+ *     name="X-Cashpoint-Secret",
+ *     description="secret of a cashpoint (page Kassen, generated when the cashpoint is created), required by the cashpoint endpoints; a header and not part of the path, so it is not written to the access logs. A missing or wrong secret is answered with HTTP status 403."
+ * )
+ * @OA\SecurityScheme(
+ *     securityScheme="jobSecret",
+ *     type="apiKey",
+ *     in="header",
+ *     name="X-Job-Secret",
+ *     description="preshared secret of the scheduled jobs (setting on the page Einstellungen, generated at first); a header and not part of the path, so it is not written to the access logs. A missing or wrong secret is answered with HTTP status 403."
+ * )
  * @OA\Tag(name="auth", description="login, logout and session")
  * @OA\Tag(name="seller", description="registration of sellers, their limit of items, management of sellers (admin)")
  * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")
@@ -39,10 +53,10 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
  *     name="cashpoint",
- *     description="connection of the electronic cash registers: {secret} is the secret of a cashpoint (page Kassen, generated when the cashpoint is created; stored with its sales), a call with an invalid secret is answered with HTTP status 403. Invalid entries do not abort a report of sold items: they are skipped, counted in the result and logged. Card payments (optional): the cashpoint starts a payment at its SumUp Solo, asks for the status until it is no longer pending, the items are sold when SumUp reports the payment as successful."
+ *     description="connection of the electronic cash registers: authorized by the secret of a cashpoint in the header X-Cashpoint-Secret (page Kassen, generated when the cashpoint is created; the cashpoint is stored with its sales), a call with a missing or invalid secret is answered with HTTP status 403. Invalid entries do not abort a report of sold items: they are skipped, counted in the result and logged. Card payments (optional): the cashpoint starts a payment at its SumUp Solo, asks for the status until it is no longer pending, the items are sold when SumUp reports the payment as successful."
  * )
  * @OA\Tag(name="cashpoints", description="cashpoints with their own secret, SumUp Solo terminals and their assignment, card payments (admin, page Kassen)")
- * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret of the jobs (setting on the page Einstellungen, generated at first)")
+ * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret of the jobs in the header X-Job-Secret (setting on the page Einstellungen, generated at first)")
  *
  * @OA\Schema(
  *     schema="PhpDateTime",
@@ -97,8 +111,8 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="too_much_items_message", type="boolean", description="notice on the start page: no more limit increases (default false)"),
  *     @OA\Property(property="seller_limit_max_step", type="integer", minimum=1, maximum=1000, example=300, description="a seller may ask for at most this many items on the registration, or this many more than he has in a limit request (default 300)"),
  *     @OA\Property(property="seller_limit_auto_accept", type="integer", minimum=0, maximum=1000, example=10, description="a limit up to this value is granted at once on the registration, a higher request is sent to the admin (default 10)"),
- *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)"),
- *     @OA\Property(property="seller_limit_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}; generated if never saved"),
+ *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit resets their limit to their number of items; null: no reset (default)"),
+ *     @OA\Property(property="seller_limit_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret of the scheduled jobs (header X-Job-Secret of DELETE /backend/seller/limit)"),
  *     @OA\Property(property="sepa_debtor_name", type="string", maxLength=70, description="account holder of the organizer for the SEPA export of the payouts (default empty)"),
  *     @OA\Property(property="sepa_debtor_iban", type="string", nullable=true, description="IBAN of the organizer, spaces allowed, stored without spaces in upper case (default null)"),
  *     @OA\Property(property="sepa_debtor_bic", type="string", nullable=true, description="BIC of the bank of the organizer, 8 or 11 characters; null: IBAN only (default)"),
@@ -119,7 +133,7 @@ use Slim\Routing\RouteContext;
  *     schema="Cashpoint",
  *     @OA\Property(property="id", type="integer"),
  *     @OA\Property(property="name", type="string", example="Kasse 1"),
- *     @OA\Property(property="secret", type="string", description="secret {secret} of the cashpoint endpoints for this cashpoint"),
+ *     @OA\Property(property="secret", type="string", description="secret of this cashpoint for the cashpoint endpoints (header X-Cashpoint-Secret)"),
  *     @OA\Property(property="sumup_reader_id", type="string", nullable=true, description="assigned SumUp Solo (reader id), null: none")
  * )
  * @OA\Schema(

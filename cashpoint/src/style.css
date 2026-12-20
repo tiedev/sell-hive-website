@@ -1,0 +1,43 @@
+/* touch devices: large enough controls, no zoom on double tap */
+html {
+  touch-action: manipulation;
+}
+
+body {
+  /* Android: content not below the status bar / navigation bar */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.total {
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.btn-pay {
+  min-height: 4rem;
+  font-size: 1.25rem;
+}
+
+.code-input {
+  font-size: 1.5rem;
+}
+
+/* navbar: a long name of the cashpoint is shortened, the status and the menu button stay visible */
+.navbar .brand {
+  min-width: 0;
+  max-width: calc(100% - 11rem);
+}
+
+/* burger menu: the pages as large touch targets */
+@media (max-width: 767.98px) {
+  .navbar-collapse .nav-link {
+    padding: 0.75rem 0.5rem;
+    font-size: 1.1rem;
+  }
+}
