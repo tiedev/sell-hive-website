@@ -302,7 +302,6 @@ export interface Settings {
   settlement_organizer: string // settlement PDF: organizer with address ('' : line left out)
   settlement_title: string
   settlement_notice: string // below the items
-  settlement_fee_note: string // in brackets after the sale fee, e.g. "inkl. 19 % USt"
   settlement_vat_percent: number // VAT rate contained in the fees, column of the overview (0: no column)
   settlement_transfer_until: string | null // Y-m-d, null: no date in the sentence of the transfer
 }

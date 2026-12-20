@@ -89,8 +89,8 @@ value in brackets):
   buttons with tooltip; replacing a key asks first, new values take effect when saved). The API never sends them to the frontend except to the admin; the log masks them.
 - **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of
   the payouts (see below)
-- **settlement PDF**: organizer with address, title, notice below the items, addition to the sale fee (e.g. VAT), VAT
-  rate contained in the fees (default 19, 0: no VAT column) and the date of the transfer (empty: without date) of the
+- **settlement PDF**: organizer with address, title, notice below the items, VAT rate contained in the fees (default
+  19: "inkl. 19 % MwSt." after both fees and a VAT column in the overview; 0: neither) and the date of the transfer (empty: without date) of the
   settlements (see below)
 
 Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration

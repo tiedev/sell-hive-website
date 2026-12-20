@@ -17,7 +17,7 @@ class SettlementPdf
     private string $today;
 
     /**
-     * @param array $texts organizer, title, notice, fee_note, transfer_until (Y-m-d or null), vat_percent (int, 0: no
+     * @param array $texts organizer, title, notice, transfer_until (Y-m-d or null), vat_percent (int, 0: no
      *     VAT column), from the settings
      * @param string $today Y-m-d, date of the settlement
      * @param bool $compress false: uncompressed (readable text, for tests)
@@ -46,7 +46,7 @@ class SettlementPdf
     {
         $withDonations = array_sum(array_column($settlements, 'donation')) > 0;
         $vatPercent = $this->texts['vat_percent'];
-        $inclVat = $vatPercent > 0 ? "\n(inkl. " . $vatPercent . ' % MwSt.)' : '';
+        $inclVat = $vatPercent > 0 ? "\n(" . self::inclVat($vatPercent) . ')' : '';
         $columns = [['Nr.', 14, 'R'], ['Name', 0, 'L'], ['IBAN', 50, 'L'], ['Umsatz', 25, 'R']];
         if ($withDonations) {
             $columns[] = ['Spenden', 23, 'R'];
@@ -192,9 +192,10 @@ class SettlementPdf
         if ($settlement['donation'] > 0) {
             $this->tableRow($columns, ['zuzüglich Spenden', self::money($settlement['donation'])], 11, 8);
         }
-        $this->tableRow($columns, ['abzüglich Einstellgebühren', self::money(-$settlement['listing_fee'])], 11, 8);
-        $feeNote = $this->texts['fee_note'] !== '' ? ' (' . $this->texts['fee_note'] . ')' : '';
-        $this->tableRow($columns, ['abzüglich Verkaufsprovision' . $feeNote, self::money(-$settlement['sale_fee'])], 11, 8);
+        $inclVat = self::inclVat($this->texts['vat_percent']);
+        $inclVat = $inclVat !== '' ? ' (' . $inclVat . ')' : '';
+        $this->tableRow($columns, ['abzüglich Einstellgebühren' . $inclVat, self::money(-$settlement['listing_fee'])], 11, 8);
+        $this->tableRow($columns, ['abzüglich Verkaufsprovision' . $inclVat, self::money(-$settlement['sale_fee'])], 11, 8);
         $this->tableRow($columns, [$settlement['amount'] > 0 ? 'Auszahlungsbetrag' : 'Saldo',
             self::money($settlement['amount'])], 11, 8, true);
 
@@ -278,6 +279,12 @@ class SettlementPdf
     public static function date(string $date): string
     {
         return DateTimeImmutable::createFromFormat('!Y-m-d', $date)->format('d.m.Y');
+    }
+
+    /** "inkl. 19 % MwSt.", '' at 0 %: addition to the fees in the overview and the settlements */
+    public static function inclVat(int $percent): string
+    {
+        return $percent > 0 ? 'inkl. ' . $percent . ' % MwSt.' : '';
     }
 
     /** VAT contained in a gross amount in cent, rounded: 119 at 19 % -> 19 */

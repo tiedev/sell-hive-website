@@ -9,7 +9,6 @@ class SettlementPdfTest extends TestCase
         'organizer' => 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen',
         'title' => 'Abrechnung Spieleflohmarkt',
         'notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
-        'fee_note' => 'inkl. 19 % USt',
         'transfer_until' => '2027-03-01',
         'vat_percent' => 19,
     ];
@@ -93,6 +92,8 @@ class SettlementPdfTest extends TestCase
         $this->assertSame(89, SettlementPdf::vat(560, 19)); // 89.41
         $this->assertSame(19, SettlementPdf::vat(119, 19));
         $this->assertSame(0, SettlementPdf::vat(560, 0));
+        $this->assertSame('inkl. 19 % MwSt.', SettlementPdf::inclVat(19));
+        $this->assertSame('', SettlementPdf::inclVat(0));
         $this->assertSame(37, SettlementPdf::vat(560, 7)); // 36.64
     }
 
@@ -155,7 +156,7 @@ class SettlementPdfTest extends TestCase
                      'Abrechnung – Übersicht aller Verkäufer', 'Summe \\(2 Verkäufer\\)', 'DE89 3704 0044 0532 0130 00',
                      'Hinweis: IBAN fehlt oder ist ungültig', 'Anbieter/in Nr. 047 · Datum: 20.02.2027',
                      'Faulenstraße 69a', '28195 Bremen', 'MwSt. 19 %', '\\(inkl. 19 % MwSt.\\)', '0,89 €', '0,21 €', '1,10 €', 'Spiel D', 'zurückgegeben',
-                     'zuzüglich Spenden', 'abzüglich Verkaufsprovision \\(inkl. 19 % USt\\)', '–3,80 €', 'Auszahlungsbetrag',
+                     'zuzüglich Spenden', 'abzüglich Einstellgebühren \\(inkl. 19 % MwSt.\\)', 'abzüglich Verkaufsprovision \\(inkl. 19 % MwSt.\\)', '–3,80 €', 'Auszahlungsbetrag',
                      '34,40 €', 'bis 01.03.2027 auf Ihr Konto', 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen',
                      'benötigen wir noch Ihre IBAN',
                  ] as $expected) {
@@ -169,8 +170,10 @@ class SettlementPdfTest extends TestCase
     {
         $pdf = new SettlementPdf(['vat_percent' => 0] + self::TEXTS, '2027-02-20', false);
         $pdf->addOverview(self::settlements(), []);
+        $pdf->addSeller(self::settlements()[0], null);
         $out = $pdf->output();
         $this->assertStringNotContainsString('MwSt.', $out);
+        $this->assertStringContainsString('(abzüglich Verkaufsprovision)', mb_convert_encoding($out, 'UTF-8', 'Windows-1252'));
         $this->assertStringContainsString('(Einstellgeb', $out);
     }
 

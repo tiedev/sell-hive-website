@@ -26,7 +26,6 @@ const form = reactive({
   settlement_organizer: '',
   settlement_title: '',
   settlement_notice: '',
-  settlement_fee_note: '',
   settlement_vat_percent: '',
   settlement_transfer_until: '',
 })
@@ -48,7 +47,6 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   settlement_organizer: 'Höchstens 150 Zeichen, ohne Zeilenumbruch.',
   settlement_title: 'Höchstens 150 Zeichen, ohne Zeilenumbruch.',
   settlement_notice: 'Höchstens 250 Zeichen, ohne Zeilenumbruch.',
-  settlement_fee_note: 'Höchstens 60 Zeichen.',
   settlement_vat_percent: 'Ganze Zahl von 0 bis 100.',
   settlement_transfer_until: 'Gültiges Datum oder leer.',
 }
@@ -71,7 +69,6 @@ function fill(settings: Settings): void {
   form.settlement_organizer = settings.settlement_organizer
   form.settlement_title = settings.settlement_title
   form.settlement_notice = settings.settlement_notice
-  form.settlement_fee_note = settings.settlement_fee_note
   form.settlement_vat_percent = String(settings.settlement_vat_percent)
   form.settlement_transfer_until = settings.settlement_transfer_until ?? ''
 }
@@ -114,7 +111,6 @@ async function save(): Promise<void> {
       settlement_organizer: form.settlement_organizer.trim(),
       settlement_title: form.settlement_title.trim(),
       settlement_notice: form.settlement_notice.trim(),
-      settlement_fee_note: form.settlement_fee_note.trim(),
       settlement_vat_percent: form.settlement_vat_percent.trim(),
       settlement_transfer_until: form.settlement_transfer_until || null,
     })
@@ -324,23 +320,16 @@ async function reset(): Promise<void> {
     </div>
 
     <div class="row g-3 mb-4">
-      <div class="col-md-6">
-        <label for="settingSettlementFeeNote" class="form-label">Zusatz zur Verkaufsprovision</label>
-        <input id="settingSettlementFeeNote" v-model="form.settlement_fee_note" type="text" class="form-control"
-               :class="state('settlement_fee_note')" maxlength="60">
-        <div class="invalid-feedback">{{ invalidTexts.settlement_fee_note }}</div>
-        <div class="form-text">
-          In Klammern: „abzüglich Verkaufsprovision ({{ form.settlement_fee_note.trim() || '…' }})“.
-        </div>
-      </div>
-      <div class="col-sm-6 col-md-2">
+      <div class="col-sm-5 col-md-4">
         <label for="settingSettlementVat" class="form-label">MwSt.-Satz (%)</label>
         <input id="settingSettlementVat" v-model="form.settlement_vat_percent" type="text" inputmode="numeric"
                class="form-control" :class="state('settlement_vat_percent')">
         <div class="invalid-feedback">{{ invalidTexts.settlement_vat_percent }}</div>
-        <div class="form-text">In den Gebühren enthalten, eigene Spalte in der Übersicht; 0: ohne.</div>
+        <div class="form-text">
+          In den Gebühren enthalten: „(inkl. {{ form.settlement_vat_percent.trim() || '…' }} % MwSt.)“, eigene Spalte in der Übersicht; 0: ohne.
+        </div>
       </div>
-      <div class="col-sm-6 col-md-4">
+      <div class="col-sm-7 col-md-5">
         <label for="settingSettlementTransferUntil" class="form-label">Überweisung bis</label>
         <input id="settingSettlementTransferUntil" v-model="form.settlement_transfer_until" type="date"
                class="form-control" :class="state('settlement_transfer_until')">
