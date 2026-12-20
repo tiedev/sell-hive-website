@@ -69,6 +69,15 @@ The IBAN is checked with its check digits and stored without spaces. The admin s
 *Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales
 log, item list, cashpoint export) show the mail address instead.
 
+### Login "angemeldet bleiben"
+
+With the checkbox *angemeldet bleiben* on the login form, the browser keeps the login in an HttpOnly cookie
+(`sellhive_login`, SameSite=Lax, Secure over HTTPS). Without session, the backend logs the user in again with it.
+The saved login ends with the active logout, after its lifetime from the login (configuration `login.rememberAdmin`,
+default `PT2H`, and `login.rememberSeller`, default `P7D`, as ISO 8601 durations), when the seller requests a new
+password or is deleted, and for the admin when `admin.active` is off. The table `login_token` keeps only the SHA-256
+hash of the secret part of the cookie. The session cookie itself is HttpOnly and SameSite=Lax as well.
+
 ### Settings
 
 The admin manages on the page *Einstellungen* (stored in the table `config`, a setting never saved has the default
@@ -435,6 +444,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | donations and multiple sales (table `item_sale`, new columns) | see below            |
 | seller profile (address, IBAN; name optional) | see below                            |
 | settings (table `config`, if missing)    | see below                                 |
+| login "angemeldet bleiben" (table `login_token`) | see below                          |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -562,5 +572,25 @@ CREATE TABLE IF NOT EXISTS `config`
     `updated_at` TIMESTAMP NULL,
     PRIMARY KEY (`id`),
     UNIQUE INDEX `config_key_unique` (`key`)
+) ENGINE=InnoDB;
+```
+
+Login "angemeldet bleiben": until the table exists, logins with the checkbox fail (500); logins without it work.
+
+```sql
+CREATE TABLE `login_token`
+(
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `fk_seller_id` INTEGER,
+    `selector` CHAR(24) NOT NULL,
+    `validator_hash` CHAR(64) NOT NULL,
+    `expires_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `created_at` TIMESTAMP NULL,
+    `updated_at` TIMESTAMP NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `login_token_selector_unique` (`selector`),
+    INDEX `login_token_fi_81c4f6` (`fk_seller_id`),
+    CONSTRAINT `login_token_fk_81c4f6`
+        FOREIGN KEY (`fk_seller_id`) REFERENCES `seller` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 ```

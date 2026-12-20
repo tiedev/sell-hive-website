@@ -73,7 +73,9 @@ export const api = {
 
   // session
   auth: () => get<AuthState>('backend/auth'),
-  login: (mail: string, password: string) => post<LoginResult>('backend/auth', { mail, password }),
+  /** remember: saved login in this browser ("angemeldet bleiben", HttpOnly cookie of the backend) */
+  login: (mail: string, password: string, remember = false) =>
+    post<LoginResult>('backend/auth', { mail, password, remember }),
   logout: () => del<void>('backend/auth'),
   remind: (mail: string) => post<{ mailed: boolean }>('backend/auth/remind', { mail }),
   register: (input: RegisterInput) => post<RegisterResult>('backend/seller', input),

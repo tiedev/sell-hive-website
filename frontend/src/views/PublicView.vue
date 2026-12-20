@@ -11,13 +11,15 @@ import type { RegisterInput, RegisterResult } from '../types'
 const router = useRouter()
 
 // --- login -------------------------------------------------------------------------
-const login = reactive({ mail: '', password: '' })
+const login = reactive({ mail: '', password: '', remember: false })
 const loginFailed = ref(false)
 const loginRemindVisible = ref(false)
+const rememberTitle = 'Nur auf eigenen Geräten: Du bleibst in diesem Browser angemeldet, bis Du Dich abmeldest oder '
+  + 'die gespeicherte Anmeldung abläuft.'
 
 async function doLogin(): Promise<void> {
   try {
-    const result = await api.login(login.mail, login.password)
+    const result = await api.login(login.mail, login.password, login.remember)
     if (result.login) {
       const role = result.admin ? 'admin' : 'seller'
       await setRole(role)
@@ -190,9 +192,15 @@ async function doRegister(): Promise<void> {
                    :class="{ 'is-invalid': loginFailed }" placeholder="Passwort" title="Passwort:"
                    autocomplete="current-password">
           </div>
-          <button type="submit" class="btn btn-primary btn-sm me-1">einloggen</button>
-          <button v-if="loginRemindVisible" type="button" class="btn btn-outline-secondary btn-sm"
-                  @click="doRemind(login.mail)">Passwort zusenden?</button>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">einloggen</button>
+            <button v-if="loginRemindVisible" type="button" class="btn btn-outline-secondary btn-sm"
+                    @click="doRemind(login.mail)">Passwort zusenden?</button>
+            <div class="form-check ms-auto mb-0" :title="rememberTitle">
+              <input id="loginRemember" v-model="login.remember" type="checkbox" class="form-check-input">
+              <label class="form-check-label" for="loginRemember">angemeldet bleiben</label>
+            </div>
+          </div>
         </form>
       </div>
 

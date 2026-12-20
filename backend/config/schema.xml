@@ -75,6 +75,23 @@
         </unique>
     </table>
 
+    <!-- saved login ("angemeldet bleiben"): the browser keeps selector and validator in a cookie, the table only the
+         SHA-256 hash of the validator; fk_seller_id null: the admin. Valid until expires_at, see LoginTokenService -->
+    <table name="login_token">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="fk_seller_id" type="integer"/>
+        <column name="selector" type="char" size="24" required="true"/>
+        <column name="validator_hash" type="char" size="64" required="true"/>
+        <column name="expires_at" type="timestamp" required="true"/>
+        <behavior name="timestampable"/>
+        <unique name="login_token_selector_unique">
+            <unique-column name="selector"/>
+        </unique>
+        <foreign-key foreignTable="seller" onDelete="cascade">
+            <reference local="fk_seller_id" foreign="id"/>
+        </foreign-key>
+    </table>
+
     <!-- fee for each item of a seller, depending on its price: all rules whose range contains the price apply -->
     <table name="fee_rule">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>

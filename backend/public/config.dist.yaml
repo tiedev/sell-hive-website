@@ -46,6 +46,11 @@ admin:
     password: need2configure
     mail: need2configure
 
+# saved login ("angemeldet bleiben" on the login form): lifetime from the login as ISO 8601 duration, e.g. PT2H, P7D
+login:
+    rememberAdmin: PT2H
+    rememberSeller: P7D
+
 validation:
     additionalAllowedChars: ÄÖÜäöü ß/_+&.-
     sellerName: ÄÖÜäöüß-
