@@ -96,7 +96,7 @@ cashpoint) was dropped: items are protected by their state – only items not ye
 
 At the end of the page *Einstellungen* the admin can delete all operational data, e.g. after the test phase before
 the real registration starts: all sellers with their print settings and PDFs (directory `pdf/`), all items, all sales
-and the sales log. The settings and the fee rules stay unchanged. The page asks first and then requires the
+and the sales log. The settings and the fee rules stay unchanged. The dialog requires the
 confirmation word `ZURÜCKSETZEN`; the word is checked only in the frontend, the endpoint `DELETE /backend/data`
 only requires the admin session (`DataResetService`). The rows are deleted in one transaction, the tables are not
 truncated: the ids go on, so a session of a deleted seller can never belong to a new seller. A seller still logged

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
-import { confirmDialog, errorDialog, infoDialog } from '../dialogs'
+import { errorDialog, infoDialog } from '../dialogs'
 import { session } from '../session'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
 
@@ -92,7 +92,7 @@ async function save(): Promise<void> {
   }
 }
 
-// --- reset of the operational data: security question, then the confirmation word -----------------------------
+// --- reset of the operational data: dialog with the confirmation word --------------------------------------------
 // the word is only checked here; the backend only requires the admin session
 const RESET_WORD = 'ZURÜCKSETZEN'
 const resetOpen = ref(false)
@@ -102,11 +102,6 @@ const resetWordInput = ref<HTMLInputElement>()
 const resetWordMatches = computed(() => resetWord.value.trim() === RESET_WORD)
 
 async function askReset(): Promise<void> {
-  const yes = await confirmDialog('Wirklich <b>alle Verkäufer, Spiele und Verkäufe</b> unwiderruflich löschen? '
-    + 'Einstellungen und Gebühren bleiben erhalten.')
-  if (!yes) {
-    return
-  }
   resetWord.value = ''
   resetOpen.value = true
   await nextTick()
@@ -261,8 +256,8 @@ async function reset(): Promise<void> {
 
   <BaseModal v-if="resetOpen" title="Daten zurücksetzen" @close="closeReset" @enter="reset">
     <p>
-      Zur Bestätigung bitte <b>{{ RESET_WORD }}</b> eintippen. Danach sind alle Verkäufer, Spiele und Verkäufe
-      endgültig gelöscht.
+      Wirklich <b>alle Verkäufer, Spiele und Verkäufe</b> unwiderruflich löschen? Einstellungen und Gebühren bleiben
+      erhalten. Zur Bestätigung bitte <b>{{ RESET_WORD }}</b> eintippen.
     </p>
     <label class="form-label" for="resetWord">Prüfwort</label>
     <input id="resetWord" ref="resetWordInput" v-model="resetWord" type="text" class="form-control"
