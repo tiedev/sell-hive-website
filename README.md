@@ -89,6 +89,8 @@ value in brackets):
   buttons with tooltip; replacing a key asks first, new values take effect when saved). The API never sends them to the frontend except to the admin; the log masks them.
 - **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of
   the payouts (see below)
+- **settlement PDF**: organizer with address, title, notice below the items, addition to the sale fee (e.g. VAT) and the
+  date of the transfer (empty: without date) of the settlements (see below)
 
 Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration
 file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the
@@ -163,6 +165,20 @@ On the page *Verkaufslog* the admin exports the payouts to the sellers as one SE
 - endpoints `GET /backend/sales/sepa` (preview) and `GET /backend/sales/sepa/xml?execution_date=YYYY-MM-DD`;
   the log contains only number and sum of the transfers. A unit test validates the file against the official schema
   (`backend/tests/fixtures/pain.001.001.09.xsd`, from iso20022.org)
+
+### Settlement PDF
+
+The button *Abrechnungen (PDF)* on the page *Verkaufslog* creates one PDF with
+
+- an overview of all sellers with items (landscape): number, name, IBAN, revenue, donations (only if there are any),
+  listing fees, sale fees, transfer amount and why there is no transfer (no balance, name or IBAN missing), with sums
+- then the settlement of every seller (portrait), each starting on a new page, so it can be handed out: items with
+  price and status (sold, sold n times, returned, not handed over), revenue, donations, listing fees, sale fees and
+  payout amount, and the sentence of the transfer with the IBAN – or why there is none
+
+The page *Verkäufer* creates the settlement of one seller (icon next to the pencil). The amounts are the same as on
+the page *Abrechnung* and in the SEPA export (`SettlementReportService`); the texts come from the settings. Endpoints
+`GET /backend/sales/settlements/pdf` and `GET /backend/seller/{id}/settlement/pdf` (admin); the PDF is not stored.
 
 ## Development
 

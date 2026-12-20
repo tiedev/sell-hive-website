@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import SepaExportModal from '../components/SepaExportModal.vue'
 import { api } from '../api'
+import { saveBlob } from '../download'
 import { errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
 import type { SaleReport, SaleReportItem, SaleResult } from '../types'
@@ -25,6 +26,22 @@ const loaded = ref(false)
 const loading = ref(false)
 /** dialog of the SEPA credit transfer of the payouts */
 const sepaOpen = ref(false)
+const pdfLoading = ref(false)
+
+/** settlement PDF of all sellers: overview (landscape), then one settlement per seller */
+async function downloadSettlements(): Promise<void> {
+  if (pdfLoading.value) {
+    return
+  }
+  pdfLoading.value = true
+  try {
+    saveBlob(await api.settlementsPdf(), `abrechnungen-${new Date().toISOString().slice(0, 10)}.pdf`)
+  } catch {
+    errorDialog()
+  } finally {
+    pdfLoading.value = false
+  }
+}
 const search = ref('')
 const onlyProblems = ref(false)
 
@@ -96,6 +113,11 @@ function countText(report: SaleReport): string {
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="mb-0">Verkaufslog</h1>
     <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary" :disabled="pdfLoading"
+              title="Übersicht aller Verkäufer und die Abrechnung jedes Verkäufers (je eine Seite zum Ausgeben) als PDF"
+              @click="downloadSettlements">
+        <span v-if="pdfLoading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Abrechnungen (PDF)
+      </button>
       <button type="button" class="btn btn-outline-primary" title="Auszahlungen an die Verkäufer als SEPA-XML exportieren"
               @click="sepaOpen = true">SEPA-Export</button>
       <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">aktualisieren</button>

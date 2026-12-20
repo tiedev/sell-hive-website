@@ -23,6 +23,11 @@ const form = reactive({
   sepa_debtor_iban: '',
   sepa_debtor_bic: '',
   sepa_remittance: '',
+  settlement_organizer: '',
+  settlement_title: '',
+  settlement_notice: '',
+  settlement_fee_note: '',
+  settlement_transfer_until: '',
 })
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
@@ -39,6 +44,11 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   sepa_debtor_iban: 'Gültige IBAN oder leer.',
   sepa_debtor_bic: '8 oder 11 Zeichen oder leer.',
   sepa_remittance: '1 bis 100 Zeichen.',
+  settlement_organizer: 'Höchstens 150 Zeichen, ohne Zeilenumbruch.',
+  settlement_title: 'Höchstens 150 Zeichen, ohne Zeilenumbruch.',
+  settlement_notice: 'Höchstens 250 Zeichen, ohne Zeilenumbruch.',
+  settlement_fee_note: 'Höchstens 60 Zeichen.',
+  settlement_transfer_until: 'Gültiges Datum oder leer.',
 }
 
 function fill(settings: Settings): void {
@@ -56,6 +66,11 @@ function fill(settings: Settings): void {
   form.sepa_debtor_iban = settings.sepa_debtor_iban ?? ''
   form.sepa_debtor_bic = settings.sepa_debtor_bic ?? ''
   form.sepa_remittance = settings.sepa_remittance
+  form.settlement_organizer = settings.settlement_organizer
+  form.settlement_title = settings.settlement_title
+  form.settlement_notice = settings.settlement_notice
+  form.settlement_fee_note = settings.settlement_fee_note
+  form.settlement_transfer_until = settings.settlement_transfer_until ?? ''
 }
 
 onMounted(async () => {
@@ -93,6 +108,11 @@ async function save(): Promise<void> {
       sepa_debtor_iban: form.sepa_debtor_iban.trim() || null,
       sepa_debtor_bic: form.sepa_debtor_bic.trim() || null,
       sepa_remittance: form.sepa_remittance.trim(),
+      settlement_organizer: form.settlement_organizer.trim(),
+      settlement_title: form.settlement_title.trim(),
+      settlement_notice: form.settlement_notice.trim(),
+      settlement_fee_note: form.settlement_fee_note.trim(),
+      settlement_transfer_until: form.settlement_transfer_until || null,
     })
     result.value = answer
     if (answer.valid && answer.settings) {
@@ -268,6 +288,53 @@ async function reset(): Promise<void> {
       <div class="form-text">
         Die Verkäufernummer wird angehängt, z. B. „{{ form.sepa_remittance.trim() }} Verkäufer-Nr. 13“. Umlaute werden
         in der Datei umgeschrieben (ä → ae).
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Abrechnung der Verkäufer (PDF)</h2>
+    <p class="small text-muted">
+      Texte der Abrechnungen, die auf den Seiten „Verkaufslog“ (alle Verkäufer) und „Verkäufer“ (ein Verkäufer) als PDF
+      erzeugt werden. Leere Felder werden weggelassen.
+    </p>
+
+    <div class="mb-3">
+      <label for="settingSettlementOrganizer" class="form-label">Veranstalter mit Anschrift</label>
+      <input id="settingSettlementOrganizer" v-model="form.settlement_organizer" type="text" class="form-control"
+             :class="state('settlement_organizer')" maxlength="150">
+      <div class="invalid-feedback">{{ invalidTexts.settlement_organizer }}</div>
+    </div>
+
+    <div class="mb-3">
+      <label for="settingSettlementTitle" class="form-label">Titel</label>
+      <input id="settingSettlementTitle" v-model="form.settlement_title" type="text" class="form-control"
+             :class="state('settlement_title')" maxlength="150">
+      <div class="invalid-feedback">{{ invalidTexts.settlement_title }}</div>
+      <div class="form-text">Darunter folgen Verkäufernummer, Name und Datum.</div>
+    </div>
+
+    <div class="mb-3">
+      <label for="settingSettlementNotice" class="form-label">Hinweis unter den Spielen</label>
+      <input id="settingSettlementNotice" v-model="form.settlement_notice" type="text" class="form-control"
+             :class="state('settlement_notice')" maxlength="250">
+      <div class="invalid-feedback">{{ invalidTexts.settlement_notice }}</div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-sm-7">
+        <label for="settingSettlementFeeNote" class="form-label">Zusatz zur Verkaufsprovision</label>
+        <input id="settingSettlementFeeNote" v-model="form.settlement_fee_note" type="text" class="form-control"
+               :class="state('settlement_fee_note')" maxlength="60">
+        <div class="invalid-feedback">{{ invalidTexts.settlement_fee_note }}</div>
+        <div class="form-text">
+          In Klammern: „abzüglich Verkaufsprovision ({{ form.settlement_fee_note.trim() || '…' }})“.
+        </div>
+      </div>
+      <div class="col-sm-5">
+        <label for="settingSettlementTransferUntil" class="form-label">Überweisung bis</label>
+        <input id="settingSettlementTransferUntil" v-model="form.settlement_transfer_until" type="date"
+               class="form-control" :class="state('settlement_transfer_until')">
+        <div class="invalid-feedback">{{ invalidTexts.settlement_transfer_until }}</div>
+        <div class="form-text">„Wir überweisen den Betrag bis … auf Ihr Konto“; leer: ohne Datum.</div>
       </div>
     </div>
 

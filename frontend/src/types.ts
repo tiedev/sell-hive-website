@@ -299,6 +299,11 @@ export interface Settings {
   sepa_debtor_iban: string | null
   sepa_debtor_bic: string | null // null: IBAN only
   sepa_remittance: string // remittance information, the seller number is appended
+  settlement_organizer: string // settlement PDF: organizer with address ('' : line left out)
+  settlement_title: string
+  settlement_notice: string // below the items
+  settlement_fee_note: string // in brackets after the sale fee, e.g. "inkl. 19 % USt"
+  settlement_transfer_until: string | null // Y-m-d, null: no date in the sentence of the transfer
 }
 
 export type SettingField = keyof Settings

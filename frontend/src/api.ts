@@ -128,4 +128,8 @@ export const api = {
   /** pain.001 XML; ApiError 409: account of the organizer incomplete or no transfers */
   sepaXml: (executionDate: string) =>
     getBlob(`backend/sales/sepa/xml?execution_date=${encodeURIComponent(executionDate)}`),
+  /** settlement PDF: overview of all sellers, then one settlement per seller */
+  settlementsPdf: () => getBlob('backend/sales/settlements/pdf'),
+  /** settlement PDF of one seller */
+  sellerSettlementPdf: (sellerId: number) => getBlob(`backend/seller/${sellerId}/settlement/pdf`),
 }
