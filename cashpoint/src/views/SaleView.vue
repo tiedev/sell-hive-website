@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { HttpError, UnreachableError } from '../api'
+import CodeScanner from '../components/CodeScanner.vue'
 import { addProblemTexts, centsOf, chargedTotal, idOfCode, problemOfAdd, resultTexts, totalOf } from '../cart'
 import { formatPrice } from '../format'
 import { register } from '../state'
 import type { LocalSale, Payment, SaleLine, SaleResult } from '../types'
 
+const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ setup: [] }>()
 
 /** asks the status of a running card payment this often (ms), like the website expects */
@@ -15,6 +17,15 @@ const codeInput = ref<HTMLInputElement | null>(null)
 const code = ref('')
 const message = ref<{ text: string; css: string } | null>(null)
 const busy = ref(false)
+/** the camera reads the labels */
+const scanning = ref(false)
+
+// the view stays mounted while another page is shown: no camera there
+watch(() => props.active, (active) => {
+  if (!active) {
+    scanning.value = false
+  }
+})
 
 /** cart: the items of the current customer, with the donation as typed (euro) */
 const cart = ref<SaleLine[]>([])
@@ -69,6 +80,11 @@ async function addItem() {
   }
   code.value = ''
   focusCode()
+  await addCode(typed)
+}
+
+/** puts the item with this code (typed or scanned) into the cart */
+async function addCode(typed: string) {
   const id = idOfCode(typed)
   if (id === null) {
     show(`${typed}: ${addProblemTexts.invalid_code}`)
@@ -290,7 +306,12 @@ function nextCustomer() {
              autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="enter"
              :disabled="register.connection === null">
       <button type="submit" class="btn btn-outline-primary px-4" :disabled="register.connection === null">+</button>
+      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'"
+              :disabled="register.connection === null" :aria-pressed="scanning" @click="scanning = !scanning">
+        Scannen
+      </button>
     </form>
+    <CodeScanner v-if="scanning" @code="addCode" @close="scanning = false" />
     <div v-if="message" class="alert py-2" :class="message.css">{{ message.text }}</div>
 
     <div class="table-responsive">

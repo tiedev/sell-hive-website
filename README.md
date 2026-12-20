@@ -94,6 +94,11 @@ each sale and acceptance).
 - **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
   item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
   payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
+- **Scanning with the camera** (button *Scannen* on the pages *Kasse* and *Annahme*): the camera reads the barcode
+  (Code 39) of the labels, or a QR code with the same text, continuously; each label counts once while it stays in
+  front of the camera (beep and vibration). At the acceptance a scanned label opens its seller. The decoder (ZXing as
+  WebAssembly, `zxing-wasm`) is part of the app, the same in the browser and on Android, and works offline. The
+  camera needs a secure origin: the Android app, `https://` or `localhost` in the browser.
 - **Acceptance** (page *Annahme*, when the sellers hand over their items): choose the seller from the list (search
   by name or number); the page lists all items of the seller with the sum of their prices. The open items (not yet
   accepted, not sold) are all selected; items the seller did not bring are deselected, then *Spiele annehmen*
@@ -114,9 +119,7 @@ each sale and acceptance).
 - Switching to another website or cashpoint and deleting the data of the device are refused while sales or
   acceptances are queued.
 
-QR codes (e.g. scanning the codes with the camera, or setting up the app by a QR code from the page *Kassen*) are not
-implemented yet; Capacitor supports them (`@capacitor-mlkit/barcode-scanning` on Android, a camera library such as
-zxing in the browser).
+Setting up the app by a QR code from the page *Kassen* is not implemented yet.
 
 ### Card payments with SumUp (optional)
 
@@ -390,6 +393,7 @@ with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/a
 | `src/register.ts`              | the cashpoint: connection, online / offline mode, queue of the offline sales and acceptances, sync |
 | `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales, acceptances            |
 | `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
+| `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
 | `src/views/`                   | *Kasse* (selling, card payment), *Annahme*, *Verlauf*, *Einrichtung*            |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
 
@@ -412,7 +416,7 @@ nothing from the internet except the website: all of it is in the APK.
 - the website must be reachable over **HTTPS** from the Android app (Android blocks plain HTTP by default, and the
   WebView of Capacitor runs on `https://localhost`); for a test on a device against the dev environment use a tunnel
   with HTTPS or the browser of the device (http://<computer>:5174 works there, but only with the IP address: the Vite
-  dev server refuses other host names)
+  dev server refuses other host names); the camera scanner does not work there (no secure origin)
 - Capacitor and its Android project are updated together (`npm install @capacitor/core@latest …` and
   `npx cap migrate`), not by Dependabot
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { HttpError } from '../api'
-import { acceptStateOf, sellerMatches, transferResultTexts, type AcceptState } from '../cart'
+import CodeScanner from '../components/CodeScanner.vue'
+import { acceptStateOf, idOfCode, sellerMatches, transferResultTexts, type AcceptState } from '../cart'
 import { formatPrice } from '../format'
 import { register } from '../state'
 import type { Item, LocalTransfer, Seller, TransferResult } from '../types'
 
+const props = defineProps<{ active: boolean }>()
 const emit = defineEmits<{ setup: [] }>()
 
 const search = ref('')
@@ -15,6 +17,15 @@ const selected = ref<Set<number>>(new Set())
 const busy = ref(false)
 const message = ref<string | null>(null)
 const done = ref<LocalTransfer | null>(null)
+/** the camera reads the labels: a label chooses its seller */
+const scanning = ref(false)
+
+// the view stays mounted while another page is shown: no camera there
+watch(() => props.active, (active) => {
+  if (!active) {
+    scanning.value = false
+  }
+})
 
 const sellers = computed(() =>
   [...register.sellers].filter((s) => sellerMatches(s, search.value)).sort((a, b) => a.id - b.id),
@@ -69,6 +80,19 @@ function choose(chosenSeller: Seller) {
   // all open items are accepted unless deselected
   selected.value = new Set(openItems.value.map((entry) => entry.item.id))
   message.value = null
+}
+
+/** a scanned label: opens the seller of the item */
+function chooseByLabel(code: string) {
+  const id = idOfCode(code)
+  const item = id === null ? undefined : register.catalog.item(id)
+  const found = item === undefined ? undefined : register.sellers.find((s) => s.id === item.seller)
+  if (found === undefined) {
+    message.value = `${code}: Artikel nicht gefunden.`
+    return
+  }
+  scanning.value = false
+  choose(found)
 }
 
 function toggle(id: number) {
@@ -140,8 +164,17 @@ function nextSeller() {
 
   <!-- 1. choose the seller -->
   <template v-else-if="seller === null">
-    <input v-model="search" type="search" class="form-control code-input mb-3" placeholder="Verkäufer: Name oder Nummer"
-           autocomplete="off" spellcheck="false" aria-label="Verkäufer suchen" :disabled="register.connection === null">
+    <div class="d-flex gap-2 mb-3">
+      <input v-model="search" type="search" class="form-control code-input" placeholder="Verkäufer: Name oder Nummer"
+             autocomplete="off" spellcheck="false" aria-label="Verkäufer suchen" :disabled="register.connection === null">
+      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'"
+              title="Etikett eines Spiels scannen: öffnet seinen Verkäufer"
+              :disabled="register.connection === null" :aria-pressed="scanning" @click="scanning = !scanning">
+        Scannen
+      </button>
+    </div>
+    <CodeScanner v-if="scanning" @code="chooseByLabel" @close="scanning = false" />
+    <div v-if="message" class="alert alert-danger py-2">{{ message }}</div>
     <p v-if="register.sellers.length === 0" class="text-body-secondary">Keine Verkäufer geladen.</p>
     <div class="list-group">
       <button v-for="s in sellers" :key="s.id" type="button"

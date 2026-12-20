@@ -88,8 +88,8 @@ function onVisible() {
     <template v-else>
       <!-- v-show: a running card payment, the cart and the acceptance stay when switching to another view -->
       <!-- (the div: v-show does not work on a component with several root elements) -->
-      <div v-show="view === 'sale'"><SaleView @setup="view = 'setup'" /></div>
-      <div v-show="view === 'accept'"><AcceptView @setup="view = 'setup'" /></div>
+      <div v-show="view === 'sale'"><SaleView :active="view === 'sale'" @setup="view = 'setup'" /></div>
+      <div v-show="view === 'accept'"><AcceptView :active="view === 'accept'" @setup="view = 'setup'" /></div>
       <HistoryView v-if="view === 'history'" />
       <SetupView v-else-if="view === 'setup'" @done="view = 'sale'" />
     </template>
