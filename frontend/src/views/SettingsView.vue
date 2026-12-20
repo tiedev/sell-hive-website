@@ -5,6 +5,7 @@ import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
 import { session } from '../session'
+import { centToEuroText, euroToCent, priceStepTitle, stepEuroText } from '../itemValidation'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
 
 const loaded = ref(false)
@@ -28,6 +29,8 @@ const form = reactive({
   settlement_notice: '',
   settlement_vat_percent: '',
   settlement_transfer_until: '',
+  item_price_min: '', // euro as text, e.g. "1,00", empty: no limit
+  item_price_max: '',
 })
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
@@ -49,6 +52,8 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   settlement_notice: 'Höchstens 250 Zeichen, ohne Zeilenumbruch.',
   settlement_vat_percent: 'Ganze Zahl von 0 bis 100.',
   settlement_transfer_until: 'Gültiges Datum oder leer.',
+  item_price_min: 'In Schritten von 50 Cent von 0,50 € bis 327,50 € oder leer.',
+  item_price_max: 'In Schritten von 50 Cent von 0,50 € bis 327,50 €, nicht unter dem Mindestpreis, oder leer.',
 }
 
 function fill(settings: Settings): void {
@@ -71,6 +76,8 @@ function fill(settings: Settings): void {
   form.settlement_notice = settings.settlement_notice
   form.settlement_vat_percent = String(settings.settlement_vat_percent)
   form.settlement_transfer_until = settings.settlement_transfer_until ?? ''
+  form.item_price_min = settings.item_price_min === null ? '' : centToEuroText(settings.item_price_min)
+  form.item_price_max = settings.item_price_max === null ? '' : centToEuroText(settings.item_price_max)
 }
 
 onMounted(async () => {
@@ -113,6 +120,8 @@ async function save(): Promise<void> {
       settlement_notice: form.settlement_notice.trim(),
       settlement_vat_percent: form.settlement_vat_percent.trim(),
       settlement_transfer_until: form.settlement_transfer_until || null,
+      item_price_min: priceSetting(form.item_price_min),
+      item_price_max: priceSetting(form.item_price_max),
     })
     result.value = answer
     if (answer.valid && answer.settings) {
@@ -126,6 +135,16 @@ async function save(): Promise<void> {
   } finally {
     saving.value = false
   }
+}
+
+/** price limit for the backend: empty -> null (no limit), euro text -> cent, no number -> the text (invalid there) */
+function priceSetting(text: string): number | string | null {
+  const value = text.trim()
+  if (value === '') {
+    return null
+  }
+  const cent = euroToCent(value)
+  return Number.isNaN(cent) ? value : cent
 }
 
 // --- reset of the operational data: dialog with the confirmation word --------------------------------------------
@@ -249,6 +268,36 @@ async function reset(): Promise<void> {
       <div class="form-text">
         Nach diesem Tag setzt der geplante Job das Kontingent auf die Zahl der eingetragenen Spiele zurück.
         Gilt für Verkäufer, die sich ab jetzt registrieren. Leer: kein Zurücksetzen.
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Preise der Spiele</h2>
+    <p class="small text-muted">
+      Optionaler Mindest- und Höchstpreis für die Eingabe der Verkäufer (in Schritten von 50 Cent). Leer: keine Grenze.
+      Bereits erfasste Preise bleiben unverändert, bis das Spiel bearbeitet wird; dann muss der Preis passen.
+    </p>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-md-4">
+        <label for="settingPriceMin" class="form-label">Mindestpreis</label>
+        <div class="input-group has-validation">
+          <input id="settingPriceMin" v-model="form.item_price_min" type="text" inputmode="decimal" maxlength="6"
+                 class="form-control" :class="state('item_price_min')" placeholder="keine Grenze" :title="priceStepTitle"
+                 @keydown.up.prevent="form.item_price_min = stepEuroText(form.item_price_min, 1, 50, 32750)"
+                 @keydown.down.prevent="form.item_price_min = stepEuroText(form.item_price_min, -1, 50, 32750)">
+          <span class="input-group-text">€</span>
+          <div class="invalid-feedback">{{ invalidTexts.item_price_min }}</div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-md-4">
+        <label for="settingPriceMax" class="form-label">Höchstpreis</label>
+        <div class="input-group has-validation">
+          <input id="settingPriceMax" v-model="form.item_price_max" type="text" inputmode="decimal" maxlength="6"
+                 class="form-control" :class="state('item_price_max')" placeholder="keine Grenze" :title="priceStepTitle"
+                 @keydown.up.prevent="form.item_price_max = stepEuroText(form.item_price_max, 1, 50, 32750)"
+                 @keydown.down.prevent="form.item_price_max = stepEuroText(form.item_price_max, -1, 50, 32750)">
+          <span class="input-group-text">€</span>
+          <div class="invalid-feedback">{{ invalidTexts.item_price_max }}</div>
+        </div>
       </div>
     </div>
 

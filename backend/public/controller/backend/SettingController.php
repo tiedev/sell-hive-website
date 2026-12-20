@@ -71,7 +71,9 @@ class SettingController
      *             @OA\Property(property="settlement_title", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_notice", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_vat_percent", type="string", enum={"invalid"}),
-     *             @OA\Property(property="settlement_transfer_until", type="string", enum={"invalid"})
+     *             @OA\Property(property="settlement_transfer_until", type="string", enum={"invalid"}),
+     *             @OA\Property(property="item_price_min", type="string", enum={"invalid"}),
+     *             @OA\Property(property="item_price_max", type="string", enum={"invalid"}, description="also if above the minimum price")
      *         )
      *     ),
      *     @OA\Response(response="400", description="body is no JSON object"),

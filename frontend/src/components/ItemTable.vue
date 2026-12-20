@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { api } from '../api'
 import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
 import AppIcon from './AppIcon.vue'
 import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
-import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits, priceStepTitle, stepItemPrice } from '../itemValidation'
+import {
+  centToEuroText, euroToCent, isPriceInRange, itemInvalidTexts, itemLimits, itemPriceRange, priceInvalidText,
+  priceRangeText, priceStepTitle, stepItemPrice,
+} from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemInput, ItemSaveResult } from '../types'
 
@@ -31,6 +34,10 @@ const emit = defineEmits<{
 }>()
 
 type Field = keyof ItemInput
+const FIELDS: Field[] = ['name', 'publisher', 'price', 'boxed_as_new', 'donation', 'multi_sale']
+
+/** limits of the price from the settings of the admin */
+const priceRange = computed(() => itemPriceRange(session.config.itemPriceMin, session.config.itemPriceMax))
 
 interface Draft {
   name: string
@@ -96,21 +103,46 @@ function payloadValue(draft: Draft, field: Field): string | number | boolean {
   return field === 'price' ? euroToCent(draft.price) : draft[field]
 }
 
+/** the saved price is outside the limits set later: it stays until the item is changed, then it has to be adjusted */
+function savedPriceOutOfRange(item: Item): boolean {
+  return drafts[item.id]?.price === centToEuroText(item.price) && !isPriceInRange(item.price, priceRange.value)
+}
+
+function priceTitle(item: Item | null): string {
+  if (item ? errors[item.id]?.price : errors.new.price) {
+    return priceInvalidText(priceRange.value)
+  }
+  if (item && savedPriceOutOfRange(item)) {
+    return `Der Preis liegt außerhalb der aktuellen Preisgrenzen (${priceRangeText(priceRange.value)}) und muss beim `
+      + 'nächsten Ändern des Spiels angepasst werden.'
+  }
+  return priceStepTitle
+}
+
+/**
+ * Saves the field together with the other changed fields of the row: a change refused because of a price outside
+ * the limits is saved with the adjusted price then.
+ */
 async function saveField(item: Item, field: Field): Promise<void> {
   const draft = drafts[item.id]
-  const value = payloadValue(draft, field)
-  if (value === payloadValue(toDraft(item), field)) {
+  const original = toDraft(item)
+  const changed = FIELDS.filter((key) => payloadValue(draft, key) !== payloadValue(original, key))
+  if (!changed.includes(field)) {
     errors[item.id][field] = false
-    return
+    if (!changed.length) {
+      return
+    }
   }
   try {
-    const result = await api.editItem(item.id, { [field]: value })
+    const result = await api.editItem(item.id, Object.fromEntries(changed.map((key) => [key, payloadValue(draft, key)])))
     if (result.valid && result.item) {
       emit('saved', result.item)
-      saved[item.id] = { ...saved[item.id], [field]: true }
-      setTimeout(() => saved[item.id] && (saved[item.id][field] = false), 1500)
+      saved[item.id] = { ...saved[item.id], ...Object.fromEntries(changed.map((key) => [key, true])) }
+      setTimeout(() => saved[item.id] && changed.forEach((key) => (saved[item.id][key] = false)), 1500)
     } else {
-      errors[item.id][field] = true
+      for (const key of FIELDS) {
+        errors[item.id][key] = !!result[key]
+      }
     }
   } catch (error) {
     if (isChangeRefused(error)) {
@@ -222,11 +254,12 @@ function onEnter(row: number, col: number): void {
             <td>
               <div class="input-group input-group-sm price">
                 <input v-model="drafts[item.id].price" type="text" inputmode="decimal" maxlength="6"
-                       class="form-control" :class="fieldClass(item.id, 'price')"
-                       :title="errors[item.id]?.price ? itemInvalidTexts.price : priceStepTitle" :data-row="row" :data-col="2"
+                       class="form-control"
+                       :class="{ ...fieldClass(item.id, 'price'), 'border-warning': savedPriceOutOfRange(item) && !errors[item.id]?.price }"
+                       :title="priceTitle(item)" :data-row="row" :data-col="2"
                        @blur="saveField(item, 'price')" @keydown.enter.prevent="onEnter(row, 2)"
-                       @keydown.up.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, 1)"
-                       @keydown.down.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, -1)"
+                       @keydown.up.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, 1, priceRange)"
+                       @keydown.down.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, -1, priceRange)"
                        @keydown.esc="revertField(item, 'price')">
                 <span class="input-group-text">€</span>
               </div>
@@ -291,10 +324,10 @@ function onEnter(row: number, col: number): void {
           <td>
             <div class="input-group input-group-sm price">
               <input v-model="newDraft.price" type="text" inputmode="decimal" maxlength="6" class="form-control" placeholder="Preis"
-                     :class="fieldClass('new', 'price')" :title="errors.new.price ? itemInvalidTexts.price : priceStepTitle"
+                     :class="fieldClass('new', 'price')" :title="priceTitle(null)"
                      :data-row="items.length" :data-col="2" @keydown.enter.prevent="create"
-                     @keydown.up.prevent="newDraft.price = stepItemPrice(newDraft.price, 1)"
-                     @keydown.down.prevent="newDraft.price = stepItemPrice(newDraft.price, -1)">
+                     @keydown.up.prevent="newDraft.price = stepItemPrice(newDraft.price, 1, priceRange)"
+                     @keydown.down.prevent="newDraft.price = stepItemPrice(newDraft.price, -1, priceRange)">
               <span class="input-group-text">€</span>
             </div>
           </td>
@@ -330,7 +363,7 @@ function onEnter(row: number, col: number): void {
     <template v-else>
       Rot markierte Felder sind ungültig (Details beim Darüberfahren mit der Maus) und wurden nicht gespeichert.
       <br>Spielename und Verlag: nur Buchstaben (auch Umlaute), Zahlen, Leerzeichen und /_+&amp;.-
-      · Preis: 1 bis 100 Euro in Schritten von 50 Cent.
+      · Preis: {{ priceRangeText(priceRange) }} in Schritten von 50 Cent.
     </template>
   </div>
 
@@ -342,6 +375,10 @@ function onEnter(row: number, col: number): void {
   <p class="small text-muted">
     Änderungen werden beim Verlassen eines Feldes gespeichert. Enter springt in die nächste Zeile bzw. fügt das neue
     Spiel hinzu, Esc verwirft die Änderung eines Feldes. Nur Spiele ohne Etikett können bearbeitet werden.
+    <template v-if="items.some((item) => editable(item) && savedPriceOutOfRange(item))">
+      Orange umrandete Preise liegen außerhalb der aktuellen Preisgrenzen ({{ priceRangeText(priceRange) }}): Sie bleiben
+      so, bis das Spiel geändert wird, dann muss der Preis angepasst werden.
+    </template>
   </p>
 </template>
 

@@ -63,6 +63,8 @@ export interface AppConfig {
   tooMuchItemsMessage: boolean
   sellerLimitMaxStep: number // maximum desired number of items on the registration
   sellerLimitAutoAccept: number // limit granted at once on the registration
+  itemPriceMin: number | null // cent, null: no limit
+  itemPriceMax: number | null
 }
 
 export interface AuthState {
@@ -304,6 +306,8 @@ export interface Settings {
   settlement_notice: string // below the items
   settlement_vat_percent: number // VAT rate contained in the fees, column of the overview (0: no column)
   settlement_transfer_until: string | null // Y-m-d, null: no date in the sentence of the transfer
+  item_price_min: number | null // cent, null: no limit (only checked when an item is created or changed)
+  item_price_max: number | null
 }
 
 export type SettingField = keyof Settings

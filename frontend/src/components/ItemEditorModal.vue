@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { api } from '../api'
 import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
-import { centToEuroText, euroToCent, priceStepTitle, stepItemPrice } from '../itemValidation'
+import {
+  centToEuroText, euroToCent, isPriceInRange, itemPriceRange, priceInvalidText, priceRangeText, priceStepTitle,
+  stepItemPrice,
+} from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemSaveResult } from '../types'
 
@@ -26,6 +29,11 @@ const saving = ref(false)
 
 const invalidText = 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.'
 
+/** limits of the price from the settings of the admin */
+const priceRange = computed(() => itemPriceRange(session.config.itemPriceMin, session.config.itemPriceMax))
+/** the saved price is outside the limits (set later): it has to be adjusted to save the item */
+const savedPriceOutOfRange = ref(false)
+
 onMounted(async () => {
   if (props.itemId === undefined) {
     return
@@ -35,6 +43,7 @@ onMounted(async () => {
     form.name = item.name
     form.publisher = item.publisher ?? ''
     form.price = centToEuroText(item.price)
+    savedPriceOutOfRange.value = !isPriceInRange(item.price, priceRange.value)
     form.boxed_as_new = item.boxed_as_new
     form.donation = item.donation
     form.multi_sale = item.multi_sale
@@ -109,14 +118,16 @@ async function save(): Promise<void> {
       <label class="form-label" for="itemPrice">Preis</label>
       <div class="input-group has-validation">
         <input id="itemPrice" v-model="form.price" type="text" inputmode="decimal" maxlength="6"
-               class="form-control" :class="state('price')" placeholder="z. B. 12,50 (min. 1 Euro, max. 100 Euro)"
-               :title="priceStepTitle"
-               @keydown.up.prevent="form.price = stepItemPrice(form.price, 1)"
-               @keydown.down.prevent="form.price = stepItemPrice(form.price, -1)">
+               class="form-control" :class="state('price')"
+               :placeholder="`z. B. 12,50 (${priceRangeText(priceRange)})`" :title="priceStepTitle"
+               @keydown.up.prevent="form.price = stepItemPrice(form.price, 1, priceRange)"
+               @keydown.down.prevent="form.price = stepItemPrice(form.price, -1, priceRange)">
         <span class="input-group-text">€</span>
-        <div class="invalid-feedback">
-          Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.
-        </div>
+        <div class="invalid-feedback">{{ priceInvalidText(priceRange) }}</div>
+      </div>
+      <div v-if="savedPriceOutOfRange && !result" class="form-text text-warning-emphasis">
+        Der gespeicherte Preis liegt außerhalb der aktuellen Preisgrenzen ({{ priceRangeText(priceRange) }}). Bitte
+        anpassen, um das Spiel zu speichern.
       </div>
     </div>
     <div class="mb-3">

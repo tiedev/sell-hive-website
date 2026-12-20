@@ -25,6 +25,8 @@ class SettingServiceTest extends TestCase
         'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen verkauft.',
         'settlement_vat_percent' => 19,
         'settlement_transfer_until' => '2027-03-01',
+        'item_price_min' => 100,
+        'item_price_max' => 10000,
     ];
 
     private const DEFAULTS = [
@@ -47,6 +49,8 @@ class SettingServiceTest extends TestCase
         'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
         'settlement_vat_percent' => 19,
         'settlement_transfer_until' => null,
+        'item_price_min' => null, // no limit
+        'item_price_max' => null,
     ];
 
     public function testValidSettings(): void
@@ -78,6 +82,8 @@ class SettingServiceTest extends TestCase
             'settlement_notice' => '',
             'settlement_vat_percent' => '7',
             'settlement_transfer_until' => '',
+            'item_price_min' => ' 150 ',
+            'item_price_max' => '',
         ]);
         $this->assertSame([], $result['invalid']);
         $this->assertSame([
@@ -100,6 +106,8 @@ class SettingServiceTest extends TestCase
             'settlement_notice' => '',
             'settlement_vat_percent' => 7, // as integer
             'settlement_transfer_until' => null, // no date in the sentence of the transfer
+            'item_price_min' => 150,
+            'item_price_max' => null, // empty: no limit
         ], $result['values']);
     }
 
@@ -146,6 +154,10 @@ class SettingServiceTest extends TestCase
             'organizer too long' => ['settlement_organizer', str_repeat('a', 151)],
             'notice too long' => ['settlement_notice', str_repeat('a', 251)],
             'transfer date' => ['settlement_transfer_until', '01.03.2027'],
+            'minimum price not in steps of 50 cent' => ['item_price_min', 120],
+            'minimum price below 50 cent' => ['item_price_min', 0],
+            'maximum price too high' => ['item_price_max', 32800],
+            'maximum price as euro' => ['item_price_max', '12,50'],
             'VAT rate over 100' => ['settlement_vat_percent', 101],
             'VAT rate negative' => ['settlement_vat_percent', -1],
             'VAT rate decimal' => ['settlement_vat_percent', '7.5'],
@@ -210,6 +222,8 @@ class SettingServiceTest extends TestCase
             'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
             'settlement_vat_percent' => 19,
             'settlement_transfer_until' => null,
+            'item_price_min' => null,
+            'item_price_max' => null,
         ], $values);
     }
 
@@ -282,6 +296,46 @@ class SettingServiceTest extends TestCase
             'tooMuchItemsMessage' => false,
             'sellerLimitMaxStep' => 300,
             'sellerLimitAutoAccept' => 10,
+            'itemPriceMin' => null,
+            'itemPriceMax' => null,
         ], SettingService::toContext(self::DEFAULTS, '2027-01-14'));
+    }
+
+    public function testMinimumPriceNotAboveMaximumPrice(): void
+    {
+        $result = SettingService::validate(['item_price_min' => 2000, 'item_price_max' => 1000] + self::VALID);
+        $this->assertSame(['item_price_max'], $result['invalid']);
+
+        $result = SettingService::validate(['item_price_min' => 1000, 'item_price_max' => 1000] + self::VALID);
+        $this->assertSame([], $result['invalid']);
+        $result = SettingService::validate(['item_price_min' => 2000, 'item_price_max' => null] + self::VALID);
+        $this->assertSame([], $result['invalid']);
+    }
+
+    public static function prices(): array
+    {
+        return [
+            'no limits, technical minimum' => [50, null, null, true],
+            'no limits, below the technical minimum' => [0, null, null, false],
+            'no limits, technical maximum' => [32750, null, null, true],
+            'no limits, above the technical maximum' => [32800, null, null, false],
+            'not in steps of 50 cent' => [1220, null, null, false],
+            'at the minimum' => [100, 100, 10000, true],
+            'below the minimum' => [50, 100, 10000, false],
+            'at the maximum' => [10000, 100, 10000, true],
+            'above the maximum' => [10050, 100, 10000, false],
+            'only a maximum' => [50, null, 2000, true],
+            'only a minimum' => [5000, 1000, null, true],
+            'digits as string' => ['1250', 100, 10000, true],
+            'euro text' => ['12,50', null, null, false],
+            'float' => [12.5, null, null, false],
+            'null' => [null, null, null, false],
+        ];
+    }
+
+    #[DataProvider('prices')]
+    public function testItemPrice(mixed $price, ?int $min, ?int $max, bool $valid): void
+    {
+        $this->assertSame($valid, SettingService::isValidPrice($price, $min, $max));
     }
 }

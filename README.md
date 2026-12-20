@@ -82,6 +82,11 @@ value in brackets):
   in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
   mail, the start page names this number) and the day after which the limit of new sellers is reset to their number
   of items (no reset; job `DELETE /backend/seller/limit/{secret}`)
+- **prices of the items**: optional minimum and maximum price (none; steps of 50 cent). Without them only the
+  technical limits apply: 0,50 € (steps of 50 cent) to 327,50 € (the column `item.price` is a `SMALLINT`). The limits
+  are checked when an item is created or changed; prices saved before stay, but when the seller changes such an item
+  (also only another field) the price has to be adjusted. The item list marks such prices, the price fields step
+  within the limits with the arrow keys
 - **access keys**: the preshared secrets `{secret}` of the cashpoint endpoints and of the job
   `DELETE /backend/seller/limit/{secret}`; a secret never saved is generated at once (40 hex digits), so the endpoints
   are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
