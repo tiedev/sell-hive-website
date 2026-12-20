@@ -12,26 +12,13 @@ Content-Type: application/json
 	"item_ids" : [1,3]
 }
 
-### items sold
+### items sold: the donation (cent) is optional
 POST {{base_path}}/backend/cashpoint/confirm/sold/{{cashpoint_secret}}
 Content-Type: application/json
 
 {
-  "item_ids" : [1,3],
-  "analog_items" : []
-}
-
-### sell analog item
-POST {{base_path}}/backend/cashpoint/confirm/sold/{{cashpoint_secret}}
-Content-Type: application/json
-
-{
-  "item_ids" : [],
-  "analog_items" : [
-    {
-      "seller_name": "Mr.Oizo",
-      "item_name": "Flat Beat",
-      "item_price": 1000
-    }
+  "items" : [
+    { "id" : 1 },
+    { "id" : 3, "donation" : 150 }
   ]
 }

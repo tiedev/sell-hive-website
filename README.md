@@ -57,7 +57,8 @@ an invalid secret is answered with HTTP status 403.
 Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
 *Verkaufslog*): time, IP address of the cashpoint and each reported id with its result and the item (name, price,
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
-its first report. The former field `analog_items` (items without registration) is not supported anymore.
+its first report. The former fields `item_ids` (ids without donation, answered with HTTP status 400 now) and
+`analog_items` (items without registration, ignored) are not supported anymore.
 
 ### Seller profile
 
@@ -133,7 +134,8 @@ Both can be enabled for a seller and marked for an item at the same time. A mark
 enabled for the seller: if the admin revokes it, the marks of the items stay, but have no effect (the items export
 shows the effective marks).
 
-The cashpoint reports donations with `items: [{"id": 4, "donation": 150}]` besides the ids in `item_ids`. A donation
+The cashpoint reports every sold item in `items`, the donation (cent) is optional:
+`items: [{"id": 3}, {"id": 4, "donation": 150}]`. A donation
 for an item that accepts none is not sold (result `donation_denied`), so the cashpoint can report it again without
 donation. Every sale is stored in the table `item_sale` with the price at that time and its donation; `item.sold`
 is the time of the first sale.

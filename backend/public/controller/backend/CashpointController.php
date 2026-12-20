@@ -192,21 +192,20 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="report sold items (cashpoint), stored in the sales log",
-     *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation. The former field analog_items (items without registration) is not supported anymore and ignored.",
+     *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation. The former fields item_ids (ids without donation) and analog_items (items without registration) are not supported anymore: item_ids is answered with 400, analog_items is ignored.",
      *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
      *         @OA\Schema(type="string")),
-     *     @OA\RequestBody(required=true, description="item_ids and / or items, at least one of them; an item id may occur more than once (multi_sale)", @OA\JsonContent(
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of sold items without donation, may be empty"),
-     *         @OA\Property(property="items", type="array", description="sold items with donation, may be empty",
+     *     @OA\RequestBody(required=true, description="an item id may occur more than once (multi_sale)", @OA\JsonContent(required={"items"},
+     *         @OA\Property(property="items", type="array", description="sold items, each with its id and an optional donation; may be empty",
      *             @OA\Items(required={"id"},
      *                 @OA\Property(property="id", type="integer", example=4),
-     *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price")
+     *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price; optional, default 0 (no donation)")
      *             )
      *         )
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
-     *             @OA\Property(property="item_ids", type="object", description="number of entries per result (item_ids and items together)",
+     *             @OA\Property(property="items", type="object", description="number of entries per result",
      *                 @OA\Property(property="sold", type="integer", description="number of sales (a multi_sale item can be sold more than once)"),
      *                 @OA\Property(property="already_sold", type="integer",
      *                     description="number of entries for items that were sold before and are not marked as multi_sale (not sold again)"),
@@ -218,7 +217,7 @@ class CashpointController
      *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or neither item_ids nor items given, or one of them no list (answer item_ids = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing), or the former field item_ids given (answer item_ids = not supported, nothing is sold)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -243,10 +242,21 @@ class CashpointController
 
         $this->logger->debug('input', $in);
 
-        if ($this->itemsNotAvailable($in)) {
-            $this->logger->error('item_ids and items are not available');
+        if (array_key_exists('item_ids', $in)) {
+            // former part of the interface (ids without donation): refused, so no sale of an old cashpoint gets lost
+            $this->logger->error('item_ids is not supported anymore, the cashpoint has to report the sales in items');
 
-            $response->getBody()->write(json_encode(['item_ids' => 'missing'], JSON_PRETTY_PRINT));
+            $response->getBody()->write(json_encode(['item_ids' => 'not supported'], JSON_PRETTY_PRINT));
+
+            return $response
+                ->withHeader('Content-Type', 'application/json')
+                ->withStatus(400);
+        }
+
+        if (!v::key('items', v::arrayType())->validate($in)) {
+            $this->logger->error('items are not available');
+
+            $response->getBody()->write(json_encode(['items' => 'missing'], JSON_PRETTY_PRINT));
 
             return $response
                 ->withHeader('Content-Type', 'application/json')
@@ -258,12 +268,9 @@ class CashpointController
             $this->logger->warning('analog_items are not supported anymore and ignored');
         }
 
-        // item_ids: ids without donation, items: objects with id and donation (both may be given)
+        // items: objects with id and optional donation
         $entries = array();
-        foreach ($in['item_ids'] ?? [] as $itemId) {
-            $entries[] = ['reported' => $itemId, 'id' => $itemId, 'donation' => 0];
-        }
-        foreach ($in['items'] ?? [] as $entry) {
+        foreach ($in['items'] as $entry) {
             $entries[] = is_array($entry)
                 ? ['reported' => $entry['id'] ?? $entry, 'id' => $entry['id'] ?? null, 'donation' => $entry['donation'] ?? 0]
                 : ['reported' => $entry, 'id' => null, 'donation' => 0];
@@ -281,7 +288,7 @@ class CashpointController
             $transferTime = $report->getCreatedAt()->getTimestamp();
 
             $out = [
-                'item_ids' => ['sold' => 0, 'already_sold' => 0, 'unknown' => 0, 'invalid' => 0, 'donation_denied' => 0],
+                'items' => ['sold' => 0, 'already_sold' => 0, 'unknown' => 0, 'invalid' => 0, 'donation_denied' => 0],
                 'donation' => 0,
                 'timestamp' => $transferTime,
             ];
@@ -299,7 +306,7 @@ class CashpointController
                 if (!v::intVal()->positive()->validate($itemId) || !v::intVal()->min(0)->validate($donation)) {
                     $this->logger->error('submitted item id is not a positive number or donation is no number >= 0 (' . json_encode($reported) . ', donation: ' . json_encode($donation) . ')');
                     $logEntry->setResult(SaleReportItem::RESULT_INVALID);
-                    $out['item_ids']['invalid']++;
+                    $out['items']['invalid']++;
                     continue;
                 }
 
@@ -316,17 +323,17 @@ class CashpointController
                 if (!isset($item)) {
                     $this->logger->error("item (id:$itemId) should be sold (time:$transferTime) but was not found");
                     $logEntry->setResult(SaleReportItem::RESULT_UNKNOWN);
-                    $out['item_ids']['unknown']++;
+                    $out['items']['unknown']++;
                 } elseif ($donation > 0 && !$item->acceptsDonation()) {
                     // not sold, so the cashpoint notices it and can report the sale again without donation
                     $this->logger->error("item (id:$itemId) accepts no donation, but $donation cent were reported (time:$transferTime)");
                     $logEntry->setResult(SaleReportItem::RESULT_DONATION_DENIED);
-                    $out['item_ids']['donation_denied']++;
+                    $out['items']['donation_denied']++;
                 } elseif ($item->isSold() && !$item->canBeSoldAgain()) {
                     // reported again (e.g. repeated request of the cashpoint): keep the time of the first report
                     $this->logger->warning("item (id:$itemId) was reported as sold again (time:$transferTime)");
                     $logEntry->setResult(SaleReportItem::RESULT_ALREADY_SOLD);
-                    $out['item_ids']['already_sold']++;
+                    $out['items']['already_sold']++;
                 } else {
                     $this->logger->info("item (id:$itemId) was sold (time:$transferTime, donation: $donation)");
                     if (!$item->isSold()) {
@@ -340,7 +347,7 @@ class CashpointController
                     $sale->setSaleReportItem($logEntry);
                     $item->addItemSale($sale);
                     $item->save($connection);
-                    $out['item_ids']['sold']++;
+                    $out['items']['sold']++;
                     $out['donation'] += $donation;
                 }
             }
@@ -379,11 +386,4 @@ class CashpointController
         return !v::key('item_ids', v::arrayType())->validate($in);
     }
 
-    /** confirm sold: item_ids and / or items must be a list */
-    private function itemsNotAvailable($in): bool
-    {
-        return !v::anyOf(v::key('item_ids', v::arrayType()), v::key('items', v::arrayType()))->validate($in)
-            || (isset($in['item_ids']) && !is_array($in['item_ids']))
-            || (isset($in['items']) && !is_array($in['items']));
-    }
 }
