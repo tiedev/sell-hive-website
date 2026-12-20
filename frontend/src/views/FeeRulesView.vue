@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../api'
 import { confirmDialog, errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
-import { centToEuroText, euroToCent, parseDecimal } from '../itemValidation'
+import { centToEuroText, euroToCent, parseDecimal, priceStepTitle, stepEuroText } from '../itemValidation'
 import type { FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, FeeType } from '../types'
 
 const feeTypes: { type: FeeType; text: string }[] = [
@@ -272,7 +272,9 @@ function appliedRulesText(preview: FeePreview): string {
               <td>
                 <div class="input-group input-group-sm has-validation">
                   <input v-model="form.from" type="text" inputmode="decimal" class="form-control"
-                         :class="{ 'is-invalid': errors.from }" aria-label="Verkaufspreis von">
+                         :class="{ 'is-invalid': errors.from }" aria-label="Verkaufspreis von" :title="priceStepTitle"
+                         @keydown.up.prevent="form.from = stepEuroText(form.from, 1)"
+                         @keydown.down.prevent="form.from = stepEuroText(form.from, -1)">
                   <span class="input-group-text">€</span>
                   <div class="invalid-feedback">{{ errors.from }}</div>
                 </div>
@@ -281,7 +283,9 @@ function appliedRulesText(preview: FeePreview): string {
                 <div class="input-group input-group-sm has-validation">
                   <input v-model="form.to" type="text" inputmode="decimal" class="form-control"
                          placeholder="ohne Obergrenze" :class="{ 'is-invalid': errors.to }"
-                         aria-label="Verkaufspreis bis">
+                         aria-label="Verkaufspreis bis" :title="priceStepTitle"
+                         @keydown.up.prevent="form.to = stepEuroText(form.to, 1)"
+                         @keydown.down.prevent="form.to = stepEuroText(form.to, -1)">
                   <span class="input-group-text">€</span>
                   <div class="invalid-feedback">{{ errors.to }}</div>
                 </div>
@@ -354,7 +358,9 @@ function appliedRulesText(preview: FeePreview): string {
         <label for="test-price" class="form-label">Gebühr für einen Verkaufspreis berechnen</label>
         <div class="input-group">
           <input id="test-price" v-model="testPrice" type="text" inputmode="decimal" class="form-control"
-                 placeholder="z. B. 12,50">
+                 placeholder="z. B. 12,50" :title="priceStepTitle"
+                 @keydown.up.prevent="testPrice = stepEuroText(testPrice, 1)"
+                 @keydown.down.prevent="testPrice = stepEuroText(testPrice, -1)">
           <span class="input-group-text">€</span>
           <button type="submit" class="btn btn-outline-primary">berechnen</button>
         </div>

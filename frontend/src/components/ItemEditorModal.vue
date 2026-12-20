@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import { api } from '../api'
 import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
-import { centToEuroText, euroToCent } from '../itemValidation'
+import { centToEuroText, euroToCent, priceStepTitle, stepItemPrice } from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemSaveResult } from '../types'
 
@@ -109,7 +109,10 @@ async function save(): Promise<void> {
       <label class="form-label" for="itemPrice">Preis</label>
       <div class="input-group has-validation">
         <input id="itemPrice" v-model="form.price" type="text" inputmode="decimal" maxlength="6"
-               class="form-control" :class="state('price')" placeholder="z. B. 12,50 (min. 1 Euro, max. 100 Euro)">
+               class="form-control" :class="state('price')" placeholder="z. B. 12,50 (min. 1 Euro, max. 100 Euro)"
+               :title="priceStepTitle"
+               @keydown.up.prevent="form.price = stepItemPrice(form.price, 1)"
+               @keydown.down.prevent="form.price = stepItemPrice(form.price, -1)">
         <span class="input-group-text">€</span>
         <div class="invalid-feedback">
           Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.
