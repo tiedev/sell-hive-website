@@ -5,7 +5,7 @@ import { changeRefusedDialog, errorDialog, isChangeRefused } from '../dialogs'
 import { formatPrice } from '../format'
 import AppIcon from './AppIcon.vue'
 import { itemStateReached, stateIconTitle, stateIcons } from '../itemState'
-import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits } from '../itemValidation'
+import { centToEuroText, euroToCent, itemInvalidTexts, itemLimits, priceStepTitle, stepItemPrice } from '../itemValidation'
 import { session } from '../session'
 import type { Item, ItemInput, ItemSaveResult } from '../types'
 
@@ -223,8 +223,10 @@ function onEnter(row: number, col: number): void {
               <div class="input-group input-group-sm price">
                 <input v-model="drafts[item.id].price" type="text" inputmode="decimal" maxlength="6"
                        class="form-control" :class="fieldClass(item.id, 'price')"
-                       :title="errors[item.id]?.price ? itemInvalidTexts.price : ''" :data-row="row" :data-col="2"
-                       @change="saveField(item, 'price')" @keydown.enter.prevent="onEnter(row, 2)"
+                       :title="errors[item.id]?.price ? itemInvalidTexts.price : priceStepTitle" :data-row="row" :data-col="2"
+                       @blur="saveField(item, 'price')" @keydown.enter.prevent="onEnter(row, 2)"
+                       @keydown.up.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, 1)"
+                       @keydown.down.prevent="drafts[item.id].price = stepItemPrice(drafts[item.id].price, -1)"
                        @keydown.esc="revertField(item, 'price')">
                 <span class="input-group-text">€</span>
               </div>
@@ -289,8 +291,10 @@ function onEnter(row: number, col: number): void {
           <td>
             <div class="input-group input-group-sm price">
               <input v-model="newDraft.price" type="text" inputmode="decimal" maxlength="6" class="form-control" placeholder="Preis"
-                     :class="fieldClass('new', 'price')" :title="errors.new.price ? itemInvalidTexts.price : ''"
-                     :data-row="items.length" :data-col="2" @keydown.enter.prevent="create">
+                     :class="fieldClass('new', 'price')" :title="errors.new.price ? itemInvalidTexts.price : priceStepTitle"
+                     :data-row="items.length" :data-col="2" @keydown.enter.prevent="create"
+                     @keydown.up.prevent="newDraft.price = stepItemPrice(newDraft.price, 1)"
+                     @keydown.down.prevent="newDraft.price = stepItemPrice(newDraft.price, -1)">
               <span class="input-group-text">€</span>
             </div>
           </td>
