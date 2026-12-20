@@ -24,6 +24,7 @@ export const router = createRouter({
     { path: '/search', component: () => import('./views/ItemSearchView.vue'), meta: { role: 'admin' } },
     { path: '/fees', component: () => import('./views/FeeRulesView.vue'), meta: { role: 'admin' } },
     { path: '/sales', component: () => import('./views/SalesLogView.vue'), meta: { role: 'admin' } },
+    { path: '/cashpoints', component: () => import('./views/CashpointsView.vue'), meta: { role: 'admin' } },
     { path: '/settings', component: () => import('./views/SettingsView.vue'), meta: { role: 'admin' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

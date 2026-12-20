@@ -178,6 +178,18 @@ $app->get('/backend/sales/settlements/pdf', SettlementPdfController::class . ':a
 $app->get('/backend/seller/{id:[0-9]+}/settlement/pdf', SettlementPdfController::class . ':seller');
 
 
+/** CashpointAdminController **/
+// cashpoints with their own secret and SumUp Solo, the SumUp Solo terminals, the last card payments (page "Kassen")
+$app->get('/backend/cashpoints', CashpointAdminController::class . ':list');
+$app->post('/backend/cashpoints', CashpointAdminController::class . ':create');
+$app->get('/backend/cashpoints/payments', CashpointAdminController::class . ':payments');
+$app->post('/backend/cashpoints/{id:[0-9]+}', CashpointAdminController::class . ':edit');
+$app->delete('/backend/cashpoints/{id:[0-9]+}', CashpointAdminController::class . ':delete');
+$app->get('/backend/sumup/readers', CashpointAdminController::class . ':readers');
+$app->post('/backend/sumup/readers', CashpointAdminController::class . ':pairReader');
+$app->delete('/backend/sumup/readers/{id}', CashpointAdminController::class . ':unpairReader');
+
+
 /** SettingController **/
 // settings managed by the admin (page "Einstellungen")
 $app->get('/backend/settings', SettingController::class . ':get');
@@ -188,8 +200,6 @@ $app->delete('/backend/data', SettingController::class . ':resetData');
 /** ConfigController **/
 // settings for the frontend
 $app->get('/backend/configuration/context', ConfigController::class . ':getContext');
-
-$app->get('/backend/configuration/writeProtectionTime', ConfigController::class . ':getWriteProtectionTime');
 
 
 /** CashPointController **/
@@ -204,6 +214,17 @@ $app->post('/backend/cashpoint/confirm/transfer/{secret}', CashpointController::
 
 // receipt for sold items
 $app->post('/backend/cashpoint/confirm/sold/{secret}', CashpointController::class . ':confirmSold');
+
+// the cashpoint of the secret, card payment possible
+$app->get('/backend/cashpoint/self/{secret}', CashpointController::class . ':self');
+
+// card payment at the SumUp Solo of the cashpoint: start, status, cancel
+$app->post('/backend/cashpoint/payment/{secret}', CashpointController::class . ':startPayment');
+$app->get('/backend/cashpoint/payment/{secret}/{id:[0-9]+}', CashpointController::class . ':paymentStatus');
+$app->delete('/backend/cashpoint/payment/{secret}/{id:[0-9]+}', CashpointController::class . ':cancelPayment');
+
+// result of a card payment from SumUp (return_url of the checkout)
+$app->post('/backend/sumup/webhook', CashpointController::class . ':sumUpWebhook');
 
 
 $app->addBodyParsingMiddleware();

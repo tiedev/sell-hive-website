@@ -43,9 +43,10 @@ shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by
 
 ### Cashpoint Connection
 
-The electronic cash register uses these endpoints (group *cashpoint* in the API documentation, with request and
-result formats and errors). `{secret}` is a preshared secret (setting on the page *Einstellungen*, generated at the first start); a call with
-an invalid secret is answered with HTTP status 403.
+The electronic cash registers use these endpoints (group *cashpoint* in the API documentation, with request and
+result formats and errors). `{secret}` is the secret of a cashpoint (admin page *Kassen*:
+one cashpoint per cash register, the secret is generated when it is created); a call with an invalid secret is
+answered with HTTP status 403. The sales are stored with the cashpoint (sales log).
 
 | Call                                                | Purpose                                                    |
 |-----------------------------------------------------|------------------------------------------------------------|
@@ -53,11 +54,47 @@ an invalid secret is answered with HTTP status 403.
 | `GET /backend/cashpoint/export/items/{secret}`      | all items                                                  |
 | `POST /backend/cashpoint/confirm/transfer/{secret}` | items handed over to the flea market (state `transfered`)  |
 | `POST /backend/cashpoint/confirm/sold/{secret}`     | items sold (state `sold`), stored in the sales log         |
+| `GET /backend/cashpoint/self/{secret}`             | the cashpoint of the secret, card payment possible         |
+| `POST /backend/cashpoint/payment/{secret}`          | start a card payment at the SumUp Solo of the cashpoint    |
+| `GET /backend/cashpoint/payment/{secret}/{id}`      | status of the card payment (ask until no longer `pending`) |
+| `DELETE /backend/cashpoint/payment/{secret}/{id}`   | cancel the card payment at the Solo                        |
 
 Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
-*Verkaufslog*): time, IP address of the cashpoint and each reported id with its result and the item (name, price,
+*Verkaufslog*): time, cashpoint, its IP address and each reported id with its result and the item (name, price,
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
-its first report. The former field `analog_items` (items without registration) is not supported anymore.
+its first report.
+
+### Card payments with SumUp (optional)
+
+The cashpoints can take card payments at a **SumUp Solo** (SumUp Cloud API; the SumUp Air is not supported). Set up:
+
+1. Page *Einstellungen*, section *Kartenzahlung mit SumUp*: API key, merchant code, app id and affiliate key of the
+   SumUp account (created in the SumUp developer portal). Empty: no card payments, everything works as before.
+2. Page *Kassen*: create a cashpoint per cash register, enter its own secret in the cash register. Pair the Solo
+   terminals with the code they show (logged out Solo: Connections › API › Connect, valid for 5 minutes) and assign
+   one to each cashpoint (a Solo belongs to one cashpoint at most). The page shows the state of the terminals and the
+   last card payments.
+
+Flow (`PaymentService`):
+
+1. The cashpoint sends the items (`{"items": [{"id": 3}, {"id": 4, "donation": 150}]}`) to
+   `POST /backend/cashpoint/payment/{secret}`. Only if every item can be sold (same rules as `confirm/sold`), the
+   items are **reserved** for this payment and the amount (prices and donations) goes to the Solo of the cashpoint;
+   otherwise HTTP 409 with the result of each item. While reserved, other cashpoints get the result `reserved` for
+   these items (cash and card), except `multi_sale` items.
+2. The cashpoint asks `GET /backend/cashpoint/payment/{secret}/{id}` about every 2 seconds until the status is no
+   longer `pending`. The backend learns the result by the webhook of SumUp (`POST /backend/sumup/webhook`, the
+   `return_url` of the checkout; only set if the backend is called over HTTPS, as SumUp calls only public HTTPS URLs)
+   and asks SumUp itself while the cashpoint asks (at most every 2 seconds per payment). The webhook is only a hint:
+   the result is always looked up at SumUp.
+3. `successful`: the items are sold, the sales log shows the report with the cashpoint and the card payment.
+   `failed`: declined, cancelled (`DELETE …/payment/{secret}/{id}`, possible while the Solo waits for the card or
+   PIN) or not started at the Solo within 2 minutes; the reservation ends. `error`: SumUp did not accept the payment,
+   e.g. Solo offline (`reader_offline`) or a payment started at it within the last minute (`reader_busy`).
+
+A reservation ends after 5 minutes at the latest. Payments are booked under a database lock, so a webhook and a
+status request at the same time sell the items only once. Cash sales of a cashpoint keep using `confirm/sold`.
+For tests against a mock server, the configuration `sumup.baseUrl` changes the base URL of the SumUp API.
 
 ### Seller profile
 
@@ -96,26 +133,28 @@ value in brackets):
   are checked when an item is created or changed; prices saved before stay, but when the seller changes such an item
   (also only another field) the price has to be adjusted. The item list marks such prices, the price fields step
   within the limits with the arrow keys
-- **access keys**: the preshared secrets `{secret}` of the cashpoint endpoints and of the job
-  `DELETE /backend/seller/limit/{secret}`; a secret never saved is generated at once (40 hex digits), so the endpoints
-  are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
-  the resulting URLs; the keys are hidden like passwords and can be shown, copied and generated anew (icon
-  buttons with tooltip; replacing a key asks first, new values take effect when saved). The API never sends them to the frontend except to the admin; the log masks them.
+- **card payments with SumUp**: API key, merchant code, app id and affiliate key of the SumUp account (empty: no
+  card payments, see *Card payments with SumUp*); API key and affiliate key are hidden like passwords and masked in
+  the log
+- **access key**: the preshared secret `{secret}` of the job `DELETE /backend/seller/limit/{secret}` (the cashpoints have
+  their own secrets, page *Kassen*); a secret never saved is generated at once (40 hex digits), so the endpoint is
+  never open. 8 to 128 characters: letters, digits and `. _ ~ -` (it is part of the URL path). The page shows the
+  resulting URL; the key is hidden like a password and can be shown, copied and generated anew (icon buttons with
+  tooltip; replacing the key asks first, a new value takes effect when saved). The API never sends it to the
+  frontend except to the admin; the log masks it.
 - **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of
   the payouts (see below)
 - **settlement PDF**: organizer with address, title, notice below the items, VAT rate contained in the fees (default
   19: "inkl. 19 % MwSt." after both fees and a VAT column in the overview; 0: neither) and the date of the transfer (empty: without date) of the
   settlements (see below)
 
-Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration
-file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the
-cashpoint) was dropped: items are protected by their state – only items not yet labeled can be changed or deleted.
+Items are protected by their state: only items not yet labeled can be changed or deleted.
 
 ### Reset of the data
 
 At the end of the page *Einstellungen* the admin can delete all operational data, e.g. after the test phase before
 the real registration starts: all sellers with their print settings and PDFs (directory `pdf/`), all items, all sales
-and the sales log. The settings and the fee rules stay unchanged. The dialog requires the
+the sales log and the card payments. The settings, the fee rules and the cashpoints stay unchanged. The dialog requires the
 confirmation word `ZURÜCKSETZEN`; the word is checked only in the frontend, the endpoint `DELETE /backend/data`
 only requires the admin session (`DataResetService`). The rows are deleted in one transaction, the tables are not
 truncated: the ids go on, so a session of a deleted seller can never belong to a new seller. A seller still logged
@@ -133,7 +172,8 @@ Both can be enabled for a seller and marked for an item at the same time. A mark
 enabled for the seller: if the admin revokes it, the marks of the items stay, but have no effect (the items export
 shows the effective marks).
 
-The cashpoint reports donations with `items: [{"id": 4, "donation": 150}]` besides the ids in `item_ids`. A donation
+The cashpoint reports every sold item in `items`, the donation (cent) is optional:
+`items: [{"id": 3}, {"id": 4, "donation": 150}]`. A donation
 for an item that accepts none is not sold (result `donation_denied`), so the cashpoint can report it again without
 donation. Every sale is stored in the table `item_sale` with the price at that time and its donation; `item.sold`
 is the time of the first sale.
@@ -422,8 +462,7 @@ Steps:
 Upload rules:
 
 - only new and changed files are uploaded, **nothing is deleted** on the server; files that are not needed anymore
-  stay there (e.g. old `assets/*.js` of earlier frontend builds, or `bootstrap/`, `js/`, `custom.css` and
-  `templates/content`, `templates/modal` of the former Twig user interface) and can be deleted by hand
+  stay there (e.g. old `assets/*.js` of earlier frontend builds) and can be deleted by hand
 - never uploaded and never touched on the server: `config.yaml`, `config.dev.yaml`, `pdf/`, `twigcache/`,
   `propel/sql/`, `propel/diff/`
 - the server needs its own `config.yaml` with the production values (see *Application configuration*)
@@ -431,166 +470,19 @@ Upload rules:
 After each run (also the dry run) the complete production build is available in `build/prod/backend/public`,
 e.g. to check it or to upload it manually.
 
-### Database changes in production
+### Database in production
 
-The deployment does not change the production database. Schema changes in `backend/config/schema.xml` have to be applied
-by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of the code that needs them:
+The deployment does not change the production database. A new database is set up once with the SQL generated
+from `backend/config/schema.xml`: `backend/public/propel/sql/dev.sql` (after a deployment run also in
+`build/prod/backend/public/propel/sql/`), e.g. with phpMyAdmin of the hoster. **It drops existing tables first**, so
+it only belongs into an empty database. Afterwards:
 
-| Change                                   | SQL                                       |
-|------------------------------------------|-------------------------------------------|
-| item notes removed (field `comment`)     | `ALTER TABLE item DROP COLUMN comment;`   |
-| fee rules (table `fee_rule`)             | see below                                 |
-| sales log (tables `sale_report`, `sale_report_item`) | see below                     |
-| donations and multiple sales (table `item_sale`, new columns) | see below            |
-| seller profile (address, IBAN; name optional) | see below                            |
-| settings (table `config`, if missing)    | see below                                 |
-| login "angemeldet bleiben" (table `login_token`) | see below                          |
+1. log in as admin (`admin` in the server's `config.yaml`) and check the page *Einstellungen* (without saved
+   settings the website is online and registering is not possible); define the fees on the page *Gebühren*
+2. page *Kassen*: create a cashpoint per cash register and enter its secret in the cash register; for card payments
+   also the SumUp data on the page *Einstellungen* and the Solo terminals on the page *Kassen*
+3. configure the scheduled job with the URL shown on the page *Einstellungen*
 
-Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
-still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
-
-Fee rules: until the table exists, the item list (PDF), the page *Abrechnung* and the page *Gebühren* fail. After
-creating it, define the rules on the page *Gebühren*; without rules there is no fee.
-
-```sql
-CREATE TABLE fee_rule
-(
-    id          INTEGER                NOT NULL AUTO_INCREMENT,
-    type        VARCHAR(16)  DEFAULT 'listing' NOT NULL,
-    price_from  INTEGER      DEFAULT 0 NOT NULL,
-    price_to    INTEGER,
-    fixed_fee   INTEGER      DEFAULT 0 NOT NULL,
-    percent_fee DECIMAL(5,2) DEFAULT 0 NOT NULL,
-    created_at  TIMESTAMP NULL,
-    updated_at  TIMESTAMP NULL,
-    PRIMARY KEY (id)
-) ENGINE = InnoDB;
-```
-
-Sales log: until the tables exist, the cashpoint cannot report sold items (HTTP 500, nothing is stored) and the page
-*Verkaufslog* fails.
-
-```sql
-CREATE TABLE sale_report
-(
-    id         INTEGER NOT NULL AUTO_INCREMENT,
-    client_ip  VARCHAR(45),
-    created_at TIMESTAMP NULL,
-    updated_at TIMESTAMP NULL,
-    PRIMARY KEY (id),
-    INDEX sale_report_created_at (created_at)
-) ENGINE = InnoDB;
-
-CREATE TABLE sale_report_item
-(
-    id                INTEGER     NOT NULL AUTO_INCREMENT,
-    fk_sale_report_id INTEGER     NOT NULL,
-    reported_id       VARCHAR(32) NOT NULL,
-    result            VARCHAR(16) NOT NULL,
-    item_id           INTEGER,
-    seller_id         INTEGER,
-    item_name         VARCHAR(128),
-    item_price        SMALLINT,
-    created_at        TIMESTAMP NULL,
-    updated_at        TIMESTAMP NULL,
-    PRIMARY KEY (id),
-    INDEX sale_report_item_item_id (item_id),
-    INDEX sale_report_item_fi_832a6c (fk_sale_report_id),
-    CONSTRAINT sale_report_item_fk_832a6c
-        FOREIGN KEY (fk_sale_report_id) REFERENCES sale_report (id) ON DELETE CASCADE
-) ENGINE = InnoDB;
-```
-
-Donations and multiple sales: until the columns and the table exist, reporting sold items, the items export, the
-page *Abrechnung* and the seller management fail. The `INSERT` creates one sale for every item sold so far (with its
-current price), so that the page *Abrechnung* still shows them.
-
-```sql
-ALTER TABLE seller
-    ADD donation_enabled   TINYINT(1) DEFAULT 0 NOT NULL AFTER limit_request,
-    ADD multi_sale_enabled TINYINT(1) DEFAULT 0 NOT NULL AFTER donation_enabled;
-
-ALTER TABLE item
-    ADD donation   TINYINT(1) DEFAULT 0 NOT NULL AFTER sold,
-    ADD multi_sale TINYINT(1) DEFAULT 0 NOT NULL AFTER donation;
-
-ALTER TABLE sale_report_item
-    ADD donation INTEGER DEFAULT 0 NOT NULL AFTER item_price;
-
-CREATE TABLE item_sale
-(
-    id                     INTEGER NOT NULL AUTO_INCREMENT,
-    fk_item_id             INTEGER NOT NULL,
-    fk_sale_report_item_id INTEGER,
-    price                  INTEGER NOT NULL,
-    donation               INTEGER DEFAULT 0 NOT NULL,
-    created_at             TIMESTAMP NULL,
-    updated_at             TIMESTAMP NULL,
-    PRIMARY KEY (id),
-    INDEX item_sale_fi_44755e (fk_item_id),
-    INDEX item_sale_fi_991a4f (fk_sale_report_item_id),
-    CONSTRAINT item_sale_fk_44755e
-        FOREIGN KEY (fk_item_id) REFERENCES item (id),
-    CONSTRAINT item_sale_fk_991a4f
-        FOREIGN KEY (fk_sale_report_item_id) REFERENCES sale_report_item (id) ON DELETE SET NULL
-) ENGINE = InnoDB;
-
-INSERT INTO item_sale (fk_item_id, price, donation, created_at, updated_at)
-    SELECT id, price, 0, sold, sold FROM item WHERE sold IS NOT NULL;
-```
-
-Seller profile: until the columns exist, the seller management, the login status and the page *Meine Daten* fail;
-until the names are optional, registering fails (the registration does not ask for the name anymore).
-
-```sql
-ALTER TABLE seller
-    MODIFY last_name VARCHAR(64) NULL,
-    MODIFY first_name VARCHAR(64) NULL,
-    ADD street       VARCHAR(128) NULL AFTER first_name,
-    ADD house_number VARCHAR(16)  NULL AFTER street,
-    ADD zip          VARCHAR(10)  NULL AFTER house_number,
-    ADD city         VARCHAR(64)  NULL AFTER zip,
-    ADD iban         VARCHAR(34)  NULL AFTER city;
-```
-
-Settings: the table `config` is in the schema since 2024, but may be missing in an older production database;
-`IF NOT EXISTS` makes the statement harmless otherwise. Until the table exists, registering, limit requests, the
-frontend start (`GET /backend/configuration/context`) and the page *Einstellungen* fail. After the deployment,
-check the values on the page *Einstellungen*: the former values of the server's `config.yaml`
-(section `context`, `cashpoint.secret`, `seller.limit.*`) are not taken over and can be removed there; without
-saved settings the website is online and registering is not possible. **The secrets are generated anew**: enter the
-former values of `cashpoint.secret` / `seller.limit.secret` there, or configure the cashpoint and the scheduled job
-with the new ones (both shown as URL on the page).
-
-```sql
-CREATE TABLE IF NOT EXISTS `config`
-(
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `key` VARCHAR(64) NOT NULL,
-    `value` VARCHAR(256) NOT NULL,
-    `created_at` TIMESTAMP NULL,
-    `updated_at` TIMESTAMP NULL,
-    PRIMARY KEY (`id`),
-    UNIQUE INDEX `config_key_unique` (`key`)
-) ENGINE=InnoDB;
-```
-
-Login "angemeldet bleiben": until the table exists, logins with the checkbox fail (500); logins without it work.
-
-```sql
-CREATE TABLE `login_token`
-(
-    `id` INTEGER NOT NULL AUTO_INCREMENT,
-    `fk_seller_id` INTEGER,
-    `selector` CHAR(24) NOT NULL,
-    `validator_hash` CHAR(64) NOT NULL,
-    `expires_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `created_at` TIMESTAMP NULL,
-    `updated_at` TIMESTAMP NULL,
-    PRIMARY KEY (`id`),
-    UNIQUE INDEX `login_token_selector_unique` (`selector`),
-    INDEX `login_token_fi_81c4f6` (`fk_seller_id`),
-    CONSTRAINT `login_token_fk_81c4f6`
-        FOREIGN KEY (`fk_seller_id`) REFERENCES `seller` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB;
-```
+Later schema changes have to be applied by hand (`ALTER TABLE …`), directly after the deployment of the code that
+needs them; `composer propel:diff` writes them into a Propel migration (`backend/public/propel/diff/`) from the
+difference between `schema.xml` and the dev database.

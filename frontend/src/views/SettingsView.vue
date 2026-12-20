@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
+import CredentialInput from '../components/CredentialInput.vue'
 import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
@@ -18,7 +19,6 @@ const form = reactive({
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
   seller_limit_init_till: '',
-  cashpoint_secret: '',
   seller_limit_secret: '',
   sepa_debtor_name: '',
   sepa_debtor_iban: '',
@@ -31,6 +31,10 @@ const form = reactive({
   settlement_transfer_until: '',
   item_price_min: '', // euro as text, e.g. "1,00", empty: no limit
   item_price_max: '',
+  sumup_api_key: '',
+  sumup_merchant_code: '',
+  sumup_affiliate_app_id: '',
+  sumup_affiliate_key: '',
 })
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
@@ -41,7 +45,6 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
-  cashpoint_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
   seller_limit_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
   sepa_debtor_name: 'Höchstens 70 Zeichen.',
   sepa_debtor_iban: 'Gültige IBAN oder leer.',
@@ -54,6 +57,10 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   settlement_transfer_until: 'Gültiges Datum oder leer.',
   item_price_min: 'In Schritten von 50 Cent von 0,50 € bis 327,50 € oder leer.',
   item_price_max: 'In Schritten von 50 Cent von 0,50 € bis 327,50 €, nicht unter dem Mindestpreis, oder leer.',
+  sumup_api_key: 'Höchstens 200 Zeichen, ohne Zeilenumbruch.',
+  sumup_merchant_code: 'Höchstens 32 Zeichen, ohne Zeilenumbruch.',
+  sumup_affiliate_app_id: 'Höchstens 200 Zeichen, ohne Zeilenumbruch.',
+  sumup_affiliate_key: 'Höchstens 200 Zeichen, ohne Zeilenumbruch.',
 }
 
 function fill(settings: Settings): void {
@@ -65,7 +72,6 @@ function fill(settings: Settings): void {
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
-  form.cashpoint_secret = settings.cashpoint_secret
   form.seller_limit_secret = settings.seller_limit_secret
   form.sepa_debtor_name = settings.sepa_debtor_name
   form.sepa_debtor_iban = settings.sepa_debtor_iban ?? ''
@@ -78,6 +84,10 @@ function fill(settings: Settings): void {
   form.settlement_transfer_until = settings.settlement_transfer_until ?? ''
   form.item_price_min = settings.item_price_min === null ? '' : centToEuroText(settings.item_price_min)
   form.item_price_max = settings.item_price_max === null ? '' : centToEuroText(settings.item_price_max)
+  form.sumup_api_key = settings.sumup_api_key
+  form.sumup_merchant_code = settings.sumup_merchant_code
+  form.sumup_affiliate_app_id = settings.sumup_affiliate_app_id
+  form.sumup_affiliate_key = settings.sumup_affiliate_key
 }
 
 onMounted(async () => {
@@ -109,7 +119,6 @@ async function save(): Promise<void> {
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
-      cashpoint_secret: form.cashpoint_secret.trim(),
       seller_limit_secret: form.seller_limit_secret.trim(),
       sepa_debtor_name: form.sepa_debtor_name.trim(),
       sepa_debtor_iban: form.sepa_debtor_iban.trim() || null,
@@ -122,6 +131,10 @@ async function save(): Promise<void> {
       settlement_transfer_until: form.settlement_transfer_until || null,
       item_price_min: priceSetting(form.item_price_min),
       item_price_max: priceSetting(form.item_price_max),
+      sumup_api_key: form.sumup_api_key.trim(),
+      sumup_merchant_code: form.sumup_merchant_code.trim(),
+      sumup_affiliate_app_id: form.sumup_affiliate_app_id.trim(),
+      sumup_affiliate_key: form.sumup_affiliate_key.trim(),
     })
     result.value = answer
     if (answer.valid && answer.settings) {
@@ -387,17 +400,49 @@ async function reset(): Promise<void> {
       </div>
     </div>
 
-    <h2 class="h5 mb-3">Zugangsschlüssel</h2>
+    <h2 class="h5 mb-3">Kartenzahlung mit SumUp (optional)</h2>
     <p class="small text-muted">
-      Die Kasse und der geplante Job melden sich mit diesen Schlüsseln an, sie stehen im Pfad der Adresse. Wer einen
-      Schlüssel kennt, kann die Schnittstelle nutzen. Nach einer Änderung müssen Kasse bzw. Job angepasst werden.
+      Zugang zum SumUp-Konto für Kartenzahlungen an den Kassen mit einem SumUp Solo. Sind alle vier Felder ausgefüllt,
+      können auf der Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink> Terminals gekoppelt und den Kassen
+      zugeordnet werden. API-Key und Affiliate-Key (mit App-ID) werden im SumUp-Entwicklerportal erzeugt. Leer: keine
+      Kartenzahlungen.
     </p>
 
-    <div class="mb-3">
-      <SecretInput id="settingCashpointSecret" v-model="form.cashpoint_secret" label="Schlüssel der Kasse"
-                   :invalid="!!result?.cashpoint_secret" :invalid-text="invalidTexts.cashpoint_secret ?? ''"
-                   url-path="backend/cashpoint/export/items/" url-prefix="z. B." />
+    <div class="row g-3 mb-3">
+      <div class="col-md-8">
+        <CredentialInput id="settingSumUpApiKey" v-model="form.sumup_api_key" label="API-Key"
+                         :invalid="!!result?.sumup_api_key" :invalid-text="invalidTexts.sumup_api_key ?? ''" />
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="settingSumUpMerchant">Merchant-Code</label>
+        <input id="settingSumUpMerchant" v-model="form.sumup_merchant_code" type="text"
+               class="form-control font-monospace" :class="state('sumup_merchant_code')" maxlength="32"
+               autocomplete="off" spellcheck="false" placeholder="z. B. M1234567">
+        <div class="invalid-feedback">{{ invalidTexts.sumup_merchant_code }}</div>
+      </div>
     </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-5">
+        <label class="form-label" for="settingSumUpAppId">App-ID des Affiliate-Keys</label>
+        <input id="settingSumUpAppId" v-model="form.sumup_affiliate_app_id" type="text"
+               class="form-control font-monospace" :class="state('sumup_affiliate_app_id')" maxlength="200"
+               autocomplete="off" spellcheck="false">
+        <div class="invalid-feedback">{{ invalidTexts.sumup_affiliate_app_id }}</div>
+      </div>
+      <div class="col-md-7">
+        <CredentialInput id="settingSumUpAffiliateKey" v-model="form.sumup_affiliate_key" label="Affiliate-Key"
+                         :invalid="!!result?.sumup_affiliate_key"
+                         :invalid-text="invalidTexts.sumup_affiliate_key ?? ''" />
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Zugangsschlüssel</h2>
+    <p class="small text-muted">
+      Der geplante Job meldet sich mit diesem Schlüssel an, er steht im Pfad der Adresse. Wer den Schlüssel kennt, kann
+      die Schnittstelle nutzen. Nach einer Änderung muss der Job angepasst werden. Die Kassen haben eigene Schlüssel
+      (Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink>).
+    </p>
 
     <div class="mb-4">
       <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"

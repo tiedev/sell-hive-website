@@ -61,7 +61,6 @@ class SettingController
      *             @OA\Property(property="seller_limit_max_step", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_auto_accept", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"}),
-     *             @OA\Property(property="cashpoint_secret", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_secret", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_name", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_iban", type="string", enum={"invalid"}),
@@ -73,7 +72,11 @@ class SettingController
      *             @OA\Property(property="settlement_vat_percent", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_transfer_until", type="string", enum={"invalid"}),
      *             @OA\Property(property="item_price_min", type="string", enum={"invalid"}),
-     *             @OA\Property(property="item_price_max", type="string", enum={"invalid"}, description="also if above the minimum price")
+     *             @OA\Property(property="item_price_max", type="string", enum={"invalid"}, description="also if above the minimum price"),
+     *             @OA\Property(property="sumup_api_key", type="string", enum={"invalid"}),
+     *             @OA\Property(property="sumup_merchant_code", type="string", enum={"invalid"}),
+     *             @OA\Property(property="sumup_affiliate_app_id", type="string", enum={"invalid"}),
+     *             @OA\Property(property="sumup_affiliate_key", type="string", enum={"invalid"})
      *         )
      *     ),
      *     @OA\Response(response="400", description="body is no JSON object"),
@@ -120,6 +123,8 @@ class SettingController
      *     security={{"session": {}}},
      *     @OA\Response(response="200", description="number of deleted rows per table and of deleted PDF directories",
      *         @OA\JsonContent(
+     *             @OA\Property(property="payment_item", type="integer"),
+     *             @OA\Property(property="payment", type="integer"),
      *             @OA\Property(property="item_sale", type="integer"),
      *             @OA\Property(property="sale_report_item", type="integer"),
      *             @OA\Property(property="sale_report", type="integer"),

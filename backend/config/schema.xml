@@ -112,11 +112,16 @@
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
         <!-- ip address of the cashpoint -->
         <column name="client_ip" type="varchar" size="45"/>
+        <!-- cashpoint that reported the sale (page "Kassen"), null if the cashpoint was deleted -->
+        <column name="fk_cashpoint_id" type="integer"/>
         <!-- created_at: time of the report, also stored as sold time of the items -->
         <behavior name="timestampable"/>
         <index name="sale_report_created_at">
             <index-column name="created_at"/>
         </index>
+        <foreign-key foreignTable="cashpoint" onDelete="setnull">
+            <reference local="fk_cashpoint_id" foreign="id"/>
+        </foreign-key>
     </table>
 
     <!-- sales log: each reported item id of a report, with the item as it was at the time of the report -->
@@ -147,8 +152,8 @@
     <table name="item_sale">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
         <column name="fk_item_id" type="integer" required="true"/>
-        <!-- entry of the sales log that reported the sale, null for sales before the sales log -->
-        <column name="fk_sale_report_item_id" type="integer"/>
+        <!-- entry of the sales log that reported the sale -->
+        <column name="fk_sale_report_item_id" type="integer" required="true"/>
         <!-- cent -->
         <column name="price" type="integer" required="true"/>
         <column name="donation" type="integer" required="true" defaultValue="0"/>
@@ -156,8 +161,70 @@
         <foreign-key foreignTable="item">
             <reference local="fk_item_id" foreign="id"/>
         </foreign-key>
-        <foreign-key foreignTable="sale_report_item" onDelete="setnull">
+        <foreign-key foreignTable="sale_report_item" onDelete="cascade">
             <reference local="fk_sale_report_item_id" foreign="id"/>
+        </foreign-key>
+    </table>
+
+
+    <!-- cashpoints (admin page "Kassen"): each with its own secret for the cashpoint endpoints, optionally with a
+         SumUp Solo for card payments (reader id of the SumUp Cloud API) -->
+    <table name="cashpoint">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="name" type="varchar" size="64" required="true"/>
+        <column name="secret" type="varchar" size="128" required="true"/>
+        <column name="sumup_reader_id" type="varchar" size="64"/>
+        <behavior name="timestampable"/>
+        <unique name="cashpoint_secret_unique">
+            <unique-column name="secret"/>
+        </unique>
+    </table>
+
+    <!-- card payment of a cashpoint at its SumUp Solo (see PaymentService): the items are reserved while it is
+         pending and sold when SumUp reports it as successful -->
+    <table name="payment">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="fk_cashpoint_id" type="integer"/>
+        <column name="sumup_reader_id" type="varchar" size="64" required="true"/>
+        <!-- id of the SumUp transaction, set when SumUp accepted the checkout -->
+        <column name="client_transaction_id" type="varchar" size="64"/>
+        <column name="transaction_code" type="varchar" size="32"/>
+        <!-- cent: prices and donations together, donations alone -->
+        <column name="amount" type="integer" required="true"/>
+        <column name="donation" type="integer" required="true" defaultValue="0"/>
+        <!-- pending, successful, failed, error (not accepted by SumUp) -->
+        <column name="status" type="varchar" size="16" required="true" defaultValue="pending"/>
+        <column name="failure_reason" type="varchar" size="255"/>
+        <!-- last request of the transaction status at SumUp -->
+        <column name="checked_at" type="timestamp"/>
+        <!-- sales log entry of the sale, set when successful -->
+        <column name="fk_sale_report_id" type="integer"/>
+        <behavior name="timestampable"/>
+        <unique name="payment_client_transaction_id_unique">
+            <unique-column name="client_transaction_id"/>
+        </unique>
+        <index name="payment_status">
+            <index-column name="status"/>
+        </index>
+        <foreign-key foreignTable="cashpoint" onDelete="setnull">
+            <reference local="fk_cashpoint_id" foreign="id"/>
+        </foreign-key>
+        <foreign-key foreignTable="sale_report" onDelete="setnull">
+            <reference local="fk_sale_report_id" foreign="id"/>
+        </foreign-key>
+    </table>
+
+    <!-- the items of a card payment with their donation (cent) -->
+    <table name="payment_item">
+        <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
+        <column name="fk_payment_id" type="integer" required="true"/>
+        <column name="fk_item_id" type="integer" required="true"/>
+        <column name="donation" type="integer" required="true" defaultValue="0"/>
+        <foreign-key foreignTable="payment" onDelete="cascade">
+            <reference local="fk_payment_id" foreign="id"/>
+        </foreign-key>
+        <foreign-key foreignTable="item" onDelete="cascade">
+            <reference local="fk_item_id" foreign="id"/>
         </foreign-key>
     </table>
 

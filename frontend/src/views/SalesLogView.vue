@@ -17,6 +17,10 @@ const results: Record<SaleResult, { text: string; badge: string; title: string }
     text: 'Spende abgelehnt', badge: 'text-bg-danger',
     title: 'Für dieses Spiel wurde eine Spende gemeldet, es nimmt aber keine an: das Spiel wurde nicht verkauft.',
   },
+  reserved: {
+    text: 'reserviert', badge: 'text-bg-warning',
+    title: 'Das Spiel war gerade in einer laufenden Kartenzahlung an einer anderen Kasse: es wurde nicht verkauft.',
+  },
   unknown: { text: 'unbekannt', badge: 'text-bg-danger', title: 'Es gibt kein Spiel mit dieser Nummer.' },
   invalid: { text: 'ungültig', badge: 'text-bg-danger', title: 'Die gemeldete Nummer ist keine positive Zahl oder die Spende keine Zahl ab 0.' },
 }
@@ -88,7 +92,7 @@ const totalDonation = computed(() => reports.value
   .reduce((sum, item) => sum + item.donation, 0))
 
 const totals = computed(() => {
-  const counts: Record<SaleResult, number> = { sold: 0, already_sold: 0, donation_denied: 0, unknown: 0, invalid: 0 }
+  const counts: Record<SaleResult, number> = { sold: 0, already_sold: 0, reserved: 0, donation_denied: 0, unknown: 0, invalid: 0 }
   for (const report of reports.value) {
     for (const item of report.items) {
       counts[item.result]++
@@ -167,7 +171,7 @@ function countText(report: SaleReport): string {
         <div class="form-check">
           <input id="only-problems" v-model="onlyProblems" type="checkbox" class="form-check-input">
           <label for="only-problems" class="form-check-label">
-            nur Auffälligkeiten (bereits verkauft, Spende abgelehnt, unbekannt, ungültig)
+            nur Auffälligkeiten (bereits verkauft, reserviert, Spende abgelehnt, unbekannt, ungültig)
           </label>
         </div>
       </div>
@@ -193,7 +197,10 @@ function countText(report: SaleReport): string {
             <th colspan="6" class="fw-normal">
               <b>{{ dateTime.format(new Date(report.created_at)) }}</b>
               <span class="text-body-secondary ms-2">
-                Meldung {{ report.id }}<template v-if="report.client_ip"> von {{ report.client_ip }}</template>:
+                Meldung {{ report.id }}<template v-if="report.cashpoint_name"> von {{ report.cashpoint_name }}</template><template
+                  v-if="report.client_ip"> ({{ report.client_ip }})</template><template
+                  v-if="report.payment">, Kartenzahlung {{ formatPrice(report.payment.amount) }}<template
+                  v-if="report.payment.transaction_code"> ({{ report.payment.transaction_code }})</template></template>:
                 {{ countText(report) }}
               </span>
             </th>

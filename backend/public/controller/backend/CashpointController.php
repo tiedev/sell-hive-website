@@ -1,6 +1,5 @@
 <?php /** @noinspection PhpUnused */
 
-use Propel\Runtime\Propel;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
@@ -10,12 +9,16 @@ use Slim\Routing\RouteContext;
 class CashpointController
 {
     private Logger $logger;
-    private SettingService $settings;
+    private SaleBookingService $booking;
+    private PaymentService $payments;
+    /** cashpoint of the secret of the request (see secretIsInvalid) */
+    private Cashpoint $cashpoint;
 
-    public function __construct(Logger $logger, SettingService $settings)
+    public function __construct(Logger $logger, SaleBookingService $booking, PaymentService $payments, private SumUpClient $sumUp)
     {
+        $this->booking = $booking;
+        $this->payments = $payments;
         $this->logger = $logger;
-        $this->settings = $settings;
     }
 
     /**
@@ -24,7 +27,7 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="all sellers (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(
@@ -65,7 +68,7 @@ class CashpointController
      *     security={},
      *     summary="all items (cashpoint)",
      *     description="donation and multi_sale tell whether the cashpoint may report a donation with a sale of the item and whether it can be sold more than once (marked by the seller and enabled for the seller by the admin).",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
      *         @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(type="array", @OA\Items(ref="#/components/schemas/Item"))
@@ -105,7 +108,7 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="report items as handed over to the flea market (cashpoint)",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
      *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
@@ -192,24 +195,24 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="report sold items (cashpoint), stored in the sales log",
-     *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation. The former field analog_items (items without registration) is not supported anymore and ignored.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the cashpoint (page Einstellungen)",
+     *     description="Sets the items to sold with the time of the report and stores every sale with price and donation. Every report is stored in the sales log (see /backend/sales/log) with each reported id, also unknown, invalid and repeated ids. The cashpoint is stored with the report. An item that is already sold keeps the time of its first sale; it is sold again only if it is marked as multi_sale (see the items export), otherwise it is counted as already_sold. A donation is accepted only for items marked with donation; for other items the entry is not sold and counted as donation_denied, so the cashpoint can report it again without donation.",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
      *         @OA\Schema(type="string")),
-     *     @OA\RequestBody(required=true, description="item_ids and / or items, at least one of them; an item id may occur more than once (multi_sale)", @OA\JsonContent(
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of sold items without donation, may be empty"),
-     *         @OA\Property(property="items", type="array", description="sold items with donation, may be empty",
+     *     @OA\RequestBody(required=true, description="an item id may occur more than once (multi_sale)", @OA\JsonContent(required={"items"},
+     *         @OA\Property(property="items", type="array", description="sold items, each with its id and an optional donation; may be empty",
      *             @OA\Items(required={"id"},
      *                 @OA\Property(property="id", type="integer", example=4),
-     *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price")
+     *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price; optional, default 0 (no donation)")
      *             )
      *         )
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
-     *             @OA\Property(property="item_ids", type="object", description="number of entries per result (item_ids and items together)",
+     *             @OA\Property(property="items", type="object", description="number of entries per result",
      *                 @OA\Property(property="sold", type="integer", description="number of sales (a multi_sale item can be sold more than once)"),
      *                 @OA\Property(property="already_sold", type="integer",
      *                     description="number of entries for items that were sold before and are not marked as multi_sale (not sold again)"),
+     *                 @OA\Property(property="reserved", type="integer", description="number of entries for items in a pending card payment of a cashpoint, not marked as multi_sale (not sold)"),
      *                 @OA\Property(property="unknown", type="integer", description="number of ids without an item"),
      *                 @OA\Property(property="invalid", type="integer", description="number of entries with an id that is no positive number or a donation that is no number >= 0"),
      *                 @OA\Property(property="donation_denied", type="integer", description="number of entries with a donation for an item that accepts none (not sold)")
@@ -218,7 +221,7 @@ class CashpointController
      *             @OA\Property(property="donation", type="integer", description="cent, sum of the accepted donations")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or neither item_ids nor items given, or one of them no list (answer item_ids = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), items missing or no list (answer items = missing)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -243,114 +246,19 @@ class CashpointController
 
         $this->logger->debug('input', $in);
 
-        if ($this->itemsNotAvailable($in)) {
-            $this->logger->error('item_ids and items are not available');
+        if (!v::key('items', v::arrayType())->validate($in)) {
+            $this->logger->error('items are not available');
 
-            $response->getBody()->write(json_encode(['item_ids' => 'missing'], JSON_PRETTY_PRINT));
+            $response->getBody()->write(json_encode(['items' => 'missing'], JSON_PRETTY_PRINT));
 
             return $response
                 ->withHeader('Content-Type', 'application/json')
                 ->withStatus(400);
         }
 
-        if (isset($in['analog_items'])) {
-            // former part of the interface (items without registration), not supported anymore
-            $this->logger->warning('analog_items are not supported anymore and ignored');
-        }
-
-        // item_ids: ids without donation, items: objects with id and donation (both may be given)
-        $entries = array();
-        foreach ($in['item_ids'] ?? [] as $itemId) {
-            $entries[] = ['reported' => $itemId, 'id' => $itemId, 'donation' => 0];
-        }
-        foreach ($in['items'] ?? [] as $entry) {
-            $entries[] = is_array($entry)
-                ? ['reported' => $entry['id'] ?? $entry, 'id' => $entry['id'] ?? null, 'donation' => $entry['donation'] ?? 0]
-                : ['reported' => $entry, 'id' => null, 'donation' => 0];
-        }
-
-        // sales log: every report with every reported id, stored together with the items (all or nothing)
-        $connection = Propel::getWriteConnection(Map\SaleReportTableMap::DATABASE_NAME);
-        $connection->beginTransaction();
-        try {
-            $report = new SaleReport();
-            $report->setClientIp($request->getServerParams()['REMOTE_ADDR'] ?? null);
-            $report->save($connection);
-
-            // time of the report (created_at, set by timestampable) is the sold time of the items
-            $transferTime = $report->getCreatedAt()->getTimestamp();
-
-            $out = [
-                'item_ids' => ['sold' => 0, 'already_sold' => 0, 'unknown' => 0, 'invalid' => 0, 'donation_denied' => 0],
-                'donation' => 0,
-                'timestamp' => $transferTime,
-            ];
-
-            foreach ($entries as $entry) {
-                $itemId = $entry['id'];
-                $donation = $entry['donation'];
-
-                $logEntry = new SaleReportItem();
-                $reported = $entry['reported'];
-                $logEntry->setReportedId(mb_substr(is_scalar($reported) ? (string)$reported : json_encode($reported), 0, 32));
-                // added (and so linked to the report) before an item_sale referencing it may save it
-                $report->addSaleReportItem($logEntry);
-
-                if (!v::intVal()->positive()->validate($itemId) || !v::intVal()->min(0)->validate($donation)) {
-                    $this->logger->error('submitted item id is not a positive number or donation is no number >= 0 (' . json_encode($reported) . ', donation: ' . json_encode($donation) . ')');
-                    $logEntry->setResult(SaleReportItem::RESULT_INVALID);
-                    $out['item_ids']['invalid']++;
-                    continue;
-                }
-
-                $donation = (int)$donation;
-                $logEntry->setDonation($donation);
-
-                $item = ItemQuery::create()->findOneById($itemId);
-                if (isset($item)) {
-                    $logEntry->setItemId($item->getId());
-                    $logEntry->setSellerId($item->getFkSellerId());
-                    $logEntry->setItemName($item->getName());
-                    $logEntry->setItemPrice($item->getPrice());
-                }
-                if (!isset($item)) {
-                    $this->logger->error("item (id:$itemId) should be sold (time:$transferTime) but was not found");
-                    $logEntry->setResult(SaleReportItem::RESULT_UNKNOWN);
-                    $out['item_ids']['unknown']++;
-                } elseif ($donation > 0 && !$item->acceptsDonation()) {
-                    // not sold, so the cashpoint notices it and can report the sale again without donation
-                    $this->logger->error("item (id:$itemId) accepts no donation, but $donation cent were reported (time:$transferTime)");
-                    $logEntry->setResult(SaleReportItem::RESULT_DONATION_DENIED);
-                    $out['item_ids']['donation_denied']++;
-                } elseif ($item->isSold() && !$item->canBeSoldAgain()) {
-                    // reported again (e.g. repeated request of the cashpoint): keep the time of the first report
-                    $this->logger->warning("item (id:$itemId) was reported as sold again (time:$transferTime)");
-                    $logEntry->setResult(SaleReportItem::RESULT_ALREADY_SOLD);
-                    $out['item_ids']['already_sold']++;
-                } else {
-                    $this->logger->info("item (id:$itemId) was sold (time:$transferTime, donation: $donation)");
-                    if (!$item->isSold()) {
-                        // time of the first sale, every sale is an item_sale
-                        $item->setSold($transferTime);
-                    }
-                    $sale = new ItemSale();
-                    $sale->setPrice($item->getPrice());
-                    $sale->setDonation($donation);
-                    $logEntry->setResult(SaleReportItem::RESULT_SOLD);
-                    $sale->setSaleReportItem($logEntry);
-                    $item->addItemSale($sale);
-                    $item->save($connection);
-                    $out['item_ids']['sold']++;
-                    $out['donation'] += $donation;
-                }
-            }
-
-            $report->save($connection);
-            $connection->commit();
-        } catch (Throwable $exception) {
-            $connection->rollBack();
-            throw $exception;
-        }
+        // sales log: every report with every reported entry and the cashpoint
+        $out = $this->booking->book(SaleBookingService::entriesOf($in['items']), $this->cashpoint->getId(),
+            $request->getServerParams()['REMOTE_ADDR'] ?? null)['out'];
 
         $this->logger->debug('output', $out);
 
@@ -361,17 +269,227 @@ class CashpointController
             ->withStatus(200);
     }
 
-    private function secretIsInvalid(Request $request): bool
+    /**
+     * @OA\Get(
+     *     path="/backend/cashpoint/self/{secret}",
+     *     tags={"cashpoint"},
+     *     security={},
+     *     summary="the cashpoint of the secret and whether it can take card payments (cashpoint)",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
+     *         @OA\Schema(type="string")),
+     *     @OA\Response(response="200", description="successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="cashpoint", type="object",
+     *                 @OA\Property(property="id", type="integer"),
+     *                 @OA\Property(property="name", type="string")
+     *             ),
+     *             @OA\Property(property="card_payment", type="boolean", description="SumUp is set up (page Einstellungen) and a SumUp Solo is assigned to the cashpoint (page Kassen)")
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="invalid secret")
+     * )
+     */
+    public function self(Request $request, Response $response): Response
     {
-        // cashpoint.secret: a setting in the database (page "Einstellungen")
-        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
-        $valid = SettingService::secretMatches($this->settings->cashpointSecret(), $submittedSecret);
+        $this->logger->debug('=== CashpointController:self(...) ===');
 
-        if (!$valid) {
-            $this->logger->warning('invalid secret');
+        if ($this->secretIsInvalid($request)) {
+            return $response->withStatus(403);
         }
 
-        return !$valid;
+        $out = [
+            'cashpoint' => ['id' => $this->cashpoint->getId(), 'name' => $this->cashpoint->getName()],
+            'card_payment' => (string)$this->cashpoint->getSumupReaderId() !== '' && $this->sumUp->isConfigured(),
+        ];
+
+        return $this->json($response, $out, 200);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/backend/cashpoint/payment/{secret}",
+     *     tags={"cashpoint"},
+     *     security={},
+     *     summary="start a card payment at the SumUp Solo of the cashpoint (cashpoint)",
+     *     description="Checks the items like a sale (see confirm/sold): only if every item can be sold, they are reserved for this payment (other cashpoints get result reserved for them, except multi_sale items) and the amount (prices and donations) is sent to the SumUp Solo assigned to the cashpoint on the page Kassen. The answer comes at once; the cashpoint asks for the result with GET /backend/cashpoint/payment/{secret}/{id} (about every 2 seconds) until the status is no longer pending. When SumUp reports the payment as successful, the items are sold (sales log with the cashpoint). A payment SumUp does not know after 2 minutes (not started at the Solo) fails; a reservation ends after 5 minutes at the latest.",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
+     *         @OA\Schema(type="string")),
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"items"},
+     *         @OA\Property(property="items", type="array", description="items to pay, each with its id and an optional donation; an item id may occur more than once (multi_sale)",
+     *             @OA\Items(required={"id"},
+     *                 @OA\Property(property="id", type="integer", example=4),
+     *                 @OA\Property(property="donation", type="integer", minimum=0, default=0, example=150, description="cent, in addition to the price; optional")
+     *             )
+     *         )
+     *     )),
+     *     @OA\Response(response="201", description="started, waiting for the card at the Solo", @OA\JsonContent(ref="#/components/schemas/Payment")),
+     *     @OA\Response(response="400", description="no or no parsable body (body = missing), items missing or no list (items = missing) or empty (items = empty)"),
+     *     @OA\Response(response="403", description="invalid secret"),
+     *     @OA\Response(response="409", description="not every item can be sold: items = list of {id, result} with result sold for the sellable ones (results as in confirm/sold); or no card payment possible: sumup = not_configured (page Einstellungen) or no_reader (no Solo assigned on the page Kassen)",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="items", type="array", @OA\Items(
+     *                 @OA\Property(property="id", description="id as sent"),
+     *                 @OA\Property(property="result", type="string", enum={"sold", "already_sold", "reserved", "unknown", "invalid", "donation_denied"})
+     *             )),
+     *             @OA\Property(property="sumup", type="string", enum={"not_configured", "no_reader"})
+     *         )
+     *     ),
+     *     @OA\Response(response="502", description="SumUp did not accept the payment (the reservation ends): sumup = error code of SumUp in lower case, e.g. reader_offline, reader_busy (a payment was started at the Solo within the last minute), unreachable; detail = text of SumUp",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="sumup", type="string", example="reader_offline"),
+     *             @OA\Property(property="detail", type="string"),
+     *             @OA\Property(property="payment", ref="#/components/schemas/Payment")
+     *         )
+     *     )
+     * )
+     */
+    public function startPayment(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== CashpointController:startPayment(...) ===');
+
+        if ($this->secretIsInvalid($request)) {
+            return $response->withStatus(403);
+        }
+
+        $in = $request->getParsedBody();
+        if (!is_array($in)) {
+            return $this->json($response, ['body' => 'missing'], 400);
+        }
+        $this->logger->debug('input', $in);
+        if (!v::key('items', v::arrayType())->validate($in)) {
+            return $this->json($response, ['items' => 'missing'], 400);
+        }
+
+        $result = $this->payments->start($this->cashpoint, $in['items'], $this->webhookUrl($request));
+
+        return $this->json($response, $result['body'], $result['status']);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/backend/cashpoint/payment/{secret}/{id}",
+     *     tags={"cashpoint"},
+     *     security={},
+     *     summary="status of a card payment of the cashpoint (cashpoint)",
+     *     description="While the payment is pending, the backend asks SumUp for the result (at most every 2 seconds). Status successful: the items are sold, sale has the counters of the booking (all sold, unless the reservation had expired).",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/Payment")),
+     *     @OA\Response(response="403", description="invalid secret"),
+     *     @OA\Response(response="404", description="no payment of this cashpoint with this id")
+     * )
+     */
+    public function paymentStatus(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== CashpointController:paymentStatus(...) ===');
+
+        $payment = $this->paymentOfRequest($request, $response);
+        if ($payment instanceof Response) {
+            return $payment;
+        }
+        $payment = $this->payments->refresh($payment);
+
+        return $this->json($response, $payment->toFlatArray(PaymentService::saleOf($payment)), 200);
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/backend/cashpoint/payment/{secret}/{id}",
+     *     tags={"cashpoint"},
+     *     security={},
+     *     summary="cancel a pending card payment at the SumUp Solo (cashpoint)",
+     *     description="Possible only while the Solo waits for the card or the PIN. SumUp does not confirm the cancellation: the payment becomes failed when SumUp reports it, the cashpoint keeps asking for the status as usual.",
+     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *     @OA\Response(response="202", description="cancellation sent to the Solo (or payment no longer pending)", @OA\JsonContent(ref="#/components/schemas/Payment")),
+     *     @OA\Response(response="403", description="invalid secret"),
+     *     @OA\Response(response="404", description="no payment of this cashpoint with this id"),
+     *     @OA\Response(response="502", description="SumUp did not accept the cancellation, e.g. sumup = reader_offline")
+     * )
+     */
+    public function cancelPayment(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== CashpointController:cancelPayment(...) ===');
+
+        $payment = $this->paymentOfRequest($request, $response);
+        if ($payment instanceof Response) {
+            return $payment;
+        }
+        try {
+            $payment = $this->payments->cancel($payment);
+        } catch (SumUpException $e) {
+            return $this->json($response, ['sumup' => strtolower($e->getErrorCode()), 'detail' => $e->getMessage()], 502);
+        }
+
+        return $this->json($response, $payment->toFlatArray(PaymentService::saleOf($payment)), 202);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/backend/sumup/webhook",
+     *     tags={"cashpoint"},
+     *     security={},
+     *     summary="result of a card payment from SumUp (return_url of the checkout, only over HTTPS)",
+     *     description="Body solo.transaction.updated of the SumUp Cloud API. Only a hint: the result is looked up at SumUp with the client_transaction_id.",
+     *     @OA\Response(response="200", description="received")
+     * )
+     */
+    public function sumUpWebhook(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== CashpointController:sumUpWebhook(...) ===');
+
+        try {
+            $this->payments->webhook($request->getParsedBody());
+        } catch (SumUpException $e) {
+            // SumUp may send it again; the cashpoint asks for the status anyway
+            $this->logger->warning('SumUp webhook not processed: ' . $e->getErrorCode());
+        }
+
+        return $response->withStatus(200);
+    }
+
+    /** the payment of the path, if it belongs to the cashpoint of the secret; otherwise the answer (403 / 404) */
+    private function paymentOfRequest(Request $request, Response $response): Payment|Response
+    {
+        if ($this->secretIsInvalid($request)) {
+            return $response->withStatus(403);
+        }
+        $id = RouteContext::fromRequest($request)->getRoute()->getArgument('id');
+        $payment = PaymentQuery::create()->filterByFkCashpointId($this->cashpoint->getId())->findPk((int)$id);
+        return $payment ?? $response->withStatus(404);
+    }
+
+    /** URL of the webhook for SumUp: only if the request came over HTTPS (SumUp calls only public HTTPS URLs) */
+    private function webhookUrl(Request $request): ?string
+    {
+        if (!LoginTokenService::isHttps($request->getServerParams())) {
+            return null;
+        }
+        $host = $request->getUri()->getHost();
+        $port = $request->getUri()->getPort();
+        return 'https://' . $host . ($port !== null && $port !== 443 ? ':' . $port : '')
+            . RouteContext::fromRequest($request)->getBasePath() . '/backend/sumup/webhook';
+    }
+
+    private function json(Response $response, array $out, int $status): Response
+    {
+        $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
+        return $response->withHeader('Content-Type', 'application/json')->withStatus($status);
+    }
+
+    /** the secret of the path is the secret of a cashpoint (page "Kassen"), then it is $this->cashpoint */
+    private function secretIsInvalid(Request $request): bool
+    {
+        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
+        $cashpoint = is_string($submittedSecret) && preg_match(SettingService::SECRET_PATTERN, $submittedSecret)
+            ? CashpointQuery::create()->findOneBySecret($submittedSecret) : null;
+        if ($cashpoint !== null && SettingService::secretMatches($cashpoint->getSecret(), $submittedSecret)) {
+            $this->cashpoint = $cashpoint;
+            return false;
+        }
+
+        $this->logger->warning('invalid secret');
+        return true;
     }
 
     private function itemIdsNotAvailable($in): bool
@@ -379,11 +497,4 @@ class CashpointController
         return !v::key('item_ids', v::arrayType())->validate($in);
     }
 
-    /** confirm sold: item_ids and / or items must be a list */
-    private function itemsNotAvailable($in): bool
-    {
-        return !v::anyOf(v::key('item_ids', v::arrayType()), v::key('items', v::arrayType()))->validate($in)
-            || (isset($in['item_ids']) && !is_array($in['item_ids']))
-            || (isset($in['items']) && !is_array($in['items']));
-    }
 }

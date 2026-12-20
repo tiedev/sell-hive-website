@@ -5,7 +5,8 @@ use Psr\Log\LoggerInterface as Logger;
 
 /**
  * Deletes the operational data (sellers with their print settings and PDFs, items, sales, sales log), e.g. after the
- * test phase before the real registration starts. Settings (table config) and fee rules stay unchanged.
+ * test phase before the real registration starts, also the card payments. Settings (table config), fee rules and
+ * cashpoints stay unchanged.
  *
  * The rows are deleted, the tables are not truncated: the auto increment ids are not reset, so the session of a
  * seller of the test phase can never belong to a new seller with the same id.
@@ -30,6 +31,8 @@ class DataResetService
         try {
             // children first (foreign keys); sale_report_item would also go with sale_report (on delete cascade)
             $deleted = [
+                'payment_item' => PaymentItemQuery::create()->deleteAll($connection),
+                'payment' => PaymentQuery::create()->deleteAll($connection),
                 'item_sale' => ItemSaleQuery::create()->deleteAll($connection),
                 'sale_report_item' => SaleReportItemQuery::create()->deleteAll($connection),
                 'sale_report' => SaleReportQuery::create()->deleteAll($connection),
