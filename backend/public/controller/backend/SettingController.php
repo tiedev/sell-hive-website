@@ -66,7 +66,12 @@ class SettingController
      *             @OA\Property(property="sepa_debtor_name", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_iban", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_bic", type="string", enum={"invalid"}),
-     *             @OA\Property(property="sepa_remittance", type="string", enum={"invalid"})
+     *             @OA\Property(property="sepa_remittance", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_organizer", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_title", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_notice", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_vat_percent", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_transfer_until", type="string", enum={"invalid"})
      *         )
      *     ),
      *     @OA\Response(response="400", description="body is no JSON object"),

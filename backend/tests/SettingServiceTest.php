@@ -20,6 +20,11 @@ class SettingServiceTest extends TestCase
         'sepa_debtor_iban' => 'DE89370400440532013000',
         'sepa_debtor_bic' => 'COBADEFFXXX',
         'sepa_remittance' => 'Erlös Flohmarkt',
+        'settlement_organizer' => 'Volkshochschule · Hauptstraße 1, 28195 Bremen',
+        'settlement_title' => 'Abrechnung Spieleflohmarkt',
+        'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen verkauft.',
+        'settlement_vat_percent' => 19,
+        'settlement_transfer_until' => '2027-03-01',
     ];
 
     private const DEFAULTS = [
@@ -37,6 +42,11 @@ class SettingServiceTest extends TestCase
         'sepa_debtor_iban' => null,
         'sepa_debtor_bic' => null,
         'sepa_remittance' => 'Erlös Flohmarkt',
+        'settlement_organizer' => 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen',
+        'settlement_title' => 'Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage',
+        'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
+        'settlement_vat_percent' => 19,
+        'settlement_transfer_until' => null,
     ];
 
     public function testValidSettings(): void
@@ -63,6 +73,11 @@ class SettingServiceTest extends TestCase
             'sepa_debtor_iban' => 'de89 3704 0044 0532 0130 00',
             'sepa_debtor_bic' => '',
             'sepa_remittance' => ' Erlös ',
+            'settlement_organizer' => '',
+            'settlement_title' => ' Abrechnung ',
+            'settlement_notice' => '',
+            'settlement_vat_percent' => '7',
+            'settlement_transfer_until' => '',
         ]);
         $this->assertSame([], $result['invalid']);
         $this->assertSame([
@@ -80,6 +95,11 @@ class SettingServiceTest extends TestCase
             'sepa_debtor_iban' => 'DE89370400440532013000', // without spaces, upper case
             'sepa_debtor_bic' => null, // IBAN only
             'sepa_remittance' => 'Erlös',
+            'settlement_organizer' => '', // empty: line left out
+            'settlement_title' => 'Abrechnung',
+            'settlement_notice' => '',
+            'settlement_vat_percent' => 7, // as integer
+            'settlement_transfer_until' => null, // no date in the sentence of the transfer
         ], $result['values']);
     }
 
@@ -123,6 +143,12 @@ class SettingServiceTest extends TestCase
             'BIC 9 characters' => ['sepa_debtor_bic', 'COBADEFFX'],
             'remittance empty' => ['sepa_remittance', ''],
             'remittance too long' => ['sepa_remittance', str_repeat('a', 101)],
+            'organizer too long' => ['settlement_organizer', str_repeat('a', 151)],
+            'notice too long' => ['settlement_notice', str_repeat('a', 251)],
+            'transfer date' => ['settlement_transfer_until', '01.03.2027'],
+            'VAT rate over 100' => ['settlement_vat_percent', 101],
+            'VAT rate negative' => ['settlement_vat_percent', -1],
+            'VAT rate decimal' => ['settlement_vat_percent', '7.5'],
         ];
     }
 
@@ -179,6 +205,11 @@ class SettingServiceTest extends TestCase
             'sepa_debtor_iban' => null,
             'sepa_debtor_bic' => null,
             'sepa_remittance' => 'Erlös Flohmarkt',
+            'settlement_organizer' => 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen',
+            'settlement_title' => 'Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage',
+            'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
+            'settlement_vat_percent' => 19,
+            'settlement_transfer_until' => null,
         ], $values);
     }
 

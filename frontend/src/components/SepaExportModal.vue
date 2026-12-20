@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseModal from './BaseModal.vue'
 import { ApiError, api } from '../api'
+import { saveBlob } from '../download'
 import { errorDialog, infoDialog } from '../dialogs'
 import { formatPrice, tomorrowIso } from '../format'
 import type { SepaPreview, SepaSkipReason } from '../types'
@@ -44,12 +45,7 @@ async function download(): Promise<void> {
   downloading.value = true
   try {
     const blob = await api.sepaXml(executionDate.value)
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `sepa-auszahlungen-${executionDate.value}.xml`
-    link.click()
-    URL.revokeObjectURL(url)
+    saveBlob(blob, `sepa-auszahlungen-${executionDate.value}.xml`)
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       infoDialog('SEPA-Export', 'Es gibt nichts zu exportieren: Das Auftraggeberkonto ist unvollständig oder es gibt '

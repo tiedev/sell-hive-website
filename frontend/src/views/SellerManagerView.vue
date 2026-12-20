@@ -3,12 +3,14 @@ import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import SellerEditorModal from '../components/SellerEditorModal.vue'
 import { api } from '../api'
+import { saveBlob } from '../download'
 import { errorDialog } from '../dialogs'
 import { formatPhpDate } from '../format'
 import type { ItemCounts, SellerEditResult, SellerList } from '../types'
 
 const list = ref<SellerList | null>(null)
 const editSellerId = ref<number | null>(null)
+const pdfSellerId = ref<number | null>(null)
 
 const atHome = (counts: ItemCounts) => counts.created + counts.labeled
 const total = (counts: ItemCounts) => atHome(counts) + counts.transfered + counts.sold
@@ -25,6 +27,21 @@ async function load(): Promise<void> {
     list.value = await api.sellers()
   } catch {
     errorDialog()
+  }
+}
+
+/** settlement PDF of one seller, e.g. to hand it out */
+async function downloadSettlement(sellerId: number): Promise<void> {
+  if (pdfSellerId.value !== null) {
+    return
+  }
+  pdfSellerId.value = sellerId
+  try {
+    saveBlob(await api.sellerSettlementPdf(sellerId), `abrechnung-${String(sellerId).padStart(3, '0')}.pdf`)
+  } catch {
+    errorDialog()
+  } finally {
+    pdfSellerId.value = null
   }
 }
 
@@ -88,7 +105,12 @@ onMounted(load)
             <span v-if="seller.donation_enabled" class="badge text-bg-info me-1" title="Spenden erlaubt">Spenden</span>
             <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
           </td>
-          <td class="text-center">
+          <td class="text-center text-nowrap">
+            <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Abrechnung von Verkäufer ${seller.id} (PDF)`"
+                    :aria-label="`Abrechnung von Verkäufer ${seller.id} (PDF)`" :disabled="pdfSellerId !== null"
+                    @click="downloadSettlement(seller.id)">
+              <AppIcon name="receipt" :size="18" />
+            </button>
             <button type="button" class="btn btn-link btn-sm p-0" :title="`Verkäufer ${seller.id} bearbeiten`"
                     :aria-label="`Verkäufer ${seller.id} bearbeiten`" @click="editSellerId = seller.id">
               <AppIcon name="pencil" :size="18" />

@@ -162,6 +162,11 @@ $app->get('/backend/sales/log', SaleLogController::class . ':list');
 $app->get('/backend/sales/sepa', SepaController::class . ':preview');
 $app->get('/backend/sales/sepa/xml', SepaController::class . ':xml');
 
+/** SettlementPdfController **/
+// settlement PDF of all sellers (page "Verkaufslog") or of one seller (page "Verkäufer")
+$app->get('/backend/sales/settlements/pdf', SettlementPdfController::class . ':all');
+$app->get('/backend/seller/{id:[0-9]+}/settlement/pdf', SettlementPdfController::class . ':seller');
+
 
 /** SettingController **/
 // settings managed by the admin (page "Einstellungen")

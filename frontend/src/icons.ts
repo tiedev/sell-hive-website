@@ -46,6 +46,11 @@ export const icons = {
     color: '#e0a800',
     svg: '<path d="M16 3l5 5L8 21H3v-5z"/><path d="M13.5 5.5l5 5"/>',
   },
+  // settlement (PDF): sheet with lines and a sum
+  receipt: {
+    color: '#198754',
+    svg: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h3"/>',
+  },
   // labels: choose one of two ways
   split: {
     color: '#198754',

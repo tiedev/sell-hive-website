@@ -38,6 +38,14 @@ class SettingService
         'sepa_debtor_iban' => ['sepa.debtorIban', 'iban', null],
         'sepa_debtor_bic' => ['sepa.debtorBic', 'bic', null],
         'sepa_remittance' => ['sepa.remittance', 'text', 'Erlös Flohmarkt', 1, 100],
+        // settlement PDF (page "Verkaufslog" for all sellers, page "Verkäufer" for one): organizer with address, title,
+        // notice below the items, VAT rate contained in the fees ("inkl. 19 % MwSt.", column of the overview; 0: no VAT
+        // column), date of the transfer (null: no date)
+        'settlement_organizer' => ['settlement.organizer', 'text', 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen', 0, 150],
+        'settlement_title' => ['settlement.title', 'text', 'Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage', 0, 150],
+        'settlement_notice' => ['settlement.notice', 'text', 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.', 0, 250],
+        'settlement_vat_percent' => ['settlement.vatPercent', 'int', 19, 0, 100],
+        'settlement_transfer_until' => ['settlement.transferUntil', 'date', null],
     ];
 
     /** a secret is part of an URL path: unreserved URL characters only */

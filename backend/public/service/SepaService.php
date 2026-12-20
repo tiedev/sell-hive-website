@@ -17,13 +17,13 @@ class SepaService
     public const SKIP_NO_IBAN = 'no_iban';
 
     private Logger $logger;
-    private FeeService $fees;
+    private SettlementReportService $settlements;
     private SettingService $settings;
 
-    public function __construct(Logger $logger, FeeService $fees, SettingService $settings)
+    public function __construct(Logger $logger, SettlementReportService $settlements, SettingService $settings)
     {
         $this->logger = $logger;
-        $this->fees = $fees;
+        $this->settlements = $settlements;
         $this->settings = $settings;
     }
 
@@ -32,31 +32,10 @@ class SepaService
      */
     public function payouts(): array
     {
-        $rules = $this->fees->getRules();
-
-        // every sale: item id -> [[price, donation], ...]
-        $salesByItem = array();
-        foreach (ItemSaleQuery::create()->orderById()->find() as $sale) {
-            $salesByItem[$sale->getFkItemId()][] = [$sale->getPrice(), $sale->getDonation()];
-        }
-
-        // profit per seller, calculated as on the page "Abrechnung"
-        $balances = array();
-        foreach (ItemQuery::create()->orderById()->find() as $item) {
-            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules);
-            $sellerId = $item->getFkSellerId();
-            $balances[$sellerId] = ($balances[$sellerId] ?? 0) + $settled['revenue'] + $settled['donation'] - $settled['fee'];
-        }
-
+        // balance per seller, calculated as on the page "Abrechnung" (the same as in the settlement PDF)
         $sellers = array();
-        foreach (SellerQuery::create()->findPks(array_keys($balances)) as $seller) {
-            $sellers[] = [
-                'seller_id' => $seller->getId(),
-                'name' => $seller->getName(),
-                'mail' => $seller->getMail(),
-                'iban' => $seller->getIban(),
-                'amount' => $balances[$seller->getId()],
-            ];
+        foreach ($this->settlements->settlements() as $settlement) {
+            $sellers[] = array_intersect_key($settlement, array_flip(['seller_id', 'name', 'mail', 'iban', 'amount']));
         }
         return self::classify($sellers);
     }
