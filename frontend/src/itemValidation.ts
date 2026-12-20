@@ -1,16 +1,15 @@
 // texts and limits of the item fields, as validated by the backend (ItemController)
 
+import { formatPrice } from './format'
+
 export const itemLimits = {
   nameMaxLength: 30,
   publisherMaxLength: 20,
-  priceMinCent: 100,
-  priceMaxCent: 10000,
 }
 
 export const itemInvalidTexts = {
   name: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
   publisher: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
-  price: 'Der Preis muss in Schritten von 50 Cent zwischen 1 Euro und 100 Euro liegen.',
   boxed_as_new: 'Ungültiger Wert.',
   limit: 'Du hast leider dein Limit an Spielen erreicht.',
 }
@@ -55,9 +54,41 @@ export function stepEuroText(text: string | null, direction: 1 | -1, minCent = 0
   return centToEuroText(Math.min(maxCent, Math.max(minCent, next)))
 }
 
-/** item price one step up or down, within the limits of the backend (1 to 100 euro) */
-export function stepItemPrice(text: string | null, direction: 1 | -1): string {
-  return stepEuroText(text, direction, itemLimits.priceMinCent, itemLimits.priceMaxCent)
+/** technical limits of an item price (the column item.price in the backend is a SMALLINT), as in the backend (SettingService) */
+export const PRICE_MIN_CENT = 50
+export const PRICE_MAX_CENT = 32750
+
+/** limits of the item price in cent that apply */
+export interface PriceRange {
+  min: number
+  max: number
+}
+
+/** limits from the settings (null: no limit, then the technical limit) */
+export function itemPriceRange(minCent: number | null | undefined, maxCent: number | null | undefined): PriceRange {
+  return {
+    min: Math.max(minCent ?? PRICE_MIN_CENT, PRICE_MIN_CENT),
+    max: Math.min(maxCent ?? PRICE_MAX_CENT, PRICE_MAX_CENT),
+  }
+}
+
+/** a valid item price in cent: in steps of 50 cent within the range */
+export function isPriceInRange(cent: number, range: PriceRange): boolean {
+  return Number.isInteger(cent) && cent >= range.min && cent <= range.max && cent % PRICE_STEP_CENT === 0
+}
+
+/** e.g. "1,00 € bis 100,00 €" */
+export function priceRangeText(range: PriceRange): string {
+  return `${formatPrice(range.min)} bis ${formatPrice(range.max)}`
+}
+
+export function priceInvalidText(range: PriceRange): string {
+  return `Der Preis muss in Schritten von 50 Cent zwischen ${formatPrice(range.min)} und ${formatPrice(range.max)} liegen.`
+}
+
+/** item price one step up or down, within the range */
+export function stepItemPrice(text: string | null, direction: 1 | -1, range: PriceRange): string {
+  return stepEuroText(text, direction, range.min, range.max)
 }
 
 /** tooltip of the price fields */

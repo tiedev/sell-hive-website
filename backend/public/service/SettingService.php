@@ -46,7 +46,16 @@ class SettingService
         'settlement_notice' => ['settlement.notice', 'text', 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.', 0, 250],
         'settlement_vat_percent' => ['settlement.vatPercent', 'int', 19, 0, 100],
         'settlement_transfer_until' => ['settlement.transferUntil', 'date', null],
+        // optional limits of the item price in cent (null: no limit but PRICE_MIN_CENT / PRICE_MAX_CENT); only checked when
+        // an item is created or changed, prices saved before stay until the item is edited again
+        'item_price_min' => ['item.priceMin', 'cent', null],
+        'item_price_max' => ['item.priceMax', 'cent', null],
     ];
+
+    /** technical limits of an item price in cent (the column item.price is a SMALLINT: at most 32767), prices in steps of PRICE_STEP_CENT */
+    public const PRICE_MIN_CENT = 50;
+    public const PRICE_MAX_CENT = 32750;
+    public const PRICE_STEP_CENT = 50;
 
     /** a secret is part of an URL path: unreserved URL characters only */
     public const SECRET_PATTERN = '/^[A-Za-z0-9._~-]{8,128}$/';
@@ -139,6 +148,8 @@ class SettingService
             'tooMuchItemsMessage' => $settings['too_much_items_message'],
             'sellerLimitMaxStep' => $settings['seller_limit_max_step'],
             'sellerLimitAutoAccept' => $settings['seller_limit_auto_accept'],
+            'itemPriceMin' => $settings['item_price_min'],
+            'itemPriceMax' => $settings['item_price_max'],
         ];
     }
 
@@ -285,6 +296,15 @@ class SettingService
                             : preg_match('/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/', $value) === 1;
                     }
                     break;
+                case 'cent':
+                    if ($value === null || $value === '') {
+                        $valid = true;
+                        $value = null;
+                    } else {
+                        $valid = self::isValidPrice($value, null, null);
+                        $value = (int)$value;
+                    }
+                    break;
                 case 'date':
                     if ($value === null || $value === '') {
                         $valid = true;
@@ -300,6 +320,33 @@ class SettingService
                 $invalid[] = $field;
             }
         }
+        // the minimum price must not be above the maximum price
+        if (isset($values['item_price_min'], $values['item_price_max'])
+            && $values['item_price_min'] > $values['item_price_max']) {
+            unset($values['item_price_max']);
+            $invalid[] = 'item_price_max';
+        }
         return ['values' => $values, 'invalid' => $invalid];
+    }
+
+    /** limits of the item price in cent from the settings, null: no limit (see isValidPrice()) */
+    public function itemPriceRange(): array
+    {
+        $settings = $this->all();
+        return [$settings['item_price_min'], $settings['item_price_max']];
+    }
+
+    /**
+     * a valid item price: integer cent in steps of 50, between min and max (null: the technical limit)
+     */
+    public static function isValidPrice(mixed $price, ?int $minCent, ?int $maxCent): bool
+    {
+        if (!(is_int($price) || (is_string($price) && preg_match('/^[0-9]+$/', $price)))) {
+            return false;
+        }
+        $price = (int)$price;
+        return $price >= max($minCent ?? self::PRICE_MIN_CENT, self::PRICE_MIN_CENT)
+            && $price <= min($maxCent ?? self::PRICE_MAX_CENT, self::PRICE_MAX_CENT)
+            && $price % self::PRICE_STEP_CENT === 0;
     }
 }

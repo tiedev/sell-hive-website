@@ -31,7 +31,9 @@ class ConfigController
      *             @OA\Property(property="manyItemsMessage", type="boolean"),
      *             @OA\Property(property="tooMuchItemsMessage", type="boolean"),
      *             @OA\Property(property="sellerLimitMaxStep", type="integer", description="maximum desired number of items on the registration"),
-     *             @OA\Property(property="sellerLimitAutoAccept", type="integer", description="limit granted at once on the registration")
+     *             @OA\Property(property="sellerLimitAutoAccept", type="integer", description="limit granted at once on the registration"),
+     *             @OA\Property(property="itemPriceMin", type="integer", nullable=true, description="minimum item price in cent, null: no limit"),
+     *             @OA\Property(property="itemPriceMax", type="integer", nullable=true, description="maximum item price in cent, null: no limit")
      *         )
      *     )
      * )

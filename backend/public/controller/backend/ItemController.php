@@ -10,12 +10,17 @@ use Slim\Routing\RouteContext;
 
 class ItemController
 {
+    /** fields of an item changed by the seller (not the label) */
+    private const CONTENT_FIELDS = ['name', 'publisher', 'price', 'boxed_as_new', 'donation', 'multi_sale'];
+
     private Logger $logger;
     private Config $config;
     private AuthService $auth;
+    private SettingService $settings;
 
-    public function __construct(Logger $logger, Config $config, AuthService $auth)
+    public function __construct(Logger $logger, Config $config, AuthService $auth, SettingService $settings)
     {
+        $this->settings = $settings;
         $this->logger = $logger;
         $this->config = $config;
         $this->auth = $auth;
@@ -216,7 +221,7 @@ class ItemController
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"name", "price", "boxed_as_new"},
      *         @OA\Property(property="name", type="string", description="1 to 30 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="publisher", type="string", nullable=true, description="publisher or author, optional, 1 to 20 letters, digits and the characters of validation.additionalAllowedChars"),
-     *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
+     *         @OA\Property(property="price", type="integer", minimum=50, maximum=32750, multipleOf=50, description="cent, between the minimum and maximum price of the settings (item_price_min / item_price_max) if set"),
      *         @OA\Property(property="boxed_as_new", type="boolean"),
      *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
      *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)")
@@ -253,7 +258,8 @@ class ItemController
             $out['valid'] = false;
         }
 
-        if (!v::intVal()->between(100, 10000, true)->multiple(50)->validate($in['price'])) {
+        [$minPrice, $maxPrice] = $this->settings->itemPriceRange();
+        if (!SettingService::isValidPrice($in['price'] ?? null, $minPrice, $maxPrice)) {
             $out['price'] = 'invalid';
             $out['valid'] = false;
         }
@@ -311,12 +317,12 @@ class ItemController
      *     path="/backend/item/{id}",
      *     tags={"item"},
      *     summary="change an item of the logged in seller: only the given fields are changed",
-     *     description="Only items not yet labeled (state created) can be changed; of a labeled item only the label can be removed (unlabel), handed over or sold items can not be changed anymore.",
+     *     description="Only items not yet labeled (state created) can be changed; of a labeled item only the label can be removed (unlabel), handed over or sold items can not be changed anymore. A price outside the limits of the settings (saved before they were set) is answered with price invalid when any other field of the item is changed, until the price is changed too.",
      *     @OA\Parameter(name="id", in="path", required=true, description="item id", @OA\Schema(type="integer")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(
      *         @OA\Property(property="name", type="string", description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="publisher", type="string", nullable=true, description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
-     *         @OA\Property(property="price", type="integer", minimum=100, maximum=10000, multipleOf=50, description="cent"),
+     *         @OA\Property(property="price", type="integer", minimum=50, maximum=32750, multipleOf=50, description="cent, between the minimum and maximum price of the settings (item_price_min / item_price_max) if set"),
      *         @OA\Property(property="boxed_as_new", type="boolean"),
      *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
      *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)"),
@@ -392,13 +398,21 @@ class ItemController
             }
         }
 
+        // the price within the limits of the settings; a price saved before the limits were set stays until the item is
+        // changed: then it has to be adjusted, also if only another field is changed
+        [$minPrice, $maxPrice] = $this->settings->itemPriceRange();
         if (array_key_exists('price', $in)) {
-            if (v::intVal()->between(100, 10000, true)->multiple(50)->validate($in['price'])) {
+            if (SettingService::isValidPrice($in['price'], $minPrice, $maxPrice)) {
                 $item->setPrice($in['price']);
             } else {
                 $out['price'] = 'invalid';
                 $out['valid'] = false;
             }
+        } elseif (array_intersect(array_keys($in), self::CONTENT_FIELDS)
+            && !SettingService::isValidPrice($item->getPrice(), $minPrice, $maxPrice)) {
+            $this->logger->debug('price of item ' . $itemId . ' is out of the limits, it has to be changed too');
+            $out['price'] = 'invalid';
+            $out['valid'] = false;
         }
 
         if (array_key_exists('boxed_as_new', $in)) {

@@ -28,6 +28,8 @@ export const session = reactive<Session>({
     tooMuchItemsMessage: false,
     sellerLimitMaxStep: 300,
     sellerLimitAutoAccept: 10,
+    itemPriceMin: null,
+    itemPriceMax: null,
   },
 })
 
