@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
-defineProps<{ title: string }>()
+/** size: wider dialog (Bootstrap modal-lg / modal-xl), the body scrolls if it is too high */
+defineProps<{ title: string; size?: 'lg' | 'xl' }>()
 const emit = defineEmits<{ close: []; enter: [] }>()
 
 const dialog = ref<HTMLElement>()
@@ -22,7 +23,7 @@ function onKeydown(event: KeyboardEvent): void {
   <Teleport to="body">
     <div ref="dialog" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true"
          @keydown="onKeydown" @click.self="emit('close')">
-      <div class="modal-dialog" role="document">
+      <div class="modal-dialog" :class="size ? `modal-${size} modal-dialog-scrollable` : ''" role="document">
         <div class="modal-content">
           <div class="modal-header">
             <h4 class="modal-title fs-5">{{ title }}</h4>

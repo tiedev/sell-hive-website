@@ -34,7 +34,7 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")
  * @OA\Tag(name="pdf", description="labels and item list of the logged in seller as PDF, print settings of the labels")
  * @OA\Tag(name="fee", description="fee rules (admin) and settlement of the logged in seller: the listing fee is due for every item, the sale fee only for sold items; per type, the fee of an item is the sum of all rules of this type whose price range (over price_from up to price_to) contains its price, rounded to full cent. Details and example: README, section Fees.")
- * @OA\Tag(name="sales", description="sales log: reports of sold items by the cashpoint (admin)")
+ * @OA\Tag(name="sales", description="sales log: reports of sold items by the cashpoint, and the SEPA credit transfer of the payouts to the sellers (admin)")
  * @OA\Tag(name="configuration", description="settings for the frontend")
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
@@ -88,7 +88,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret"},
+ *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance"},
  *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
  *     @OA\Property(property="test_mode_until", type="string", format="date", nullable=true, example="2027-01-15", description="the start page shows the test mode notice with this date up to and including this day; null: no test mode (default)"),
  *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
@@ -98,7 +98,11 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="seller_limit_auto_accept", type="integer", minimum=0, maximum=1000, example=10, description="a limit up to this value is granted at once on the registration, a higher request is sent to the admin (default 10)"),
  *     @OA\Property(property="seller_limit_init_till", type="string", format="date", nullable=true, example="2027-02-14", description="limit_till of new sellers: after this day the job DELETE /backend/seller/limit/{secret} resets their limit to their number of items; null: no reset (default)"),
  *     @OA\Property(property="cashpoint_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the cashpoint endpoints; generated if never saved"),
- *     @OA\Property(property="seller_limit_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}; generated if never saved")
+ *     @OA\Property(property="seller_limit_secret", type="string", pattern="^[A-Za-z0-9._~-]{8,128}$", description="preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}; generated if never saved"),
+ *     @OA\Property(property="sepa_debtor_name", type="string", maxLength=70, description="account holder of the organizer for the SEPA export of the payouts (default empty)"),
+ *     @OA\Property(property="sepa_debtor_iban", type="string", nullable=true, description="IBAN of the organizer, spaces allowed, stored without spaces in upper case (default null)"),
+ *     @OA\Property(property="sepa_debtor_bic", type="string", nullable=true, description="BIC of the bank of the organizer, 8 or 11 characters; null: IBAN only (default)"),
+ *     @OA\Property(property="sepa_remittance", type="string", minLength=1, maxLength=100, description="remittance information of the payouts, the seller number is appended (default 'Erlös Flohmarkt')")
  * )
  * @OA\Schema(
  *     schema="PrintSettings",

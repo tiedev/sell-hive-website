@@ -19,6 +19,10 @@ const form = reactive({
   seller_limit_init_till: '',
   cashpoint_secret: '',
   seller_limit_secret: '',
+  sepa_debtor_name: '',
+  sepa_debtor_iban: '',
+  sepa_debtor_bic: '',
+  sepa_remittance: '',
 })
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
@@ -31,6 +35,10 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   seller_limit_init_till: 'Gültiges Datum oder leer.',
   cashpoint_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
   seller_limit_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
+  sepa_debtor_name: 'Höchstens 70 Zeichen.',
+  sepa_debtor_iban: 'Gültige IBAN oder leer.',
+  sepa_debtor_bic: '8 oder 11 Zeichen oder leer.',
+  sepa_remittance: '1 bis 100 Zeichen.',
 }
 
 function fill(settings: Settings): void {
@@ -44,6 +52,10 @@ function fill(settings: Settings): void {
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
   form.cashpoint_secret = settings.cashpoint_secret
   form.seller_limit_secret = settings.seller_limit_secret
+  form.sepa_debtor_name = settings.sepa_debtor_name
+  form.sepa_debtor_iban = settings.sepa_debtor_iban ?? ''
+  form.sepa_debtor_bic = settings.sepa_debtor_bic ?? ''
+  form.sepa_remittance = settings.sepa_remittance
 }
 
 onMounted(async () => {
@@ -77,6 +89,10 @@ async function save(): Promise<void> {
       seller_limit_init_till: form.seller_limit_init_till || null,
       cashpoint_secret: form.cashpoint_secret.trim(),
       seller_limit_secret: form.seller_limit_secret.trim(),
+      sepa_debtor_name: form.sepa_debtor_name.trim(),
+      sepa_debtor_iban: form.sepa_debtor_iban.trim() || null,
+      sepa_debtor_bic: form.sepa_debtor_bic.trim() || null,
+      sepa_remittance: form.sepa_remittance.trim(),
     })
     result.value = answer
     if (answer.valid && answer.settings) {
@@ -213,6 +229,45 @@ async function reset(): Promise<void> {
       <div class="form-text">
         Nach diesem Tag setzt der geplante Job das Kontingent auf die Zahl der eingetragenen Spiele zurück.
         Gilt für Verkäufer, die sich ab jetzt registrieren. Leer: kein Zurücksetzen.
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">SEPA-Sammelüberweisung der Auszahlungen</h2>
+    <p class="small text-muted">
+      Konto des Veranstalters für den SEPA-Export auf der Seite „Verkaufslog“. Name und IBAN werden für den Export
+      benötigt.
+    </p>
+
+    <div class="mb-3">
+      <label class="form-label" for="settingSepaName">Kontoinhaber</label>
+      <input id="settingSepaName" v-model="form.sepa_debtor_name" type="text" class="form-control"
+             :class="state('sepa_debtor_name')" maxlength="70" autocomplete="off">
+      <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_name }}</div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-8">
+        <label class="form-label" for="settingSepaIban">IBAN</label>
+        <input id="settingSepaIban" v-model="form.sepa_debtor_iban" type="text" class="form-control font-monospace"
+               :class="state('sepa_debtor_iban')" autocomplete="off" spellcheck="false">
+        <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_iban }}</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="settingSepaBic">BIC (optional)</label>
+        <input id="settingSepaBic" v-model="form.sepa_debtor_bic" type="text" class="form-control font-monospace"
+               :class="state('sepa_debtor_bic')" autocomplete="off" spellcheck="false">
+        <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_bic }}</div>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="settingSepaRemittance">Verwendungszweck</label>
+      <input id="settingSepaRemittance" v-model="form.sepa_remittance" type="text" class="form-control"
+             :class="state('sepa_remittance')" maxlength="100">
+      <div class="invalid-feedback">{{ invalidTexts.sepa_remittance }}</div>
+      <div class="form-text">
+        Die Verkäufernummer wird angehängt, z. B. „{{ form.sepa_remittance.trim() }} Verkäufer-Nr. 13“. Umlaute werden
+        in der Datei umgeschrieben (ä → ae).
       </div>
     </div>
 

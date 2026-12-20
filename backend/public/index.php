@@ -157,6 +157,11 @@ $app->get('/backend/settlement', FeeController::class . ':settlement');
 // reports of sold items by the cashpoint (admin)
 $app->get('/backend/sales/log', SaleLogController::class . ':list');
 
+/** SepaController **/
+// SEPA credit transfer of the payouts (page "Verkaufslog")
+$app->get('/backend/sales/sepa', SepaController::class . ':preview');
+$app->get('/backend/sales/sepa/xml', SepaController::class . ':xml');
+
 
 /** SettingController **/
 // settings managed by the admin (page "Einstellungen")

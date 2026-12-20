@@ -2,7 +2,7 @@ import type {
   AppConfig, AuthState, DataResetResult, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount,
   ItemInput, ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
   SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, SellerProfile, SellerProfileInput,
-  SellerProfileSaveResult, Settings, SettingsInput, SettingsSaveResult, Settlement,
+  SellerProfileSaveResult, SepaPreview, Settings, SettingsInput, SettingsSaveResult, Settlement,
 } from './types'
 
 /**
@@ -49,6 +49,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   const text = await response.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+/** a file of the backend (GET), e.g. a download */
+async function getBlob(path: string): Promise<Blob> {
+  const response = await fetch(backendUrl(path), { credentials: 'include' })
+  if (response.status === 403) {
+    onForbidden()
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, `GET ${path}: HTTP ${response.status}`)
+  }
+  return response.blob()
 }
 
 const get = <T>(path: string) => request<T>('GET', path)
@@ -112,4 +124,8 @@ export const api = {
   deleteFeeRule: (id: number) => del<void>(`backend/fee/rules/${id}`),
   feePreview: (prices: number[]) => post<FeePreview[]>('backend/fee/preview', { prices }),
   salesLog: () => get<SaleReport[]>('backend/sales/log'),
+  sepaPreview: () => get<SepaPreview>('backend/sales/sepa'),
+  /** pain.001 XML; ApiError 409: account of the organizer incomplete or no transfers */
+  sepaXml: (executionDate: string) =>
+    getBlob(`backend/sales/sepa/xml?execution_date=${encodeURIComponent(executionDate)}`),
 }
