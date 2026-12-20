@@ -12,6 +12,20 @@ const TICK_SECONDS = 15
 type View = 'sale' | 'accept' | 'history' | 'setup'
 const view = ref<View>('sale')
 const started = ref(false)
+/** burger menu opened (narrow screens) */
+const menuOpen = ref(false)
+
+const views: { view: View; text: string }[] = [
+  { view: 'sale', text: 'Kasse' },
+  { view: 'accept', text: 'Annahme' },
+  { view: 'history', text: 'Verlauf' },
+  { view: 'setup', text: 'Einrichtung' },
+]
+
+function go(next: View) {
+  view.value = next
+  menuOpen.value = false
+}
 
 const status = computed(() => {
   if (register.connection === null) {
@@ -55,32 +69,40 @@ function onVisible() {
 </script>
 
 <template>
-  <nav class="navbar navbar-expand bg-body-tertiary border-bottom px-2">
-    <span class="navbar-brand d-flex align-items-center gap-2 me-2">
-      <img src="favicon.svg" alt="" width="28" height="28">
-      <span class="d-none d-sm-inline">Kasse</span>
-      <span v-if="register.info" class="fw-semibold">{{ register.info.cashpoint.name }}</span>
-    </span>
-    <ul class="navbar-nav me-auto">
-      <li class="nav-item">
-        <button type="button" class="nav-link" :class="{ active: view === 'sale' }" @click="view = 'sale'">Kasse</button>
-      </li>
-      <li class="nav-item">
-        <button type="button" class="nav-link" :class="{ active: view === 'accept' }" @click="view = 'accept'">Annahme</button>
-      </li>
-      <li class="nav-item">
-        <button type="button" class="nav-link" :class="{ active: view === 'history' }" @click="view = 'history'">
-          Verlauf
-          <span v-if="register.queuedCount" class="badge text-bg-warning" title="offline verkauft oder angenommen, noch nicht gesendet">
+  <!-- below md the pages are in a burger menu; Bootstrap's JavaScript is not used, Vue opens and closes it -->
+  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom px-2">
+    <div class="container-fluid px-0">
+      <span class="navbar-brand d-flex align-items-center gap-2 me-2 brand">
+        <img src="favicon.svg" alt="" width="28" height="28">
+        <span class="d-none d-sm-inline">Kasse</span>
+        <span v-if="register.info" class="fw-semibold text-truncate">{{ register.info.cashpoint.name }}</span>
+      </span>
+      <div class="d-flex align-items-center gap-2 ms-auto order-md-last">
+        <span class="badge fs-6" :class="status.css" :title="register.lastProblem ?? ''">{{ status.text }}</span>
+        <button type="button" class="navbar-toggler position-relative" aria-controls="menu" :aria-expanded="menuOpen"
+                aria-label="Menü" @click="menuOpen = !menuOpen">
+          <span class="navbar-toggler-icon"></span>
+          <span v-if="register.queuedCount && !menuOpen"
+                class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-warning">
             {{ register.queuedCount }}
           </span>
         </button>
-      </li>
-      <li class="nav-item">
-        <button type="button" class="nav-link" :class="{ active: view === 'setup' }" @click="view = 'setup'">Einrichtung</button>
-      </li>
-    </ul>
-    <span class="badge fs-6" :class="status.css" :title="register.lastProblem ?? ''">{{ status.text }}</span>
+      </div>
+      <div id="menu" class="collapse navbar-collapse" :class="{ show: menuOpen }">
+        <ul class="navbar-nav me-auto">
+          <li v-for="entry in views" :key="entry.view" class="nav-item">
+            <button type="button" class="nav-link" :class="{ active: view === entry.view }"
+                    :aria-current="view === entry.view ? 'page' : undefined" @click="go(entry.view)">
+              {{ entry.text }}
+              <span v-if="entry.view === 'history' && register.queuedCount" class="badge text-bg-warning"
+                    title="offline verkauft oder angenommen, noch nicht gesendet">
+                {{ register.queuedCount }}
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
   </nav>
 
   <main class="container-fluid py-3">
@@ -88,8 +110,8 @@ function onVisible() {
     <template v-else>
       <!-- v-show: a running card payment, the cart and the acceptance stay when switching to another view -->
       <!-- (the div: v-show does not work on a component with several root elements) -->
-      <div v-show="view === 'sale'"><SaleView :active="view === 'sale'" @setup="view = 'setup'" /></div>
-      <div v-show="view === 'accept'"><AcceptView :active="view === 'accept'" @setup="view = 'setup'" /></div>
+      <div v-show="view === 'sale'"><SaleView :active="view === 'sale'" @setup="go('setup')" /></div>
+      <div v-show="view === 'accept'"><AcceptView :active="view === 'accept'" @setup="go('setup')" /></div>
       <HistoryView v-if="view === 'history'" />
       <SetupView v-else-if="view === 'setup'" @done="view = 'sale'" />
     </template>

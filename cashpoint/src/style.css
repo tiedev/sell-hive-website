@@ -27,3 +27,17 @@ body {
 .code-input {
   font-size: 1.5rem;
 }
+
+/* navbar: a long name of the cashpoint is shortened, the status and the menu button stay visible */
+.navbar .brand {
+  min-width: 0;
+  max-width: calc(100% - 11rem);
+}
+
+/* burger menu: the pages as large touch targets */
+@media (max-width: 767.98px) {
+  .navbar-collapse .nav-link {
+    padding: 0.75rem 0.5rem;
+    font-size: 1.1rem;
+  }
+}
