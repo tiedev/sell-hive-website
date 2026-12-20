@@ -19,7 +19,6 @@ const form = reactive({
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
   seller_limit_init_till: '',
-  cashpoint_secret: '',
   seller_limit_secret: '',
   sepa_debtor_name: '',
   sepa_debtor_iban: '',
@@ -46,7 +45,6 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
-  cashpoint_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
   seller_limit_secret: '8 bis 128 Zeichen: Buchstaben (ohne Umlaute), Ziffern und . _ ~ -',
   sepa_debtor_name: 'Höchstens 70 Zeichen.',
   sepa_debtor_iban: 'Gültige IBAN oder leer.',
@@ -74,7 +72,6 @@ function fill(settings: Settings): void {
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
-  form.cashpoint_secret = settings.cashpoint_secret
   form.seller_limit_secret = settings.seller_limit_secret
   form.sepa_debtor_name = settings.sepa_debtor_name
   form.sepa_debtor_iban = settings.sepa_debtor_iban ?? ''
@@ -122,7 +119,6 @@ async function save(): Promise<void> {
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
-      cashpoint_secret: form.cashpoint_secret.trim(),
       seller_limit_secret: form.seller_limit_secret.trim(),
       sepa_debtor_name: form.sepa_debtor_name.trim(),
       sepa_debtor_iban: form.sepa_debtor_iban.trim() || null,
@@ -443,17 +439,10 @@ async function reset(): Promise<void> {
 
     <h2 class="h5 mb-3">Zugangsschlüssel</h2>
     <p class="small text-muted">
-      Die Kasse und der geplante Job melden sich mit diesen Schlüsseln an, sie stehen im Pfad der Adresse. Wer einen
-      Schlüssel kennt, kann die Schnittstelle nutzen. Nach einer Änderung müssen Kasse bzw. Job angepasst werden.
-      Jede Kasse kann auf der Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink> auch einen eigenen Schlüssel
-      bekommen.
+      Der geplante Job meldet sich mit diesem Schlüssel an, er steht im Pfad der Adresse. Wer den Schlüssel kennt, kann
+      die Schnittstelle nutzen. Nach einer Änderung muss der Job angepasst werden. Die Kassen haben eigene Schlüssel
+      (Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink>).
     </p>
-
-    <div class="mb-3">
-      <SecretInput id="settingCashpointSecret" v-model="form.cashpoint_secret" label="Gemeinsamer Schlüssel der Kassen"
-                   :invalid="!!result?.cashpoint_secret" :invalid-text="invalidTexts.cashpoint_secret ?? ''"
-                   url-path="backend/cashpoint/export/items/" url-prefix="z. B." />
-    </div>
 
     <div class="mb-4">
       <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"

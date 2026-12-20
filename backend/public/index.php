@@ -201,8 +201,6 @@ $app->delete('/backend/data', SettingController::class . ':resetData');
 // settings for the frontend
 $app->get('/backend/configuration/context', ConfigController::class . ':getContext');
 
-$app->get('/backend/configuration/writeProtectionTime', ConfigController::class . ':getWriteProtectionTime');
-
 
 /** CashPointController **/
 // list sellers

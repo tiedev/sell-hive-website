@@ -261,10 +261,10 @@ function escapeHtml(text: string): string {
   </div>
 
   <p class="text-body-secondary">
-    Jede Kasse meldet sich mit ihrem eigenen Schlüssel an (im Pfad der Adresse, wie beim Schlüssel der Kasse in den
-    Einstellungen). So ist bei jedem Verkauf bekannt, von welcher Kasse er kommt, und eine Kasse mit SumUp-Terminal kann
-    Kartenzahlungen starten. Der gemeinsame Schlüssel aus den Einstellungen gilt weiterhin für Exporte und
-    Barverkäufe, aber ohne Zuordnung zu einer Kasse und ohne Kartenzahlung.
+    Jede Kasse meldet sich mit ihrem eigenen Schlüssel an, er steht im Pfad der Adresse. So ist bei jedem Verkauf
+    bekannt, von welcher Kasse er kommt, und eine Kasse mit SumUp-Terminal kann Kartenzahlungen starten. Wer einen
+    Schlüssel kennt, kann die Schnittstelle der Kasse nutzen: nach einem neuen Schlüssel muss er in der Kasse ersetzt
+    werden.
   </p>
 
   <template v-if="loaded">

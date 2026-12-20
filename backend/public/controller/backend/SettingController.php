@@ -61,7 +61,6 @@ class SettingController
      *             @OA\Property(property="seller_limit_max_step", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_auto_accept", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_init_till", type="string", enum={"invalid"}),
-     *             @OA\Property(property="cashpoint_secret", type="string", enum={"invalid"}),
      *             @OA\Property(property="seller_limit_secret", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_name", type="string", enum={"invalid"}),
      *             @OA\Property(property="sepa_debtor_iban", type="string", enum={"invalid"}),
