@@ -303,3 +303,14 @@ export type SettingField = keyof Settings
 export type SettingsInput = { [field in SettingField]: string | number | boolean | null }
 
 export type SettingsSaveResult = { valid: boolean; settings?: Settings } & Partial<Record<SettingField, 'invalid'>>
+
+/** number of deleted rows per table and of deleted PDF directories (reset of the operational data) */
+export interface DataResetResult {
+  item_sale: number
+  sale_report_item: number
+  sale_report: number
+  item: number
+  seller_print_settings: number
+  seller: number
+  pdf_directories: number
+}
