@@ -8,13 +8,13 @@ import { homeOf, session, setRole } from '../session'
 // while the website is offline only the admin can log in (to switch it online again on the page "Einstellungen")
 const router = useRouter()
 const loginVisible = ref(false)
-const login = reactive({ mail: '', password: '' })
+const login = reactive({ mail: '', password: '', remember: false })
 const message = ref('')
 
 async function doLogin(): Promise<void> {
   message.value = ''
   try {
-    const result = await api.login(login.mail, login.password)
+    const result = await api.login(login.mail, login.password, login.remember)
     if (result.login && result.admin) {
       await setRole('admin')
       await router.push(homeOf('admin'))
@@ -51,6 +51,10 @@ async function doLogin(): Promise<void> {
       <div class="mb-3">
         <input v-model="login.password" type="password" class="form-control" placeholder="Passwort"
                title="Passwort:" autocomplete="current-password">
+      </div>
+      <div class="form-check mb-3">
+        <input id="offlineRemember" v-model="login.remember" type="checkbox" class="form-check-input">
+        <label class="form-check-label" for="offlineRemember">angemeldet bleiben</label>
       </div>
       <p v-if="message" class="text-danger small">{{ message }}</p>
       <button type="submit" class="btn btn-primary">einloggen</button>

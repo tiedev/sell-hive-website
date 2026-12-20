@@ -11,9 +11,11 @@ class AuthController
     private Logger $logger;
     private Config $config;
     private MailService $mail;
+    private LoginTokenService $tokens;
 
-    public function __construct(Logger $logger, Config $config, MailService $mail)
+    public function __construct(Logger $logger, Config $config, MailService $mail, LoginTokenService $tokens)
     {
+        $this->tokens = $tokens;
         $this->logger = $logger;
         $this->config = $config;
         $this->mail = $mail;
@@ -73,7 +75,8 @@ class AuthController
      *     @OA\Parameter(name="data",in="query",
      *         @OA\JsonContent(
      *             @OA\Property(property="mail", type="string"),
-     *             @OA\Property(property="password", type="string")
+     *             @OA\Property(property="password", type="string"),
+     *             @OA\Property(property="remember", type="boolean", default=false, description="angemeldet bleiben: saved login in an HttpOnly cookie, valid for login.rememberAdmin / login.rememberSeller of the configuration (default 2 hours / 7 days) or until the logout")
      *         )
      *     ),
      *     @OA\Response(
@@ -97,9 +100,10 @@ class AuthController
 
         $in = $request->getParsedBody();
 
-        $this->logger->debug('input', $in ?? array());
+        // never the password in the log
+        $this->logger->debug('input', is_array($in) ? array_diff_key($in, ['password' => true]) : array());
 
-        if (!v::keySet(v::key('mail'), v::key('password'))->validate($in)) {
+        if (!v::keySet(v::key('mail'), v::key('password'), v::key('remember', v::boolVal(), false))->validate($in)) {
             $this->logger->debug('missing input "mail" and/or "password"');
             return $response->withStatus(400);
         }
@@ -122,7 +126,8 @@ class AuthController
 
         if ($out['login'] && $out['admin']) {
             if (v::equals($this->config->get('admin.password'))->validate($in['password'])) {
-                $_SESSION['user'] = -1;
+                session_regenerate_id(true);
+                $_SESSION['user'] = LoginTokenService::ADMIN;
                 $this->logger->debug('admin login success');
             } else {
                 $out['login'] = false;
@@ -134,11 +139,17 @@ class AuthController
                 $out['login'] = false;
                 $this->logger->debug('user login failed');
             } else {
+                session_regenerate_id(true);
                 $_SESSION['user'] = $seller->getId();
                 $this->logger->debug('user login success');
             }
         } else {
             $this->logger->debug('login invalid');
+        }
+
+        // saved login ("angemeldet bleiben"); a successful login without it ends a saved login of this browser
+        if (isset($_SESSION['user']) && $out['login']) {
+            $response = $this->rememberLogin($request, $response, filter_var($in['remember'] ?? false, FILTER_VALIDATE_BOOLEAN));
         }
 
         $this->logger->debug('output', $out);
@@ -155,7 +166,7 @@ class AuthController
      *     path="/backend/auth",
      *     tags={"auth"},
      *     security={},
-     *     summary="destroy session from active user",
+     *     summary="destroy session from active user and its saved login (angemeldet bleiben) in this browser",
      *     @OA\Response(response="200", description="logged out successfully or logout not required")
      * )
      */
@@ -163,14 +174,17 @@ class AuthController
     {
         $this->logger->debug('=== AuthController:logout(...) ===');
 
+        // the active logout also ends the saved login of this browser
+        $response = $this->forgetLogin($request, $response);
+
         if (isset($_SESSION['user'])) {
+            $_SESSION = array();
             session_destroy();
             $this->logger->debug('logout success');
-            return $response->withStatus(200);
         } else {
             $this->logger->debug('logout not required');
-            return $response->withStatus(200);
         }
+        return $response->withStatus(200);
     }
 
     /**
@@ -222,6 +236,8 @@ class AuthController
             } else {
                 $seller->genPassword();
                 $seller->save();
+                // a new password ends the saved logins of the seller
+                $this->tokens->deleteForSeller($seller->getId());
 
                 $out['mailed'] = $this->mail->sendPasswordReminderToSeller($seller);
             }
@@ -234,5 +250,34 @@ class AuthController
         return $response
             ->withHeader('Content-Type', 'application/json')
             ->withStatus(200);
+    }
+
+    /** saves the login of the session user in a cookie (remember), or ends a saved login of this browser */
+    private function rememberLogin(Request $request, Response $response, bool $remember): Response
+    {
+        if (!$remember) {
+            return $this->forgetLogin($request, $response);
+        }
+        // a former saved login of this browser is replaced
+        $cookie = $request->getCookieParams()[LoginTokenService::COOKIE] ?? null;
+        if (is_string($cookie)) {
+            $this->tokens->delete($cookie);
+        }
+        $token = $this->tokens->create((int)$_SESSION['user'], new DateTimeImmutable());
+        $this->logger->info('saved login until ' . $token['expires']->format('Y-m-d H:i'));
+        return $response->withAddedHeader('Set-Cookie', LoginTokenService::cookieHeader($token['value'], $token['expires'],
+            LoginTokenService::isHttps($request->getServerParams())));
+    }
+
+    /** deletes the saved login of this browser (token and cookie), if there is one */
+    private function forgetLogin(Request $request, Response $response): Response
+    {
+        $cookie = $request->getCookieParams()[LoginTokenService::COOKIE] ?? null;
+        if (!is_string($cookie)) {
+            return $response;
+        }
+        $this->tokens->delete($cookie);
+        return $response->withAddedHeader('Set-Cookie',
+            LoginTokenService::cookieHeader(null, null, LoginTokenService::isHttps($request->getServerParams())));
     }
 }

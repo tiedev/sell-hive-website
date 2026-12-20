@@ -5,10 +5,20 @@ use Psr\Log\LoggerInterface as Logger;
 use Slim\Factory\AppFactory;
 use Noodlehaus\Config;
 
-session_start();
-
 require_once 'vendor/autoload.php';
 require_once 'propel/config.php';
+
+// session cookie: not readable by JavaScript, not sent with requests from other sites, only over HTTPS if the site
+// uses it; an unknown session id from the browser is not taken over (session fixation)
+ini_set('session.use_strict_mode', '1');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => LoginTokenService::isHttps($_SERVER),
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+session_start();
 
 // init dependency injection (php-di)
 $builder = new ContainerBuilder();
@@ -197,5 +207,8 @@ $app->post('/backend/cashpoint/confirm/sold/{secret}', CashpointController::clas
 
 
 $app->addBodyParsingMiddleware();
+
+// saved login ("angemeldet bleiben"): without session the cookie logs the user in again (runs before the routes)
+$app->add(LoginTokenMiddleware::class);
 
 $app->run();
