@@ -3,7 +3,7 @@ import { CashpointApi, HttpError, UnreachableError } from './api'
 import { item } from './testdata'
 import { Register } from './register'
 import { MemoryStore } from './store'
-import type { Item, SaleEntry, SaleResult, SelfInfo, Seller, SoldAnswer } from './types'
+import type { Item, SaleEntry, SaleResult, SelfInfo, Seller, SoldAnswer, TransferAnswer, TransferResult } from './types'
 
 /** the website: items, which are sold, reachable or not */
 class FakeWebsite {
@@ -16,6 +16,7 @@ class FakeWebsite {
   calls: { items: SaleEntry[]; clientSaleId: string; soldAt?: number }[] = []
   /** the next sale is refused (HTTP 400) */
   rejectNext = false
+  transferCalls: { itemIds: number[]; transferedAt?: number }[] = []
 
   private check(): void {
     if (!this.reachable) {
@@ -40,6 +41,20 @@ class FakeWebsite {
       async sellers() {
         site.check()
         return structuredClone(site.sellers)
+      },
+      async transfer(itemIds: number[], transferedAt?: number): Promise<TransferAnswer> {
+        site.check()
+        site.transferCalls.push({ itemIds, transferedAt })
+        const results = itemIds.map((id) => {
+          const found = site.items.find((i) => i.id === id)
+          let result: TransferResult = 'unknown'
+          if (found) {
+            result = found.transfered ? 'already_transfered' : 'transfered'
+            found.transfered = true
+          }
+          return { id, result }
+        })
+        return { item_ids: { transfered: 0, already_transfered: 0, unknown: 0, invalid: 0 }, results, timestamp: transferedAt ?? 0 }
       },
       async sold(entries: SaleEntry[], clientSaleId: string, soldAt?: number): Promise<SoldAnswer> {
         site.check()
@@ -170,6 +185,32 @@ describe('Register', () => {
     expect(register.sales.map((s) => s.state).sort()).toEqual(['rejected', 'sent'])
     expect(register.queued).toHaveLength(0)
     expect(register.sales.find((s) => s.state === 'rejected')!.error).toBe('{"sold_at":"invalid"}')
+  })
+
+  it('accepts handed over items online and offline', async () => {
+    const site = new FakeWebsite()
+    site.items = [item(1, { transfered: false }), item(2, { transfered: false }), item(3, { transfered: true })]
+    const { register, store } = await started(site)
+    const lineOf = (id: number) => register.catalog.transferLineOf(register.catalog.item(id)!)
+
+    const online = await register.acceptItems([lineOf(1)])
+    expect(online.state).toBe('sent')
+    expect(online.results).toEqual(['transfered'])
+    expect(register.catalog.item(1)!.transfered).toBe(true)
+    expect(site.transferCalls[0].transferedAt).toBeUndefined()
+
+    site.reachable = false
+    const offline = await register.acceptItems([lineOf(2)])
+    expect(offline.state).toBe('queued')
+    expect(register.queuedTransferIds.has(2)).toBe(true)
+    expect(register.queuedCount).toBe(1)
+    expect((await store.transfers()).find((t) => t.id === offline.id)!.state).toBe('queued')
+
+    site.reachable = true
+    await register.tick()
+    expect(register.queuedCount).toBe(0)
+    expect(register.transfers.find((t) => t.id === offline.id)!.results).toEqual(['transfered'])
+    expect(site.transferCalls[1]).toEqual({ itemIds: [2], transferedAt: offline.at })
   })
 
   it('stops on an invalid secret', async () => {

@@ -1,4 +1,4 @@
-import type { Item, LocalSale, SaleEntry, SaleLine, SaleResult, Seller } from './types'
+import type { Item, LocalSale, LocalTransfer, SaleEntry, SaleLine, SaleResult, Seller, TransferLine, TransferResult } from './types'
 
 /** the item id of a scanned or typed code: "I211" (barcode of the label, prefix of the year) or "211" */
 export function idOfCode(code: string): number | null {
@@ -34,6 +34,16 @@ export class Catalog {
 
   sellerName(item: Item): string {
     return this.sellerNames.get(item.seller) ?? `Verkäufer ${item.seller}`
+  }
+
+  /** all items of the seller, by id */
+  itemsOfSeller(sellerId: number): Item[] {
+    return [...this.byId.values()].filter((item) => item.seller === sellerId).sort((a, b) => a.id - b.id)
+  }
+
+  transferLineOf(item: Item): TransferLine {
+    const { id, barcodeId, name, sellerName } = this.lineOf(item)
+    return { id, barcodeId, name, sellerName }
   }
 
   lineOf(item: Item, donation = 0): SaleLine {
@@ -114,6 +124,64 @@ export const resultTexts: Record<SaleResult, string> = {
   unknown: 'unbekannter Artikel',
   invalid: 'ungültige Angabe',
   donation_denied: 'Spende nicht erlaubt',
+}
+
+// --- acceptance of handed over items (page "Annahme") ------------------------------------------------------
+
+/** why an item can not be accepted */
+export type AcceptProblem = 'invalid_code' | 'unknown' | 'already_accepted' | 'sold' | 'in_list'
+
+export const acceptProblemTexts: Record<AcceptProblem, string> = {
+  invalid_code: addProblemTexts.invalid_code,
+  unknown: 'Unbekannter Artikel.',
+  already_accepted: 'Der Artikel ist bereits angenommen.',
+  sold: 'Der Artikel ist bereits verkauft.',
+  in_list: 'Der Artikel ist schon in dieser Annahme.',
+}
+
+/** ids of the items accepted while offline and not yet sent: they count as accepted on this device */
+export function queuedTransferIds(transfers: LocalTransfer[]): Set<number> {
+  const ids = new Set<number>()
+  for (const transfer of transfers) {
+    if (transfer.state === 'queued') {
+      transfer.lines.forEach((line) => ids.add(line.id))
+    }
+  }
+  return ids
+}
+
+/** the item counts as accepted on this device: transfered according to the website, or accepted while offline */
+export function isAcceptedHere(item: Item, queued: Set<number>): boolean {
+  return item.transfered || queued.has(item.id)
+}
+
+/** null: the item can be put into the acceptance */
+export function problemOfAccept(item: Item | undefined, list: TransferLine[], queued: Set<number>): AcceptProblem | null {
+  if (item === undefined) {
+    return 'unknown'
+  }
+  if (isAcceptedHere(item, queued)) {
+    return 'already_accepted'
+  }
+  if (item.sold) {
+    return 'sold'
+  }
+  if (list.some((line) => line.id === item.id)) {
+    return 'in_list'
+  }
+  return null
+}
+
+export const transferResultTexts: Record<TransferResult, string> = {
+  transfered: 'angenommen',
+  already_transfered: 'war bereits angenommen',
+  unknown: 'unbekannter Artikel',
+  invalid: 'ungültige Angabe',
+}
+
+/** results of the website: items that were not accepted now (already_transfered is fine) */
+export function transferProblems(transfer: LocalTransfer): number {
+  return transfer.results?.filter((result) => result === 'unknown' || result === 'invalid').length ?? 0
 }
 
 /** cent from a text in euro ("1,50", "1.5", "2"); null: no valid amount */

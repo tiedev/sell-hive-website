@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb'
-import type { Item, LocalSale, Seller } from './types'
+import type { Item, LocalSale, LocalTransfer, Seller } from './types'
 
 /** the data of the website kept on the device: selling works without connection (offline mode) */
 export interface LocalData {
@@ -18,6 +18,9 @@ export interface CashpointStore {
   /** all sales of this device, newest first */
   sales(): Promise<LocalSale[]>
   putSale(sale: LocalSale): Promise<void>
+  /** all acceptances of this device, newest first */
+  transfers(): Promise<LocalTransfer[]>
+  putTransfer(transfer: LocalTransfer): Promise<void>
   /** deletes everything (other website or cashpoint) */
   clear(): Promise<void>
 }
@@ -29,12 +32,18 @@ export class IdbStore implements CashpointStore {
   private db: Promise<IDBPDatabase>
 
   constructor() {
-    this.db = openDB(DB_NAME, 1, {
-      upgrade(db) {
-        db.createObjectStore('items', { keyPath: 'id' })
-        db.createObjectStore('sellers', { keyPath: 'id' })
-        db.createObjectStore('meta')
-        db.createObjectStore('sales', { keyPath: 'id' })
+    this.db = openDB(DB_NAME, 2, {
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore('items', { keyPath: 'id' })
+          db.createObjectStore('sellers', { keyPath: 'id' })
+          db.createObjectStore('meta')
+          db.createObjectStore('sales', { keyPath: 'id' })
+        }
+        if (oldVersion < 2) {
+          // acceptance of handed over items (page "Annahme")
+          db.createObjectStore('transfers', { keyPath: 'id' })
+        }
       },
     })
     // ask the browser not to delete the data when space runs short (the queued sales must not get lost)
@@ -79,10 +88,20 @@ export class IdbStore implements CashpointStore {
     await (await this.db).put('sales', JSON.parse(JSON.stringify(sale)))
   }
 
+  async transfers(): Promise<LocalTransfer[]> {
+    const transfers: LocalTransfer[] = await (await this.db).getAll('transfers')
+    return transfers.sort((a, b) => b.at - a.at)
+  }
+
+  async putTransfer(transfer: LocalTransfer): Promise<void> {
+    await (await this.db).put('transfers', JSON.parse(JSON.stringify(transfer)))
+  }
+
   async clear(): Promise<void> {
     const db = await this.db
-    const tx = db.transaction(['items', 'sellers', 'meta', 'sales'], 'readwrite')
+    const tx = db.transaction(['items', 'sellers', 'meta', 'sales', 'transfers'], 'readwrite')
     await Promise.all([
+      tx.objectStore('transfers').clear(),
       tx.objectStore('items').clear(),
       tx.objectStore('sellers').clear(),
       tx.objectStore('meta').clear(),
@@ -96,6 +115,7 @@ export class IdbStore implements CashpointStore {
 export class MemoryStore implements CashpointStore {
   data: LocalData = { items: [], sellers: [], loadedAt: null }
   saleMap = new Map<string, LocalSale>()
+  transferMap = new Map<string, LocalTransfer>()
 
   async loadData(): Promise<LocalData> {
     return structuredClone(this.data)
@@ -117,8 +137,17 @@ export class MemoryStore implements CashpointStore {
     this.saleMap.set(sale.id, structuredClone(sale))
   }
 
+  async transfers(): Promise<LocalTransfer[]> {
+    return [...this.transferMap.values()].map((t) => structuredClone(t)).sort((a, b) => b.at - a.at)
+  }
+
+  async putTransfer(transfer: LocalTransfer): Promise<void> {
+    this.transferMap.set(transfer.id, structuredClone(transfer))
+  }
+
   async clear(): Promise<void> {
     this.data = { items: [], sellers: [], loadedAt: null }
     this.saleMap.clear()
+    this.transferMap.clear()
   }
 }

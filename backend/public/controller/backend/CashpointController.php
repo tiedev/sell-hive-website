@@ -10,10 +10,17 @@ class CashpointController
 {
     /** id of a sale given by the cashpoint (client_sale_id), e.g. a UUID */
     public const CLIENT_SALE_ID_PATTERN = '/^[A-Za-z0-9_-]{8,64}\z/';
-    /** sold_at: a sale while offline may be reported this late (seconds) */
-    public const SOLD_AT_MAX_AGE = 30 * 24 * 3600;
-    /** sold_at: tolerance for a clock of the cashpoint that is ahead (seconds) */
-    public const SOLD_AT_MAX_AHEAD = 600;
+    /** sold_at, transfered_at: a sale / acceptance while offline may be reported this late (seconds) */
+    public const TIME_MAX_AGE = 30 * 24 * 3600;
+    /** sold_at, transfered_at: tolerance for a clock of the cashpoint that is ahead (seconds) */
+    public const TIME_MAX_AHEAD = 600;
+
+    /** a time reported by the cashpoint (sold_at, transfered_at): unix timestamp, not too old, not ahead */
+    public static function isTimeOfTheCashpoint(mixed $time, ?int $now = null): bool
+    {
+        $now ??= time();
+        return is_int($time) && $time >= $now - self::TIME_MAX_AGE && $time <= $now + self::TIME_MAX_AHEAD;
+    }
 
     private Logger $logger;
     private SaleBookingService $booking;
@@ -115,22 +122,32 @@ class CashpointController
      *     tags={"cashpoint"},
      *     security={},
      *     summary="report items as handed over to the flea market (cashpoint)",
+     *     description="Sets the items to transfered (handed over by the seller at the acceptance). An item that is already transfered keeps the time of its first report, so reporting it again is harmless (e.g. the answer got lost, or the cashpoint sends its acceptances made while offline).",
      *     @OA\Parameter(name="secret", in="path", required=true, description="secret of a cashpoint (page Kassen)",
      *         @OA\Schema(type="string")),
      *     @OA\RequestBody(required=true, @OA\JsonContent(required={"item_ids"},
-     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty")
+     *         @OA\Property(property="item_ids", type="array", @OA\Items(type="integer"), example={1, 2, 3}, description="ids of registered items, may be empty"),
+     *         @OA\Property(property="transfered_at", type="integer", example=1797793236,
+     *             description="optional: time of the acceptance at the cashpoint (unix timestamp), for acceptances made while offline; at most 30 days ago and 10 minutes ahead")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="item_ids", type="object",
      *                 @OA\Property(property="transfered", type="integer", description="number of items set to transfered"),
+     *                 @OA\Property(property="already_transfered", type="integer", description="number of items that were transfered before (time unchanged)"),
      *                 @OA\Property(property="unknown", type="integer", description="number of ids without an item"),
      *                 @OA\Property(property="invalid", type="integer", description="number of ids that are no positive number")
+     *             ),
+     *             @OA\Property(property="results", type="array", description="result of each id, in the order of the request",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", description="id as reported", example=4),
+     *                     @OA\Property(property="result", type="string", enum={"transfered", "already_transfered", "unknown", "invalid"})
+     *                 )
      *             ),
      *             @OA\Property(property="timestamp", type="integer", description="time of the transfer, unix timestamp")
      *         )
      *     ),
-     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing)"),
+     *     @OA\Response(response="400", description="no or no parsable body (answer body = missing), or item_ids missing or no list (answer item_ids = missing), transfered_at invalid (answer transfered_at = invalid)"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
      */
@@ -165,26 +182,40 @@ class CashpointController
                 ->withStatus(400);
         }
 
-        $transferTime = time();
+        $transferedAt = $in['transfered_at'] ?? null;
+        if ($transferedAt !== null && !self::isTimeOfTheCashpoint($transferedAt)) {
+            $this->logger->error('transfered_at is invalid: ' . json_encode($transferedAt));
+            return $this->json($response, ['transfered_at' => 'invalid'], 400);
+        }
 
-        $out = ['item_ids' => ['transfered' => 0, 'unknown' => 0, 'invalid' => 0], 'timestamp' => $transferTime];
-
+        $transferTime = $transferedAt ?? time();
+        $out = [
+            'item_ids' => ['transfered' => 0, 'already_transfered' => 0, 'unknown' => 0, 'invalid' => 0],
+            'results' => [],
+            'timestamp' => $transferTime,
+        ];
         foreach ($in['item_ids'] as $itemId) {
-            if (v::intVal()->positive()->validate($itemId)) {
+            if (!v::intVal()->positive()->validate($itemId)) {
+                $this->logger->error('submitted item id is not a positive number (' . json_encode($itemId) . ')');
+                $result = 'invalid';
+            } else {
                 $item = ItemQuery::create()->findOneById($itemId);
-                if (isset($item)) {
+                if ($item === null) {
+                    $this->logger->error("item (id:$itemId) should be transfered (time:$transferTime) but was not found");
+                    $result = 'unknown';
+                } elseif ($item->isTransfered()) {
+                    // reported again: keeps the time of the first report
+                    $this->logger->info("item (id:$itemId) was already transfered");
+                    $result = 'already_transfered';
+                } else {
                     $this->logger->info("item (id:$itemId) was transfered (time:$transferTime)");
                     $item->setTransfered($transferTime);
                     $item->save();
-                    $out['item_ids']['transfered']++;
-                } else {
-                    $this->logger->error("item (id:$itemId) should be transfered (time:$transferTime) but was not found");
-                    $out['item_ids']['unknown']++;
+                    $result = 'transfered';
                 }
-            } else {
-                $this->logger->error("submitted item id is not a positive number ($itemId)");
-                $out['item_ids']['invalid']++;
             }
+            $out['item_ids'][$result]++;
+            $out['results'][] = ['id' => $itemId, 'result' => $result];
         }
 
         $this->logger->debug('output', $out);
@@ -281,7 +312,7 @@ class CashpointController
             return $this->json($response, ['client_sale_id' => 'invalid'], 400);
         }
         $soldAt = $in['sold_at'] ?? null;
-        if ($soldAt !== null && !(is_int($soldAt) && $soldAt >= time() - self::SOLD_AT_MAX_AGE && $soldAt <= time() + self::SOLD_AT_MAX_AHEAD)) {
+        if ($soldAt !== null && !self::isTimeOfTheCashpoint($soldAt)) {
             $this->logger->error('sold_at is invalid: ' . json_encode($soldAt));
             return $this->json($response, ['sold_at' => 'invalid'], 400);
         }

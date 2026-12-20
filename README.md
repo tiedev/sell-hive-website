@@ -74,6 +74,11 @@ cashpoint can show which item was not sold. Two optional fields make reporting s
 - `sold_at`: time of the sale at the cashpoint (unix timestamp) for sales made while offline, at most 30 days ago
   and 10 minutes ahead. It becomes the sold time of the items; the sales log shows it besides the time of the report.
 
+`confirm/transfer` (acceptance of the handed over items) answers with the result of each id as well (`transfered`,
+`already_transfered`, `unknown`, `invalid`). An item that is already transfered keeps the time of its first report,
+so reporting it again is harmless; the optional `transfered_at` is the time of an acceptance made while offline
+(same limits as `sold_at`).
+
 The cashpoint endpoints allow calls from every origin (CORS, `Access-Control-Allow-Origin: *`), so the cashpoint app
 can call them from the browser and from the Android app. They are authorized by the secret in the path, not by
 cookies, so this opens nothing else; all other endpoints send no CORS headers.
@@ -83,11 +88,16 @@ cookies, so this opens nothing else; all other endpoints send no CORS headers.
 The cash register is an app of its own (`cashpoint/`, see *Cashpoint app (development)*): a web application that runs
 in every browser (for tests without Android device) and as Android app (Capacitor). It is set up with the address of
 the website and the secret of its cashpoint (page *Kassen*), downloads all items and sellers and keeps them on the
-device (IndexedDB), together with its own sales (page *Verlauf*: sums of cash and card, result of each sale).
+device (IndexedDB), together with its own sales and acceptances (page *Verlauf*: sums of cash and card, result of
+each sale and acceptance).
 
 - **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
   item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
   payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
+- **Acceptance** (page *Annahme*, when the sellers hand over their items): scan the items of the seller, then
+  *Annahme bestätigen* (`confirm/transfer`). After the first item the page lists all items of its seller with their
+  state (accepted, in this acceptance, missing, sold), so missing items are noticed at once; items without label
+  according to the website are marked. Already accepted or sold items are refused.
 - **Online** every sale goes directly to the website (`confirm/sold` with `client_sale_id`); the answer tells which
   items were sold, items not sold are listed and not charged. The data is downloaded again every 3 minutes and when an
   unknown code is scanned.
@@ -99,7 +109,9 @@ device (IndexedDB), together with its own sales (page *Verlauf*: sums of cash an
 - **Card payment**: the app starts the payment, shows "Bitte am Terminal bezahlen" and asks for the status every
   2 seconds until it is decided; it can be cancelled. If the connection breaks during a payment, the app keeps asking
   (the result must not get lost) and does not switch to cash.
-- Switching to another website or cashpoint and deleting the data of the device are refused while sales are queued.
+- Acceptances use the same online / offline mode: offline they are queued and sent later (with `transfered_at`).
+- Switching to another website or cashpoint and deleting the data of the device are refused while sales or
+  acceptances are queued.
 
 QR codes (e.g. scanning the codes with the camera, or setting up the app by a QR code from the page *Kassen*) are not
 implemented yet; Capacitor supports them (`@capacitor-mlkit/barcode-scanning` on Android, a camera library such as
@@ -371,10 +383,10 @@ with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/a
 | File / directory               | Content                                                                         |
 |--------------------------------|---------------------------------------------------------------------------------|
 | `src/api.ts`, `types.ts`       | calls of the cashpoint endpoints; unreachable website (network, timeout, 502–504) vs. error answers |
-| `src/register.ts`              | the cashpoint: connection, online / offline mode, queue of the offline sales, sync |
-| `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales                         |
-| `src/cart.ts`                  | codes, cart rules (already sold, in cart), totals                                |
-| `src/views/`                   | *Kasse* (selling, card payment), *Verlauf*, *Einrichtung*                       |
+| `src/register.ts`              | the cashpoint: connection, online / offline mode, queue of the offline sales and acceptances, sync |
+| `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales, acceptances            |
+| `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
+| `src/views/`                   | *Kasse* (selling, card payment), *Annahme*, *Verlauf*, *Einrichtung*            |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
 
 The container `cashpoint` runs the Vite dev server on http://localhost:5174. It has no proxy: the app calls the

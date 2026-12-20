@@ -47,6 +47,18 @@ class SaleBookingServiceTest extends TestCase
         $this->assertSame(1797780000, SaleBookingService::timeOf($report));
     }
 
+    public function testTimesReportedByTheCashpoint(): void
+    {
+        $now = 1797790000;
+        $this->assertTrue(CashpointController::isTimeOfTheCashpoint($now, $now));
+        $this->assertTrue(CashpointController::isTimeOfTheCashpoint($now - 30 * 24 * 3600, $now));
+        $this->assertTrue(CashpointController::isTimeOfTheCashpoint($now + 600, $now));
+        $this->assertFalse(CashpointController::isTimeOfTheCashpoint($now - 30 * 24 * 3600 - 1, $now));
+        $this->assertFalse(CashpointController::isTimeOfTheCashpoint($now + 601, $now));
+        $this->assertFalse(CashpointController::isTimeOfTheCashpoint((string)$now, $now));
+        $this->assertFalse(CashpointController::isTimeOfTheCashpoint(null, $now));
+    }
+
     public function testClientSaleIds(): void
     {
         foreach (['3f2c9a6e-1b7d-4e0a-9c55-8d2f61a0b4e7', 'sale_0001', str_repeat('a', 64)] as $valid) {

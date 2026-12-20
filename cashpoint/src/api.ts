@@ -1,4 +1,4 @@
-import type { Item, Payment, SaleEntry, SelfInfo, Seller, SoldAnswer } from './types'
+import type { Item, Payment, SaleEntry, SelfInfo, Seller, SoldAnswer, TransferAnswer } from './types'
 
 /** the website can not be reached (no network, server down, timeout, answer 502/503/504) */
 export class UnreachableError extends Error {
@@ -45,6 +45,11 @@ export class CashpointApi {
   /** cash sale; clientSaleId makes a repeated report harmless, soldAt: time of a sale made while offline */
   sold(items: SaleEntry[], clientSaleId: string, soldAt?: number): Promise<SoldAnswer> {
     return this.request('POST', 'confirm/sold', { items, client_sale_id: clientSaleId, sold_at: soldAt })
+  }
+
+  /** items handed over at the acceptance; transferedAt: time of an acceptance made while offline */
+  transfer(itemIds: number[], transferedAt?: number): Promise<TransferAnswer> {
+    return this.request('POST', 'confirm/transfer', { item_ids: itemIds, transfered_at: transferedAt })
   }
 
   startPayment(items: SaleEntry[]): Promise<Payment> {

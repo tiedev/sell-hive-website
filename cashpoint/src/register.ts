@@ -1,7 +1,7 @@
 import { CashpointApi, HttpError, newSaleId, UnreachableError } from './api'
-import { Catalog, entriesOf, queuedItemIds, totalOf } from './cart'
+import { Catalog, entriesOf, queuedItemIds, queuedTransferIds, totalOf } from './cart'
 import type { CashpointStore } from './store'
-import type { Item, LocalSale, Payment, SaleLine, SaleResult, SelfInfo, Seller } from './types'
+import type { Item, LocalSale, LocalTransfer, Payment, SaleLine, SaleResult, SelfInfo, Seller, TransferLine, TransferResult } from './types'
 
 /** address of the website and secret of the cashpoint (page "Kassen" of the website) */
 export interface Connection {
@@ -24,6 +24,9 @@ const now = () => Math.floor(Date.now() / 1000)
  * reached again (tick), the queued sales are sent (each with its id, so a repeated report is booked only once).
  * The offline mode can also be switched on by hand (forcedOffline). Card payments only work online.
  *
+ * The acceptance of handed over items (confirm/transfer) works the same way: online directly, offline queued and
+ * sent later (the website keeps the first time of an accepted item, so sending again is harmless).
+ *
  * Used reactive by the user interface (reactive(new Register(...))), so all state is in plain fields.
  */
 export class Register {
@@ -39,6 +42,7 @@ export class Register {
   sellers: Seller[] = []
   loadedAt: number | null = null
   sales: LocalSale[] = []
+  transfers: LocalTransfer[] = []
   /** text of the last problem of the connection, for the status */
   lastProblem: string | null = null
   catalog = new Catalog([], [])
@@ -59,6 +63,19 @@ export class Register {
     return queuedItemIds(this.sales)
   }
 
+  get queuedTransfers(): LocalTransfer[] {
+    return this.transfers.filter((transfer) => transfer.state === 'queued').sort((a, b) => a.at - b.at)
+  }
+
+  get queuedTransferIds(): Set<number> {
+    return queuedTransferIds(this.transfers)
+  }
+
+  /** sales and acceptances made while offline, not yet sent */
+  get queuedCount(): number {
+    return this.queued.length + this.queuedTransfers.length
+  }
+
   get cardPayment(): boolean {
     return this.online && this.info?.card_payment === true
   }
@@ -77,6 +94,7 @@ export class Register {
     const data = await this.store.loadData()
     this.setData(data.items, data.sellers, data.loadedAt)
     this.sales = await this.store.sales()
+    this.transfers = await this.store.transfers()
     if (connection !== null) {
       await this.tick()
     }
@@ -93,13 +111,14 @@ export class Register {
   /** switches to another connection: the data of the former one is deleted (only without queued sales) */
   async setConnection(connection: Connection): Promise<void> {
     const changed = this.connection === null || this.connection.url !== connection.url || this.connection.secret !== connection.secret
-    if (changed && this.queued.length > 0) {
+    if (changed && this.queuedCount > 0) {
       throw new Error('queued sales')
     }
     if (changed) {
       await this.store.clear()
       this.setData([], [], null)
       this.sales = []
+      this.transfers = []
       this.info = null
     }
     this.connection = connection
@@ -142,13 +161,28 @@ export class Register {
     this.setData(items, sellers, loadedAt)
   }
 
-  /** sends the sales made while offline, oldest first; stops when the website can not be reached */
+  /** sends the acceptances and sales made while offline, oldest first; stops when the website can not be reached */
   async sendQueued(): Promise<void> {
     if (this.sending) {
       return
     }
     this.sending = true
     try {
+      for (const transfer of this.queuedTransfers) {
+        try {
+          const answer = await this.api.transfer(transfer.lines.map((line) => line.id), transfer.at)
+          this.reached()
+          await this.transfered(transfer, answer.results.map((r) => r.result))
+        } catch (error) {
+          if (error instanceof HttpError && error.status === 400) {
+            transfer.state = 'rejected'
+            transfer.error = JSON.stringify(error.body)
+            await this.saveTransfer(transfer)
+            continue
+          }
+          throw error
+        }
+      }
       for (const sale of this.queued) {
         try {
           const answer = await this.api.sold(entriesOf(sale.lines), sale.id, sale.soldAt)
@@ -202,6 +236,35 @@ export class Register {
     await this.saveSale(sale)
     this.sales.unshift(sale)
     return sale
+  }
+
+  /**
+   * acceptance of items handed over by a seller: online directly at the website, otherwise (or if the website can
+   * not be reached now) queued
+   */
+  async acceptItems(lines: TransferLine[]): Promise<LocalTransfer> {
+    const transfer: LocalTransfer = {
+      id: newSaleId(),
+      at: now(),
+      state: 'queued',
+      lines: lines.map((line) => ({ ...line })),
+    }
+    if (this.online) {
+      try {
+        const answer = await this.api.transfer(transfer.lines.map((line) => line.id))
+        this.reached()
+        await this.transfered(transfer, answer.results.map((r) => r.result))
+        return transfer
+      } catch (error) {
+        this.problem(error)
+        if (!(error instanceof UnreachableError)) {
+          throw error
+        }
+      }
+    }
+    await this.saveTransfer(transfer)
+    this.transfers.unshift(transfer)
+    return transfer
   }
 
   /** starts a card payment at the SumUp Solo of the cashpoint (online only) */
@@ -258,12 +321,13 @@ export class Register {
 
   /** deletes all data of the device (only without queued sales) */
   async clearData(): Promise<void> {
-    if (this.queued.length > 0) {
+    if (this.queuedCount > 0) {
       throw new Error('queued sales')
     }
     await this.store.clear()
     this.setData([], [], null)
     this.sales = []
+    this.transfers = []
   }
 
   /** a sale booked by the website: results stored, sold items marked on the device */
@@ -281,6 +345,33 @@ export class Register {
         item.sold = true
         await this.store.saveItem(item)
       }
+    }
+  }
+
+  /** an acceptance reported to the website: results stored, accepted items marked on the device */
+  private async transfered(transfer: LocalTransfer, results: TransferResult[]): Promise<void> {
+    transfer.state = 'sent'
+    transfer.results = results
+    delete transfer.error
+    await this.saveTransfer(transfer)
+    if (!this.transfers.some((t) => t.id === transfer.id)) {
+      this.transfers.unshift(transfer)
+    }
+    for (const [index, line] of transfer.lines.entries()) {
+      const item = this.items.find((i) => i.id === line.id)
+      const accepted = results[index] === 'transfered' || results[index] === 'already_transfered'
+      if (item !== undefined && accepted && !item.transfered) {
+        item.transfered = true
+        await this.store.saveItem(item)
+      }
+    }
+  }
+
+  private async saveTransfer(transfer: LocalTransfer): Promise<void> {
+    await this.store.putTransfer(transfer)
+    const index = this.transfers.findIndex((t) => t.id === transfer.id)
+    if (index >= 0) {
+      this.transfers[index] = transfer
     }
   }
 

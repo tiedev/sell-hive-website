@@ -2,13 +2,14 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { register, savedConnection, savedForcedOffline } from './state'
 import SaleView from './views/SaleView.vue'
+import AcceptView from './views/AcceptView.vue'
 import HistoryView from './views/HistoryView.vue'
 import SetupView from './views/SetupView.vue'
 
 /** the cashpoint asks the website this often (heartbeat, queued sales, data), seconds */
 const TICK_SECONDS = 15
 
-type View = 'sale' | 'history' | 'setup'
+type View = 'sale' | 'accept' | 'history' | 'setup'
 const view = ref<View>('sale')
 const started = ref(false)
 
@@ -65,10 +66,13 @@ function onVisible() {
         <button type="button" class="nav-link" :class="{ active: view === 'sale' }" @click="view = 'sale'">Kasse</button>
       </li>
       <li class="nav-item">
+        <button type="button" class="nav-link" :class="{ active: view === 'accept' }" @click="view = 'accept'">Annahme</button>
+      </li>
+      <li class="nav-item">
         <button type="button" class="nav-link" :class="{ active: view === 'history' }" @click="view = 'history'">
           Verlauf
-          <span v-if="register.queued.length" class="badge text-bg-warning" title="offline verkauft, noch nicht gesendet">
-            {{ register.queued.length }}
+          <span v-if="register.queuedCount" class="badge text-bg-warning" title="offline verkauft oder angenommen, noch nicht gesendet">
+            {{ register.queuedCount }}
           </span>
         </button>
       </li>
@@ -82,8 +86,10 @@ function onVisible() {
   <main class="container-fluid py-3">
     <p v-if="!started" class="text-body-secondary">Lädt …</p>
     <template v-else>
-      <!-- v-show: a running card payment and the cart stay when switching to another view -->
-      <SaleView v-show="view === 'sale'" @setup="view = 'setup'" />
+      <!-- v-show: a running card payment, the cart and the acceptance stay when switching to another view -->
+      <!-- (the div: v-show does not work on a component with several root elements) -->
+      <div v-show="view === 'sale'"><SaleView @setup="view = 'setup'" /></div>
+      <div v-show="view === 'accept'"><AcceptView @setup="view = 'setup'" /></div>
       <HistoryView v-if="view === 'history'" />
       <SetupView v-else-if="view === 'setup'" @done="view = 'sale'" />
     </template>

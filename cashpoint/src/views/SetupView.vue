@@ -48,7 +48,7 @@ function connectionError(error: unknown): string {
     return error.status === 403 ? 'Der Schlüssel ist ungültig (Seite „Kassen“ der Website).' : `Fehler der Website (HTTP ${error.status}).`
   }
   if (error instanceof Error && error.message === 'queued sales') {
-    return 'Es gibt noch offline Verkäufe, die nicht gesendet sind: erst senden (Verlauf), dann die Kasse wechseln.'
+    return 'Es gibt noch offline Verkäufe oder Annahmen, die nicht gesendet sind: erst senden (Verlauf), dann die Kasse wechseln bzw. die Daten löschen.'
   }
   return String(error)
 }
@@ -73,7 +73,7 @@ async function toggleOffline(event: Event) {
 }
 
 async function clearData() {
-  if (!confirm('Alle Daten dieser Kasse auf dem Gerät löschen (Artikel, Verkäufer, Verlauf)? Die Einrichtung bleibt.')) {
+  if (!confirm('Alle Daten dieser Kasse auf dem Gerät löschen (Artikel, Verkäufer, Verlauf der Verkäufe und Annahmen)? Die Einrichtung bleibt.')) {
     return
   }
   try {

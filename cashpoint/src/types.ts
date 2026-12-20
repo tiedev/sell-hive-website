@@ -79,6 +79,37 @@ export interface LocalSale {
   error?: string
 }
 
+export type TransferResult = 'transfered' | 'already_transfered' | 'unknown' | 'invalid'
+
+/** answer of POST /backend/cashpoint/confirm/transfer/{secret} */
+export interface TransferAnswer {
+  item_ids: Record<TransferResult, number>
+  results: { id: number | string; result: TransferResult }[]
+  timestamp: number
+}
+
+/** an acceptance of items handed over by a seller (page "Annahme"), as kept on the device */
+export interface LocalTransfer {
+  /** local id */
+  id: string
+  /** unix timestamp of the acceptance at the cashpoint */
+  at: number
+  /** queued: accepted while offline, not yet sent; sent: reported to the website; rejected: refused by it */
+  state: 'queued' | 'sent' | 'rejected'
+  lines: TransferLine[]
+  /** result of each item from the website (same order as lines), once sent */
+  results?: TransferResult[]
+  error?: string
+}
+
+/** an item of an acceptance */
+export interface TransferLine {
+  id: number
+  barcodeId: string
+  name: string
+  sellerName: string
+}
+
 /** an item in the cart or in a sale */
 export interface SaleLine {
   id: number
