@@ -14,6 +14,13 @@ if (getenv('APP_ENV') !== 'dev') {
     exit(1);
 }
 
+// APP_ENV is "dev" in the container 'app' even with 'docker compose --env-file .env.prod', so the database must be
+// the local container 'db' as well (host "db" in DB_DSN), never another one
+if (!preg_match('/^mysql:(.*;)?host=db(;|$)/', (string)getenv('DB_DSN'))) {
+    fwrite(STDERR, "only for the local dev database (host=db in DB_DSN)\n");
+    exit(1);
+}
+
 $pdo = new PDO(getenv('DB_DSN'), getenv('DB_USER'), getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 
 const DOMAIN = '@testdaten.example';
