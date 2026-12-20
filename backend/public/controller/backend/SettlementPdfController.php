@@ -106,6 +106,7 @@ class SettlementPdfController
             'notice' => $settings['settlement_notice'],
             'fee_note' => $settings['settlement_fee_note'],
             'transfer_until' => $settings['settlement_transfer_until'],
+            'vat_percent' => $settings['settlement_vat_percent'],
         ], date('Y-m-d'));
     }
 

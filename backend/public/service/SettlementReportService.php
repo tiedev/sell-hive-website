@@ -16,7 +16,7 @@ class SettlementReportService
 
     /**
      * @param int|null $sellerId only this seller (also without items), null: every seller with items
-     * @return array[] by seller id ascending: seller_id, name, mail, iban, items (name, publisher, price, status,
+     * @return array[] by seller id ascending: seller_id, name, mail, iban, street, house_number, zip, city, items (name, publisher, price, status,
      *     sales, revenue), revenue, donation, listing_fee, sale_fee, fee, amount (cent)
      */
     public function settlements(?int $sellerId = null): array
@@ -56,6 +56,10 @@ class SettlementReportService
                 'name' => $seller->getName(),
                 'mail' => $seller->getMail(),
                 'iban' => $seller->getIban(),
+                'street' => (string)$seller->getStreet(),
+                'house_number' => (string)$seller->getHouseNumber(),
+                'zip' => (string)$seller->getZip(),
+                'city' => (string)$seller->getCity(),
             ], $itemsBySeller[$seller->getId()] ?? []);
         }
         usort($out, fn($a, $b) => $a['seller_id'] <=> $b['seller_id']);

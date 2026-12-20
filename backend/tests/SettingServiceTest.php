@@ -24,6 +24,7 @@ class SettingServiceTest extends TestCase
         'settlement_title' => 'Abrechnung Spieleflohmarkt',
         'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen verkauft.',
         'settlement_fee_note' => 'inkl. 19 % USt',
+        'settlement_vat_percent' => 19,
         'settlement_transfer_until' => '2027-03-01',
     ];
 
@@ -46,6 +47,7 @@ class SettingServiceTest extends TestCase
         'settlement_title' => 'Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage',
         'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
         'settlement_fee_note' => 'inkl. 19 % USt',
+        'settlement_vat_percent' => 19,
         'settlement_transfer_until' => null,
     ];
 
@@ -77,6 +79,7 @@ class SettingServiceTest extends TestCase
             'settlement_title' => ' Abrechnung ',
             'settlement_notice' => '',
             'settlement_fee_note' => '',
+            'settlement_vat_percent' => '7',
             'settlement_transfer_until' => '',
         ]);
         $this->assertSame([], $result['invalid']);
@@ -99,6 +102,7 @@ class SettingServiceTest extends TestCase
             'settlement_title' => 'Abrechnung',
             'settlement_notice' => '',
             'settlement_fee_note' => '',
+            'settlement_vat_percent' => 7, // as integer
             'settlement_transfer_until' => null, // no date in the sentence of the transfer
         ], $result['values']);
     }
@@ -147,6 +151,9 @@ class SettingServiceTest extends TestCase
             'notice too long' => ['settlement_notice', str_repeat('a', 251)],
             'fee note with tab' => ['settlement_fee_note', "inkl.\tUSt"],
             'transfer date' => ['settlement_transfer_until', '01.03.2027'],
+            'VAT rate over 100' => ['settlement_vat_percent', 101],
+            'VAT rate negative' => ['settlement_vat_percent', -1],
+            'VAT rate decimal' => ['settlement_vat_percent', '7.5'],
         ];
     }
 
@@ -207,6 +214,7 @@ class SettingServiceTest extends TestCase
             'settlement_title' => 'Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage',
             'settlement_notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
             'settlement_fee_note' => 'inkl. 19 % USt',
+            'settlement_vat_percent' => 19,
             'settlement_transfer_until' => null,
         ], $values);
     }

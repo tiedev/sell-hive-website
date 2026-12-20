@@ -71,6 +71,7 @@ class SettingController
      *             @OA\Property(property="settlement_title", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_notice", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_fee_note", type="string", enum={"invalid"}),
+     *             @OA\Property(property="settlement_vat_percent", type="string", enum={"invalid"}),
      *             @OA\Property(property="settlement_transfer_until", type="string", enum={"invalid"})
      *         )
      *     ),

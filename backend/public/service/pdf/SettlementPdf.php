@@ -10,13 +10,15 @@ class SettlementPdf
     private const HEAD_FILL = [31, 56, 100];
     private const SUM_FILL = [232, 238, 247];
     private const BORDER = [180, 198, 231];
+    private const NOTE_COLOR = [176, 42, 55];
 
     private FPDF $pdf;
     private array $texts;
     private string $today;
 
     /**
-     * @param array $texts organizer, title, notice, fee_note, transfer_until (Y-m-d or null), from the settings
+     * @param array $texts organizer, title, notice, fee_note, transfer_until (Y-m-d or null), vat_percent (int, 0: no
+     *     VAT column), from the settings
      * @param string $today Y-m-d, date of the settlement
      * @param bool $compress false: uncompressed (readable text, for tests)
      */
@@ -37,17 +39,23 @@ class SettlementPdf
      * Table of all sellers (landscape), on as many pages as needed.
      *
      * @param array $settlements from SettlementReportService::settlements()
-     * @param array $reasons seller id => reason without transfer (SepaService::SKIP_*), missing: transfer
+     * @param array $reasons seller id => reason without transfer (SepaService::SKIP_*), missing: transfer; a missing
+     *     name or IBAN is shown in a line below the seller, no balance only by the dash instead of the transfer amount
      */
     public function addOverview(array $settlements, array $reasons): void
     {
         $withDonations = array_sum(array_column($settlements, 'donation')) > 0;
-        $columns = [['Nr.', 14, 'R'], ['Name', 0, 'L'], ['IBAN', 52, 'L'], ['Umsatz', 25, 'R']];
+        $vatPercent = $this->texts['vat_percent'];
+        $inclVat = $vatPercent > 0 ? "\n(inkl. " . $vatPercent . ' % MwSt.)' : '';
+        $columns = [['Nr.', 14, 'R'], ['Name', 0, 'L'], ['IBAN', 50, 'L'], ['Umsatz', 25, 'R']];
         if ($withDonations) {
             $columns[] = ['Spenden', 23, 'R'];
         }
-        array_push($columns, ['Einstellgebühren', 31, 'R'], ['Verkaufsprovision', 31, 'R'],
-            ['Überweisung', 26, 'R'], ['Hinweis', 24, 'L']);
+        array_push($columns, ['Einstellgebühren' . $inclVat, 32, 'R'], ['Verkaufsprovision' . $inclVat, 32, 'R']);
+        if ($vatPercent > 0) {
+            $columns[] = ['MwSt. ' . $vatPercent . ' %', 24, 'R'];
+        }
+        $columns[] = ['Überweisung', 26, 'R'];
         $width = 297 - 2 * self::MARGIN;
         $columns[1][1] = $width - array_sum(array_column($columns, 1));
 
@@ -62,9 +70,9 @@ class SettlementPdf
         $this->pdf->Ln(4);
         $this->tableHead($columns, 9, 7);
 
-        $sums = ['revenue' => 0, 'donation' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'transfer' => 0];
+        $sums = ['revenue' => 0, 'donation' => 0, 'listing_fee' => 0, 'sale_fee' => 0, 'vat' => 0, 'transfer' => 0];
         foreach ($settlements as $settlement) {
-            if ($this->pdf->GetY() > 210 - self::MARGIN - 14) {
+            if ($this->pdf->GetY() > 210 - self::MARGIN - 20) {
                 $this->pdf->AddPage('L');
                 $this->tableHead($columns, 9, 7);
             }
@@ -79,13 +87,23 @@ class SettlementPdf
             if ($withDonations) {
                 $row[] = self::money($settlement['donation']);
             }
-            array_push($row, self::money($settlement['listing_fee']), self::money($settlement['sale_fee']),
-                $reason === null ? self::money($transfer) : '–', self::reasonText($reason));
+            $vat = self::vat($settlement['listing_fee'] + $settlement['sale_fee'], $vatPercent);
+            array_push($row, self::money($settlement['listing_fee']), self::money($settlement['sale_fee']));
+            if ($vatPercent > 0) {
+                $row[] = self::money($vat);
+            }
+            $row[] = $reason === null ? self::money($transfer) : '–';
             $this->tableRow($columns, $row, 9, 7);
+
+            $note = self::reasonText($reason);
+            if ($note !== '') {
+                $this->noteRow($columns, $note);
+            }
 
             foreach (['revenue', 'donation', 'listing_fee', 'sale_fee'] as $key) {
                 $sums[$key] += $settlement[$key];
             }
+            $sums['vat'] += $vat;
             $sums['transfer'] += $transfer;
         }
 
@@ -93,9 +111,24 @@ class SettlementPdf
         if ($withDonations) {
             $row[] = self::money($sums['donation']);
         }
-        array_push($row, self::money($sums['listing_fee']), self::money($sums['sale_fee']),
-            self::money($sums['transfer']), '');
+        array_push($row, self::money($sums['listing_fee']), self::money($sums['sale_fee']));
+        if ($vatPercent > 0) {
+            $row[] = self::money($sums['vat']);
+        }
+        $row[] = self::money($sums['transfer']);
         $this->tableRow($columns, $row, 9, 7, true);
+    }
+
+    /** hint below the row of a seller, across all columns but the number */
+    private function noteRow(array $columns, string $note): void
+    {
+        $this->pdf->SetFont('Arial', 'I', 8);
+        $this->pdf->SetDrawColor(...self::BORDER);
+        $this->pdf->SetTextColor(...self::NOTE_COLOR);
+        $rest = array_sum(array_column($columns, 1)) - $columns[0][1];
+        $this->pdf->Cell($columns[0][1], 5.5, '', 1);
+        $this->pdf->Cell($rest, 5.5, $this->fit(self::enc($note), $rest - 2), 1, 1);
+        $this->pdf->SetTextColor(0, 0, 0);
     }
 
     /**
@@ -114,15 +147,20 @@ class SettlementPdf
         if ($this->texts['organizer'] !== '') {
             $pdf->MultiCell($width, 6, self::enc($this->texts['organizer']), 0, 'L');
         }
-        $name = $settlement['name'] !== '' ? $settlement['name'] : $settlement['mail'];
         if ($this->texts['title'] !== '') {
             $pdf->SetFont('Arial', 'B', 11);
             $pdf->MultiCell($width, 6, self::enc($this->texts['title']), 0, 'L');
             $pdf->SetFont('Arial', '', 11);
         }
         $pdf->MultiCell($width, 6, self::enc(self::join(['Anbieter/in Nr. ' . self::sellerNumber($settlement['seller_id']),
-            $name, 'Datum: ' . self::date($this->today)])), 0, 'L');
+            'Datum: ' . self::date($this->today)])), 0, 'L');
+
+        // address of the seller (page "Meine Daten"), the mail if there is no name
         $pdf->Ln(4);
+        foreach (self::address($settlement) as $line) {
+            $pdf->MultiCell($width, 5.5, self::enc($line), 0, 'L');
+        }
+        $pdf->Ln(5);
 
         $columns = [['Spiel', 112, 'L'], ['Preis', 30, 'R'], ['Status', $width - 142, 'L']];
         $this->tableHead($columns, 11, 9);
@@ -171,16 +209,31 @@ class SettlementPdf
         return $this->pdf->Output('S');
     }
 
+    /**
+     * header row; a title with "\n" has more lines: the first bold, the others smaller, e.g. "(inkl. 19 % MwSt.)"
+     */
     private function tableHead(array $columns, int $size, float $height): void
     {
-        $this->pdf->SetFont('Arial', 'B', $size);
+        $lineHeight = $size * 0.45;
+        $lines = max(array_map(fn($column) => substr_count($column[0], "\n") + 1, $columns));
+        $rowHeight = $lines > 1 ? $lines * $lineHeight + 2 : $height;
         $this->pdf->SetFillColor(...self::HEAD_FILL);
         $this->pdf->SetDrawColor(...self::BORDER);
         $this->pdf->SetTextColor(255, 255, 255);
+        $y = $this->pdf->GetY();
         foreach ($columns as [$title, $width]) {
-            $this->pdf->Cell($width, $height, self::enc($title), 1, 0, 'C', true);
+            $x = $this->pdf->GetX();
+            $this->pdf->Cell($width, $rowHeight, '', 1, 0, 'C', true);
+            $parts = explode("\n", $title);
+            $top = $y + ($rowHeight - count($parts) * $lineHeight) / 2;
+            foreach ($parts as $i => $part) {
+                $this->pdf->SetFont('Arial', $i === 0 ? 'B' : '', $i === 0 ? $size : $size - 1.5);
+                $this->pdf->SetXY($x, $top + $i * $lineHeight);
+                $this->pdf->Cell($width, $lineHeight, self::enc($part), 0, 0, 'C');
+            }
+            $this->pdf->SetXY($x + $width, $y);
         }
-        $this->pdf->Ln();
+        $this->pdf->SetXY(self::MARGIN, $y + $rowHeight);
         $this->pdf->SetTextColor(0, 0, 0);
     }
 
@@ -227,6 +280,12 @@ class SettlementPdf
         return DateTimeImmutable::createFromFormat('!Y-m-d', $date)->format('d.m.Y');
     }
 
+    /** VAT contained in a gross amount in cent, rounded: 119 at 19 % -> 19 */
+    public static function vat(int $grossCent, int $percent): int
+    {
+        return $percent > 0 ? (int)round($grossCent * $percent / (100 + $percent)) : 0;
+    }
+
     /** seller number with at least three digits: 47 -> "047" */
     public static function sellerNumber(int $id): string
     {
@@ -240,12 +299,12 @@ class SettlementPdf
         return trim(chunk_split($iban, 4, ' '));
     }
 
+    /** hint of the overview below a seller without transfer because of missing data, '' otherwise (also no balance) */
     public static function reasonText(?string $reason): string
     {
         return match ($reason) {
-            SepaService::SKIP_NO_BALANCE => 'kein Guthaben',
-            SepaService::SKIP_NO_NAME => 'Name fehlt',
-            SepaService::SKIP_NO_IBAN => 'IBAN fehlt',
+            SepaService::SKIP_NO_NAME => 'Hinweis: Name fehlt – keine Überweisung, bitte beim Verkäufer erfragen',
+            SepaService::SKIP_NO_IBAN => 'Hinweis: IBAN fehlt oder ist ungültig – keine Überweisung, bitte beim Verkäufer erfragen',
             default => '',
         };
     }
@@ -269,6 +328,17 @@ class SettlementPdf
         }
         return 'Für die Überweisung benötigen wir noch ' . implode(' und ', $missing ?: ['Ihre Kontodaten'])
             . '. Bitte teilen Sie uns diese mit.';
+    }
+
+    /** lines of the address: name (or mail), street with house number, zip with city; empty lines left out */
+    public static function address(array $settlement): array
+    {
+        $lines = [
+            $settlement['name'] !== '' ? $settlement['name'] : $settlement['mail'],
+            trim(($settlement['street'] ?? '') . ' ' . ($settlement['house_number'] ?? '')),
+            trim(($settlement['zip'] ?? '') . ' ' . ($settlement['city'] ?? '')),
+        ];
+        return array_values(array_filter($lines, fn($line) => $line !== ''));
     }
 
     /** the non-empty parts, separated by a middle dot */

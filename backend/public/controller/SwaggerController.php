@@ -88,7 +88,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_fee_note", "settlement_transfer_until"},
+ *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_fee_note", "settlement_vat_percent", "settlement_transfer_until"},
  *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
  *     @OA\Property(property="test_mode_until", type="string", format="date", nullable=true, example="2027-01-15", description="the start page shows the test mode notice with this date up to and including this day; null: no test mode (default)"),
  *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
@@ -107,6 +107,7 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="settlement_title", type="string", maxLength=150, description="settlement PDF: title, e.g. Abrechnung Spieleflohmarkt 16. Bremer Spiele-Tage"),
  *     @OA\Property(property="settlement_notice", type="string", maxLength=250, description="settlement PDF: notice below the items"),
  *     @OA\Property(property="settlement_fee_note", type="string", maxLength=60, description="settlement PDF: addition to the sale fee in brackets, e.g. inkl. 19 % USt"),
+ *     @OA\Property(property="settlement_vat_percent", type="integer", minimum=0, maximum=100, description="settlement PDF: VAT rate contained in the fees, shown as column of the overview (default 19, 0: no column)"),
  *     @OA\Property(property="settlement_transfer_until", type="string", format="date", nullable=true, description="settlement PDF: the amount is transferred until this day; null: no date (default)")
  * )
  * @OA\Schema(

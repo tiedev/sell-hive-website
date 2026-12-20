@@ -11,6 +11,7 @@ class SettlementPdfTest extends TestCase
         'notice' => 'Die VHS hat die Spiele in Ihrem Namen und für Ihre Rechnung verkauft.',
         'fee_note' => 'inkl. 19 % USt',
         'transfer_until' => '2027-03-01',
+        'vat_percent' => 19,
     ];
 
     private static function item(string $name, int $price, string $status, int $revenue, int $listingFee, int $saleFee,
@@ -25,7 +26,8 @@ class SettlementPdfTest extends TestCase
     {
         return [
             SettlementReportService::summarize(
-                ['seller_id' => 47, 'name' => 'Jörg Müller', 'mail' => 'j@example.org', 'iban' => 'DE89370400440532013000'],
+                ['seller_id' => 47, 'name' => 'Jörg Müller', 'mail' => 'j@example.org', 'iban' => 'DE89370400440532013000',
+                    'street' => 'Faulenstraße', 'house_number' => '69a', 'zip' => '28195', 'city' => 'Bremen'],
                 [
                     self::item('Spiel A', 800, 'verkauft', 800, 24, 80),
                     self::item('Spiel D', 2200, 'zurückgegeben', 0, 66, 0),
@@ -88,6 +90,10 @@ class SettlementPdfTest extends TestCase
         $this->assertSame('DE89 3704 0044 0532 0130 00', SettlementPdf::iban('de89 370400440532013000'));
         $this->assertSame('', SettlementPdf::iban(null));
         $this->assertSame('01.03.2027', SettlementPdf::date('2027-03-01'));
+        $this->assertSame(89, SettlementPdf::vat(560, 19)); // 89.41
+        $this->assertSame(19, SettlementPdf::vat(119, 19));
+        $this->assertSame(0, SettlementPdf::vat(560, 0));
+        $this->assertSame(37, SettlementPdf::vat(560, 7)); // 36.64
     }
 
     public function testClosingSentence(): void
@@ -103,6 +109,23 @@ class SettlementPdfTest extends TestCase
             SettlementPdf::closingSentence(['name' => 'Jörg', 'iban' => 'DE00'], SepaService::SKIP_NO_IBAN, null));
         $this->assertSame('Für die Überweisung benötigen wir noch Ihren Namen und Ihre IBAN. Bitte teilen Sie uns diese mit.',
             SettlementPdf::closingSentence(['name' => '', 'iban' => null], SepaService::SKIP_NO_NAME, null));
+    }
+
+    public function testAddress(): void
+    {
+        $this->assertSame(['Jörg Müller', 'Faulenstraße 69a', '28195 Bremen'], SettlementPdf::address(self::settlements()[0]));
+        // without profile: the mail
+        $this->assertSame(['a@example.org'], SettlementPdf::address(['name' => '', 'mail' => 'a@example.org']));
+        $this->assertSame(['Anna', '28195 Bremen'],
+            SettlementPdf::address(['name' => 'Anna', 'mail' => 'a', 'street' => '', 'house_number' => '', 'zip' => '28195', 'city' => 'Bremen']));
+    }
+
+    public function testReasonText(): void
+    {
+        $this->assertSame('', SettlementPdf::reasonText(null));
+        $this->assertSame('', SettlementPdf::reasonText(SepaService::SKIP_NO_BALANCE)); // only the dash instead of the amount
+        $this->assertStringContainsString('IBAN fehlt', SettlementPdf::reasonText(SepaService::SKIP_NO_IBAN));
+        $this->assertStringContainsString('Name fehlt', SettlementPdf::reasonText(SepaService::SKIP_NO_NAME));
     }
 
     public function testReasonsAsInSepaExport(): void
@@ -127,15 +150,28 @@ class SettlementPdfTest extends TestCase
         $this->assertSame(3, self::pages($out));
 
         $text = mb_convert_encoding($out, 'UTF-8', 'Windows-1252');
+        // parentheses are escaped in the PDF
         foreach ([
                      'Abrechnung – Übersicht aller Verkäufer', 'Summe \\(2 Verkäufer\\)', 'DE89 3704 0044 0532 0130 00',
-                     'IBAN fehlt', 'Anbieter/in Nr. 047 · Jörg Müller · Datum: 20.02.2027', 'Spiel D', 'zurückgegeben',
+                     'Hinweis: IBAN fehlt oder ist ungültig', 'Anbieter/in Nr. 047 · Datum: 20.02.2027',
+                     'Faulenstraße 69a', '28195 Bremen', 'MwSt. 19 %', '\\(inkl. 19 % MwSt.\\)', '0,89 €', '0,21 €', '1,10 €', 'Spiel D', 'zurückgegeben',
                      'zuzüglich Spenden', 'abzüglich Verkaufsprovision \\(inkl. 19 % USt\\)', '–3,80 €', 'Auszahlungsbetrag',
                      '34,40 €', 'bis 01.03.2027 auf Ihr Konto', 'Bremer Volkshochschule · Faulenstraße 69, 28195 Bremen',
                      'benötigen wir noch Ihre IBAN',
                  ] as $expected) {
             $this->assertStringContainsString($expected, $text);
         }
+        $this->assertStringNotContainsString('kein Guthaben', $text);
+        $this->assertStringNotContainsString('(Hinweis) Tj', $text);
+    }
+
+    public function testWithoutVat(): void
+    {
+        $pdf = new SettlementPdf(['vat_percent' => 0] + self::TEXTS, '2027-02-20', false);
+        $pdf->addOverview(self::settlements(), []);
+        $out = $pdf->output();
+        $this->assertStringNotContainsString('MwSt.', $out);
+        $this->assertStringContainsString('(Einstellgeb', $out);
     }
 
     public function testLongNamesAreCut(): void
