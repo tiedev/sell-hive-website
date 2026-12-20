@@ -4,7 +4,8 @@ use Propel\Runtime\ActiveQuery\Criteria;
 
 /**
  * Calculates the fees of items from the fee rules (table fee_rule), separately for each type of fee:
- * the listing fee (Einstellgebühr) is due for every item, the sale fee (Verkaufsgebühr) only for sold items.
+ * the listing fee (Einstellgebühr) is due for every item accepted at the handover (transfered, or sold), the sale
+ * fee (Verkaufsgebühr) only for sold items.
  * The fee of a type is the sum of all rules of this type whose price range contains the price of the item,
  * rounded to full cent.
  */
@@ -43,17 +44,20 @@ class FeeService
      * @return int fee in cent: sum of the rules of the type that apply to the price, rounded to full cent (half up)
      */
     /**
-     * fees and revenue of one item: the listing fee once for the item (sold or not), the sale fee for each sale on
-     * the price plus the donation of this sale (rounded per sale)
+     * fees and revenue of one item: the listing fee once for the item (sold or not) if it was accepted at the
+     * handover, the sale fee for each sale on the price plus the donation of this sale (rounded per sale)
      *
      * @param int $price current price of the item in cent
      * @param array $sales every sale of the item: [price, donation] in cent (price at the time of the sale)
      * @param FeeRule[] $rules
+     * @param bool $transfered the item was accepted at the handover (page "Annahme" of the cashpoint app); a sold item
+     *                         counts as accepted anyway (it was there), so a forgotten acceptance costs nothing
      * @return array{sales: int, listing_fee: int, sale_fee: int, fee: int, revenue: int, donation: int}
      */
-    public static function settleItem(int $price, array $sales, array $rules): array
+    public static function settleItem(int $price, array $sales, array $rules, bool $transfered): array
     {
-        $listingFee = self::calculate($price, $rules, FeeRule::TYPE_LISTING);
+        $accepted = $transfered || count($sales) > 0;
+        $listingFee = $accepted ? self::calculate($price, $rules, FeeRule::TYPE_LISTING) : 0;
         $saleFee = 0;
         $revenue = 0;
         $donation = 0;

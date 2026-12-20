@@ -1,55 +1,56 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { HttpError } from '../api'
-import { acceptProblemTexts, idOfCode, isAcceptedHere, problemOfAccept, transferResultTexts } from '../cart'
+import { acceptStateOf, sellerMatches, transferResultTexts, type AcceptState } from '../cart'
+import { formatPrice } from '../format'
 import { register } from '../state'
-import type { LocalTransfer, TransferLine, TransferResult } from '../types'
+import type { Item, LocalTransfer, Seller, TransferResult } from '../types'
 
 const emit = defineEmits<{ setup: [] }>()
 
-const codeInput = ref<HTMLInputElement | null>(null)
-const code = ref('')
-const message = ref<{ text: string; css: string } | null>(null)
+const search = ref('')
+const seller = ref<Seller | null>(null)
+/** ids of the items to accept now (the open items, all selected at first) */
+const selected = ref<Set<number>>(new Set())
 const busy = ref(false)
-
-/** the items of the current acceptance */
-const list = ref<TransferLine[]>([])
-/** the seller of the last scanned item: their items are shown with their state */
-const sellerId = ref<number | null>(null)
+const message = ref<string | null>(null)
 const done = ref<LocalTransfer | null>(null)
 
-type ItemState = 'accepted' | 'now' | 'missing' | 'sold'
+const sellers = computed(() =>
+  [...register.sellers].filter((s) => sellerMatches(s, search.value)).sort((a, b) => a.id - b.id),
+)
 
-const sellerItems = computed(() => {
-  if (sellerId.value === null) {
+/** open items (not yet accepted, not sold) per seller id */
+const openCounts = computed(() => {
+  const counts = new Map<number, number>()
+  const queued = register.queuedTransferIds
+  for (const item of register.items) {
+    if (acceptStateOf(item, queued) === 'open') {
+      counts.set(item.seller, (counts.get(item.seller) ?? 0) + 1)
+    }
+  }
+  return counts
+})
+
+const items = computed<{ item: Item; state: AcceptState }[]>(() => {
+  if (seller.value === null) {
     return []
   }
-  const inList = new Set(list.value.map((line) => line.id))
   const queued = register.queuedTransferIds
-  return register.catalog.itemsOfSeller(sellerId.value).map((item) => {
-    let state: ItemState = 'missing'
-    if (inList.has(item.id)) {
-      state = 'now'
-    } else if (isAcceptedHere(item, queued)) {
-      state = 'accepted'
-    } else if (item.sold) {
-      state = 'sold'
-    }
-    return { item, state }
-  })
+  // open items first: they are the ones to check
+  const order: Record<AcceptState, number> = { open: 0, accepted: 1, sold: 2 }
+  return register.catalog.itemsOfSeller(seller.value.id)
+    .map((item) => ({ item, state: acceptStateOf(item, queued) }))
+    .sort((a, b) => order[a.state] - order[b.state] || a.item.id - b.item.id)
 })
 
-const sellerName = computed(() => {
-  const first = sellerId.value === null ? undefined : register.catalog.itemsOfSeller(sellerId.value)[0]
-  return first ? register.catalog.sellerName(first) : ''
-})
+const openItems = computed(() => items.value.filter((entry) => entry.state === 'open'))
+const chosen = computed(() => openItems.value.filter((entry) => selected.value.has(entry.item.id)))
+const chosenSum = computed(() => chosen.value.reduce((sum, entry) => sum + entry.item.price, 0))
 
-const missing = computed(() => sellerItems.value.filter((entry) => entry.state === 'missing').length)
-
-const stateTexts: Record<ItemState, { text: string; css: string }> = {
-  accepted: { text: 'angenommen', css: 'text-bg-success' },
-  now: { text: 'in dieser Annahme', css: 'text-bg-primary' },
-  missing: { text: 'fehlt', css: 'text-bg-light border' },
+const stateTexts: Record<AcceptState, { text: string; css: string }> = {
+  open: { text: '', css: '' },
+  accepted: { text: 'bereits angenommen', css: 'text-bg-success' },
   sold: { text: 'verkauft', css: 'text-bg-secondary' },
 }
 
@@ -63,83 +64,48 @@ const problems = computed(() => {
     .filter((entry) => entry.result === 'unknown' || entry.result === 'invalid')
 })
 
-const acceptedCount = computed(() => {
-  const transfer = done.value
-  if (transfer === null) {
-    return 0
-  }
-  return transfer.results === undefined
-    ? transfer.lines.length
-    : transfer.results.filter((result) => result === 'transfered' || result === 'already_transfered').length
-})
-
-onMounted(focusCode)
-
-function focusCode() {
-  nextTick(() => codeInput.value?.focus())
+function choose(chosenSeller: Seller) {
+  seller.value = chosenSeller
+  // all open items are accepted unless deselected
+  selected.value = new Set(openItems.value.map((entry) => entry.item.id))
+  message.value = null
 }
 
-async function addItem() {
-  const typed = code.value.trim()
-  if (typed === '') {
-    return
+function toggle(id: number) {
+  const next = new Set(selected.value)
+  if (next.has(id)) {
+    next.delete(id)
+  } else {
+    next.add(id)
   }
-  code.value = ''
-  focusCode()
-  const id = idOfCode(typed)
-  if (id === null) {
-    message.value = { text: `${typed}: ${acceptProblemTexts.invalid_code}`, css: 'alert-danger' }
-    return
-  }
-  let item = register.catalog.item(id)
-  if (item === undefined && register.online) {
-    // registered after the last download?
-    await register.refresh().catch(() => undefined)
-    item = register.catalog.item(id)
-  }
-  if (item !== undefined) {
-    sellerId.value = item.seller
-  }
-  const problem = problemOfAccept(item, list.value, register.queuedTransferIds)
-  if (problem !== null || item === undefined) {
-    message.value = { text: `${typed}: ${acceptProblemTexts[problem ?? 'unknown']}`, css: 'alert-danger' }
-    return
-  }
-  list.value.push(register.catalog.transferLineOf(item))
-  message.value = item.labeled
-    ? null
-    : { text: `${typed}: Der Artikel ist laut Website nicht etikettiert, bitte das Etikett prüfen.`, css: 'alert-warning' }
+  selected.value = next
 }
 
-function removeLine(index: number) {
-  list.value.splice(index, 1)
-  focusCode()
+function selectAll(all: boolean) {
+  selected.value = new Set(all ? openItems.value.map((entry) => entry.item.id) : [])
 }
 
 async function accept() {
-  if (list.value.length === 0 || busy.value) {
+  if (chosen.value.length === 0 || busy.value) {
     return
   }
   busy.value = true
   message.value = null
   try {
-    done.value = await register.acceptItems(list.value)
+    done.value = await register.acceptItems(chosen.value.map((entry) => register.catalog.transferLineOf(entry.item)))
   } catch (error) {
-    message.value = {
-      text: error instanceof HttpError ? `Die Website hat die Annahme abgelehnt (HTTP ${error.status}).` : String(error),
-      css: 'alert-danger',
-    }
+    message.value = error instanceof HttpError ? `Die Website hat die Annahme abgelehnt (HTTP ${error.status}).` : String(error)
   } finally {
     busy.value = false
   }
 }
 
-function next() {
-  list.value = []
-  sellerId.value = null
+function nextSeller() {
   done.value = null
+  seller.value = null
+  search.value = ''
+  selected.value = new Set()
   message.value = null
-  focusCode()
 }
 </script>
 
@@ -156,10 +122,10 @@ function next() {
   <div v-if="done" class="card mx-auto" style="max-width: 40rem">
     <div class="card-body">
       <h2 class="h5">
-        Annahme
+        Annahme {{ seller?.name }}
         <span v-if="done.state === 'queued'" class="badge text-bg-warning ms-1">offline gespeichert</span>
       </h2>
-      <p class="total mb-2">{{ acceptedCount }} Artikel angenommen</p>
+      <p class="total mb-2">{{ done.lines.length - problems.length }} Spiele angenommen</p>
       <div v-if="problems.length" class="alert alert-danger">
         Nicht angenommen:
         <ul class="mb-0">
@@ -168,54 +134,76 @@ function next() {
           </li>
         </ul>
       </div>
-      <p v-if="missing > 0" class="text-warning-emphasis">
-        Von {{ sellerName }} fehlen noch {{ missing }} Artikel.
-      </p>
-      <button type="button" class="btn btn-primary btn-pay w-100" @click="next">Nächste Annahme</button>
+      <button type="button" class="btn btn-primary btn-pay w-100" @click="nextSeller">Nächster Verkäufer</button>
     </div>
   </div>
 
-  <template v-else>
-    <form class="d-flex gap-2 mb-2" @submit.prevent="addItem">
-      <input ref="codeInput" v-model="code" type="text" class="form-control code-input" placeholder="Artikel-Code, z. B. I211"
-             autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="enter"
-             :disabled="register.connection === null">
-      <button type="submit" class="btn btn-outline-primary px-4" :disabled="register.connection === null">+</button>
-    </form>
-    <div v-if="message" class="alert py-2" :class="message.css">{{ message.text }}</div>
-
-    <div class="row g-3">
-      <div class="col-md-6">
-        <h2 class="h6">Diese Annahme ({{ list.length }} Artikel)</h2>
-        <ul class="list-group mb-3">
-          <li v-if="list.length === 0" class="list-group-item text-body-secondary">Artikel der Abgabe scannen.</li>
-          <li v-for="(line, index) in list" :key="line.id" class="list-group-item d-flex gap-2 align-items-center">
-            <div class="flex-grow-1">
-              <div><span class="text-body-secondary me-1">{{ line.barcodeId }}</span>{{ line.name }}</div>
-              <div class="small text-body-secondary">{{ line.sellerName }}</div>
-            </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary" title="entfernen" aria-label="entfernen"
-                    @click="removeLine(index)">✕</button>
-          </li>
-        </ul>
-        <button type="button" class="btn btn-success btn-pay w-100" :disabled="list.length === 0 || busy" @click="accept">
-          Annahme bestätigen{{ register.online ? '' : ' (offline)' }}
-        </button>
-      </div>
-
-      <div v-if="sellerId !== null" class="col-md-6">
-        <h2 class="h6">
-          Artikel von {{ sellerName }}
-          <span v-if="missing" class="badge text-bg-warning">{{ missing }} fehlen</span>
-        </h2>
-        <ul class="list-group list-group-flush small">
-          <li v-for="{ item, state } in sellerItems" :key="item.id" class="list-group-item d-flex gap-2 align-items-center px-0">
-            <span class="text-body-secondary">{{ item.barcode_id }}</span>
-            <span class="flex-grow-1">{{ item.name }}<template v-if="!item.labeled"> (nicht etikettiert)</template></span>
-            <span class="badge" :class="stateTexts[state].css">{{ stateTexts[state].text }}</span>
-          </li>
-        </ul>
-      </div>
+  <!-- 1. choose the seller -->
+  <template v-else-if="seller === null">
+    <input v-model="search" type="search" class="form-control code-input mb-3" placeholder="Verkäufer: Name oder Nummer"
+           autocomplete="off" spellcheck="false" aria-label="Verkäufer suchen" :disabled="register.connection === null">
+    <p v-if="register.sellers.length === 0" class="text-body-secondary">Keine Verkäufer geladen.</p>
+    <div class="list-group">
+      <button v-for="s in sellers" :key="s.id" type="button"
+              class="list-group-item list-group-item-action d-flex gap-3 align-items-center" @click="choose(s)">
+        <span class="text-body-secondary amount" style="min-width: 3rem">Nr. {{ s.id }}</span>
+        <span class="flex-grow-1">{{ s.name }}</span>
+        <span v-if="openCounts.get(s.id)" class="badge text-bg-primary">{{ openCounts.get(s.id) }} offen</span>
+        <span v-else class="badge text-bg-light border">nichts offen</span>
+      </button>
     </div>
+  </template>
+
+  <!-- 2. the items of the seller -->
+  <template v-else>
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <h2 class="h5 mb-0 me-auto">{{ seller.name }} <span class="text-body-secondary fw-normal">(Nr. {{ seller.id }})</span></h2>
+      <button type="button" class="btn btn-outline-secondary" @click="nextSeller">Anderer Verkäufer</button>
+    </div>
+    <div v-if="message" class="alert alert-danger py-2">{{ message }}</div>
+
+    <p v-if="items.length === 0" class="text-body-secondary">Der Verkäufer hat keine Spiele eingetragen.</p>
+    <div v-else class="table-responsive">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th style="width: 3rem">
+              <input class="form-check-input" type="checkbox" aria-label="alle offenen Spiele auswählen"
+                     :checked="openItems.length > 0 && chosen.length === openItems.length"
+                     :indeterminate="chosen.length > 0 && chosen.length < openItems.length"
+                     :disabled="openItems.length === 0" @change="selectAll(($event.target as HTMLInputElement).checked)">
+            </th>
+            <th>Spiel</th>
+            <th class="text-end">Preis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="{ item, state } in items" :key="item.id" :class="{ 'text-body-secondary': state !== 'open' }"
+              @click="state === 'open' && toggle(item.id)">
+            <td>
+              <input v-if="state === 'open'" class="form-check-input" type="checkbox" :checked="selected.has(item.id)"
+                     :aria-label="`${item.name} annehmen`" @click.stop @change="toggle(item.id)">
+            </td>
+            <td>
+              <span class="text-body-secondary me-1">{{ item.barcode_id }}</span>{{ item.name }}
+              <span v-if="state !== 'open'" class="badge ms-1" :class="stateTexts[state].css">{{ stateTexts[state].text }}</span>
+              <span v-else-if="!item.labeled" class="badge text-bg-warning ms-1">nicht etikettiert</span>
+            </td>
+            <td class="text-end amount">{{ formatPrice(item.price) }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr class="fw-semibold">
+            <td></td>
+            <td>Summe der angenommenen Spiele ({{ chosen.length }} von {{ openItems.length }})</td>
+            <td class="text-end amount">{{ formatPrice(chosenSum) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <button type="button" class="btn btn-success btn-pay w-100" :disabled="chosen.length === 0 || busy" @click="accept">
+      {{ chosen.length }} Spiele annehmen{{ register.online ? '' : ' (offline)' }}
+    </button>
   </template>
 </template>

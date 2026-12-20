@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  Catalog, centsOf, chargedTotal, hasProblems, idOfCode, isSoldHere, problemOfAccept, problemOfAdd, queuedItemIds,
-  queuedTransferIds, totalOf, transferProblems,
+  acceptStateOf, Catalog, centsOf, chargedTotal, hasProblems, idOfCode, isSoldHere, problemOfAdd, queuedItemIds,
+  queuedTransferIds, sellerMatches, totalOf, transferProblems,
 } from './cart'
 import { item } from './testdata'
 import type { LocalSale, LocalTransfer, SaleLine, TransferLine } from './types'
@@ -81,16 +81,23 @@ describe('acceptance', () => {
   const tline = (id: number): TransferLine => ({ id, barcodeId: `I${id}`, name: `Spiel ${id}`, sellerName: 'Ada' })
   const queued: LocalTransfer[] = [{ id: 't', at: 1, state: 'queued', lines: [tline(5)] }]
 
-  it('accepts items not yet handed over, once', () => {
-    expect(problemOfAccept(item(1, { transfered: false }), [], new Set())).toBeNull()
-    expect(problemOfAccept(item(1, { transfered: false }), [tline(1)], new Set())).toBe('in_list')
-    expect(problemOfAccept(undefined, [], new Set())).toBe('unknown')
+  it('knows the state of an item at the acceptance', () => {
+    expect(acceptStateOf(item(1, { transfered: false }), new Set())).toBe('open')
+    expect(acceptStateOf(item(1, { transfered: true }), new Set())).toBe('accepted')
+    expect(acceptStateOf(item(5, { transfered: false }), queuedTransferIds(queued))).toBe('accepted')
+    expect(acceptStateOf(item(6, { transfered: false, sold: true }), new Set())).toBe('sold')
   })
 
-  it('refuses items accepted at the website or offline on this device, and sold items', () => {
-    expect(problemOfAccept(item(1, { transfered: true }), [], new Set())).toBe('already_accepted')
-    expect(problemOfAccept(item(5, { transfered: false }), [], queuedTransferIds(queued))).toBe('already_accepted')
-    expect(problemOfAccept(item(6, { transfered: false, sold: true }), [], new Set())).toBe('sold')
+  it('finds sellers by number or name', () => {
+    const ada = { id: 49, barcode_id: 'I49', name: 'Ada Lovelace' }
+    expect(sellerMatches(ada, '')).toBe(true)
+    expect(sellerMatches(ada, '49')).toBe(true)
+    expect(sellerMatches(ada, '4')).toBe(true)
+    expect(sellerMatches(ada, 'I49')).toBe(true)
+    expect(sellerMatches(ada, '5')).toBe(false)
+    expect(sellerMatches(ada, 'love')).toBe(true)
+    expect(sellerMatches(ada, ' ADA ')).toBe(true)
+    expect(sellerMatches(ada, 'Grace')).toBe(false)
   })
 
   it('lists the items of a seller and counts problems', () => {

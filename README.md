@@ -94,10 +94,11 @@ each sale and acceptance).
 - **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
   item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
   payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
-- **Acceptance** (page *Annahme*, when the sellers hand over their items): scan the items of the seller, then
-  *Annahme bestätigen* (`confirm/transfer`). After the first item the page lists all items of its seller with their
-  state (accepted, in this acceptance, missing, sold), so missing items are noticed at once; items without label
-  according to the website are marked. Already accepted or sold items are refused.
+- **Acceptance** (page *Annahme*, when the sellers hand over their items): choose the seller from the list (search
+  by name or number); the page lists all items of the seller with the sum of their prices. The open items (not yet
+  accepted, not sold) are all selected; items the seller did not bring are deselected, then *Spiele annehmen*
+  (`confirm/transfer` of the selected items). Only accepted items cost a listing fee (see *Fees*). Items without
+  label according to the website are marked.
 - **Online** every sale goes directly to the website (`confirm/sold` with `client_sale_id`); the answer tells which
   items were sold, items not sold are listed and not charged. The data is downloaded again every 3 minutes and when an
   unknown code is scanned.
@@ -236,7 +237,10 @@ is the time of the first sale.
 The admin defines the fees for items on the page *Gebühren* (table `fee_rule`). A rule has a type, a price range and
 a fixed fee and / or a fee in percent of the price. The type is either
 
-- *Einstellgebühr* (`listing`): due for every item of a seller, sold or not, or
+- *Einstellgebühr* (`listing`): due for every item of a seller accepted at the handover (page *Annahme* of the
+  cashpoint app), sold or not. A sold item counts as accepted anyway (a forgotten acceptance costs nothing); items
+  not handed over or deselected at the acceptance cost nothing. The item list for the handover (PDF) shows the
+  listing fee for the case that all items are accepted. Or
 - *Verkaufsgebühr* (`sale`): due for every sale, calculated on the price plus the donation of the sale.
 
 For each type, the fee of an item is the sum of **all** rules of this type whose range contains the price of the

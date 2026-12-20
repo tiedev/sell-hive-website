@@ -128,17 +128,6 @@ export const resultTexts: Record<SaleResult, string> = {
 
 // --- acceptance of handed over items (page "Annahme") ------------------------------------------------------
 
-/** why an item can not be accepted */
-export type AcceptProblem = 'invalid_code' | 'unknown' | 'already_accepted' | 'sold' | 'in_list'
-
-export const acceptProblemTexts: Record<AcceptProblem, string> = {
-  invalid_code: addProblemTexts.invalid_code,
-  unknown: 'Unbekannter Artikel.',
-  already_accepted: 'Der Artikel ist bereits angenommen.',
-  sold: 'Der Artikel ist bereits verkauft.',
-  in_list: 'Der Artikel ist schon in dieser Annahme.',
-}
-
 /** ids of the items accepted while offline and not yet sent: they count as accepted on this device */
 export function queuedTransferIds(transfers: LocalTransfer[]): Set<number> {
   const ids = new Set<number>()
@@ -155,21 +144,27 @@ export function isAcceptedHere(item: Item, queued: Set<number>): boolean {
   return item.transfered || queued.has(item.id)
 }
 
-/** null: the item can be put into the acceptance */
-export function problemOfAccept(item: Item | undefined, list: TransferLine[], queued: Set<number>): AcceptProblem | null {
-  if (item === undefined) {
-    return 'unknown'
-  }
+/** state of an item at the acceptance: open (can be accepted), accepted (before or offline here), sold */
+export type AcceptState = 'open' | 'accepted' | 'sold'
+
+export function acceptStateOf(item: Item, queued: Set<number>): AcceptState {
   if (isAcceptedHere(item, queued)) {
-    return 'already_accepted'
+    return 'accepted'
   }
-  if (item.sold) {
-    return 'sold'
+  return item.sold ? 'sold' : 'open'
+}
+
+/** the seller matches the search: number (id, also with the prefix of the year) or part of the name */
+export function sellerMatches(seller: Seller, search: string): boolean {
+  const text = search.trim().toLowerCase()
+  if (text === '') {
+    return true
   }
-  if (list.some((line) => line.id === item.id)) {
-    return 'in_list'
+  const id = idOfCode(text)
+  if (id !== null) {
+    return String(seller.id).startsWith(String(id))
   }
-  return null
+  return seller.name.toLowerCase().includes(text)
 }
 
 export const transferResultTexts: Record<TransferResult, string> = {

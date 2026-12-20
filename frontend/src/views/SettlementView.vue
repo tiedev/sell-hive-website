@@ -29,8 +29,8 @@ onMounted(async () => {
   <h1 class="mb-3">Abrechnung</h1>
 
   <p class="text-body-secondary">
-    Für jedes eingestellte Spiel fällt eine Einstellgebühr an, für jeden Verkauf zusätzlich eine Verkaufsgebühr,
-    beide abhängig vom Verkaufspreis. Umsatz entsteht durch die verkauften Spiele; der Gewinn ist der Umsatz abzüglich
+    Für jedes bei der Abgabe angenommene Spiel fällt eine Einstellgebühr an, für jeden Verkauf zusätzlich eine
+    Verkaufsgebühr, beide abhängig vom Verkaufspreis. Nicht abgegebene Spiele kosten nichts. Umsatz entsteht durch die verkauften Spiele; der Gewinn ist der Umsatz abzüglich
     der Gebühren.
     <template v-if="showDonation">
       Spenden, die an der Kasse zusätzlich zum Preis gegeben werden, zählen zum Gewinn; die Verkaufsgebühr wird auf
