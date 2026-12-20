@@ -486,3 +486,11 @@ it only belongs into an empty database. Afterwards:
 Later schema changes have to be applied by hand (`ALTER TABLE …`), directly after the deployment of the code that
 needs them; `composer propel:diff` writes them into a Propel migration (`backend/public/propel/diff/`) from the
 difference between `schema.xml` and the dev database.
+
+### SumUp
+
+Testing can be done virtually.
+
+Sign up for development test account: https://me.sumup.com/signup?signup_intent=developer
+
+Craete a virtual Solo: https://virtual-solo.sumup.com/
