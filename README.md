@@ -173,6 +173,18 @@ docker compose exec app composer build     # install dependencies, generate prop
 docker compose exec app composer db:init   # create tables in the (empty) dev database - drops existing tables!
 ```
 
+### Test data
+
+```
+docker compose exec app php scripts/dev-testdata.php
+```
+
+creates 8 sellers (mail `<name>@testdaten.example`, password `test1234`, e.g. `anna.schmidt@testdaten.example`) with
+items in every state (created, labeled, handed over, sold), open limit requests, donations, multiple sales and a sales
+log with special cases (already sold, unknown, invalid, donation denied). It can be run repeatedly: it replaces only its
+own data (sellers `@testdaten.example`, sales reports from `192.0.2.10`); other sellers, fee rules and settings stay.
+It runs only with `APP_ENV=dev` and the local database container (`host=db` in `DB_DSN`), never against production.
+
 ### Local services
 
 | Service       | Access                                                                         |
