@@ -43,9 +43,11 @@ shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by
 
 ### Cashpoint Connection
 
-The electronic cash register uses these endpoints (group *cashpoint* in the API documentation, with request and
-result formats and errors). `{secret}` is a preshared secret (setting on the page *Einstellungen*, generated at the first start); a call with
-an invalid secret is answered with HTTP status 403.
+The electronic cash registers use these endpoints (group *cashpoint* in the API documentation, with request and
+result formats and errors). `{secret}` is the shared secret of the cashpoints (setting on the page *Einstellungen*,
+generated at the first start) or the own secret of a cashpoint (page *Kassen*); a call with an invalid secret is
+answered with HTTP status 403. With its own secret, the sales of a cashpoint are stored with it (sales log) and it
+can take card payments.
 
 | Call                                                | Purpose                                                    |
 |-----------------------------------------------------|------------------------------------------------------------|
@@ -53,12 +55,48 @@ an invalid secret is answered with HTTP status 403.
 | `GET /backend/cashpoint/export/items/{secret}`      | all items                                                  |
 | `POST /backend/cashpoint/confirm/transfer/{secret}` | items handed over to the flea market (state `transfered`)  |
 | `POST /backend/cashpoint/confirm/sold/{secret}`     | items sold (state `sold`), stored in the sales log         |
+| `GET /backend/cashpoint/self/{secret}`             | the cashpoint of the secret, card payment possible         |
+| `POST /backend/cashpoint/payment/{secret}`          | start a card payment at the SumUp Solo of the cashpoint    |
+| `GET /backend/cashpoint/payment/{secret}/{id}`      | status of the card payment (ask until no longer `pending`) |
+| `DELETE /backend/cashpoint/payment/{secret}/{id}`   | cancel the card payment at the Solo                        |
 
 Every report of sold items is stored in the sales log (tables `sale_report` and `sale_report_item`, admin page
 *Verkaufslog*): time, IP address of the cashpoint and each reported id with its result and the item (name, price,
 seller) at that time – including unknown, invalid and repeated ids. An item reported again keeps the sold time of
 its first report. The former fields `item_ids` (ids without donation, answered with HTTP status 400 now) and
 `analog_items` (items without registration, ignored) are not supported anymore.
+
+### Card payments with SumUp (optional)
+
+The cashpoints can take card payments at a **SumUp Solo** (SumUp Cloud API; the SumUp Air is not supported). Set up:
+
+1. Page *Einstellungen*, section *Kartenzahlung mit SumUp*: API key, merchant code, app id and affiliate key of the
+   SumUp account (created in the SumUp developer portal). Empty: no card payments, everything works as before.
+2. Page *Kassen*: create a cashpoint per cash register, enter its own secret in the cash register. Pair the Solo
+   terminals with the code they show (logged out Solo: Connections › API › Connect, valid for 5 minutes) and assign
+   one to each cashpoint (a Solo belongs to one cashpoint at most). The page shows the state of the terminals and the
+   last card payments.
+
+Flow (`PaymentService`):
+
+1. The cashpoint sends the items (`{"items": [{"id": 3}, {"id": 4, "donation": 150}]}`) to
+   `POST /backend/cashpoint/payment/{secret}`. Only if every item can be sold (same rules as `confirm/sold`), the
+   items are **reserved** for this payment and the amount (prices and donations) goes to the Solo of the cashpoint;
+   otherwise HTTP 409 with the result of each item. While reserved, other cashpoints get the result `reserved` for
+   these items (cash and card), except `multi_sale` items.
+2. The cashpoint asks `GET /backend/cashpoint/payment/{secret}/{id}` about every 2 seconds until the status is no
+   longer `pending`. The backend learns the result by the webhook of SumUp (`POST /backend/sumup/webhook`, the
+   `return_url` of the checkout; only set if the backend is called over HTTPS, as SumUp calls only public HTTPS URLs)
+   and asks SumUp itself while the cashpoint asks (at most every 2 seconds per payment). The webhook is only a hint:
+   the result is always looked up at SumUp.
+3. `successful`: the items are sold, the sales log shows the report with the cashpoint and the card payment.
+   `failed`: declined, cancelled (`DELETE …/payment/{secret}/{id}`, possible while the Solo waits for the card or
+   PIN) or not started at the Solo within 2 minutes; the reservation ends. `error`: SumUp did not accept the payment,
+   e.g. Solo offline (`reader_offline`) or a payment started at it within the last minute (`reader_busy`).
+
+A reservation ends after 5 minutes at the latest. Payments are booked under a database lock, so a webhook and a
+status request at the same time sell the items only once. Cash sales of a cashpoint keep using `confirm/sold`.
+For tests against a mock server, the configuration `sumup.baseUrl` changes the base URL of the SumUp API.
 
 ### Seller profile
 
@@ -97,6 +135,9 @@ value in brackets):
   are checked when an item is created or changed; prices saved before stay, but when the seller changes such an item
   (also only another field) the price has to be adjusted. The item list marks such prices, the price fields step
   within the limits with the arrow keys
+- **card payments with SumUp**: API key, merchant code, app id and affiliate key of the SumUp account (empty: no
+  card payments, see *Card payments with SumUp*); API key and affiliate key are hidden like passwords and masked in
+  the log
 - **access keys**: the preshared secrets `{secret}` of the cashpoint endpoints and of the job
   `DELETE /backend/seller/limit/{secret}`; a secret never saved is generated at once (40 hex digits), so the endpoints
   are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
@@ -116,7 +157,7 @@ cashpoint) was dropped: items are protected by their state – only items not ye
 
 At the end of the page *Einstellungen* the admin can delete all operational data, e.g. after the test phase before
 the real registration starts: all sellers with their print settings and PDFs (directory `pdf/`), all items, all sales
-and the sales log. The settings and the fee rules stay unchanged. The dialog requires the
+the sales log and the card payments. The settings, the fee rules and the cashpoints stay unchanged. The dialog requires the
 confirmation word `ZURÜCKSETZEN`; the word is checked only in the frontend, the endpoint `DELETE /backend/data`
 only requires the admin session (`DataResetService`). The rows are deleted in one transaction, the tables are not
 truncated: the ids go on, so a session of a deleted seller can never belong to a new seller. A seller still logged
@@ -447,6 +488,7 @@ by hand (e.g. with phpMyAdmin of the hoster), directly after the deployment of t
 | seller profile (address, IBAN; name optional) | see below                            |
 | settings (table `config`, if missing)    | see below                                 |
 | login "angemeldet bleiben" (table `login_token`) | see below                          |
+| cashpoints and card payments (tables `cashpoint`, `payment`, `payment_item`, column `sale_report.fk_cashpoint_id`) | see below |
 
 Until the column is dropped, adding items fails (in strict SQL mode, the MariaDB / MySQL default): the column is
 still `NOT NULL` without default, and the new code does not fill it anymore. Dropping it deletes all stored notes.
@@ -594,5 +636,83 @@ CREATE TABLE `login_token`
     INDEX `login_token_fi_81c4f6` (`fk_seller_id`),
     CONSTRAINT `login_token_fk_81c4f6`
         FOREIGN KEY (`fk_seller_id`) REFERENCES `seller` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+```
+
+Cashpoints and card payments: until the tables exist, the sales log, the page *Kassen* and reports of sold items
+fail (`confirm/sold` stores the cashpoint and checks reservations).
+
+```sql
+CREATE TABLE `cashpoint`
+(
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `name` VARCHAR(64) NOT NULL,
+    `secret` VARCHAR(128) NOT NULL,
+    `sumup_reader_id` VARCHAR(64),
+    `created_at` TIMESTAMP NULL,
+    `updated_at` TIMESTAMP NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `cashpoint_secret_unique` (`secret`)
+) ENGINE=InnoDB;
+
+ALTER TABLE `sale_report`
+    ADD `fk_cashpoint_id` INTEGER NULL AFTER `client_ip`,
+    ADD INDEX `sale_report_fi_969b3e` (`fk_cashpoint_id`),
+    ADD CONSTRAINT `sale_report_fk_969b3e`
+        FOREIGN KEY (`fk_cashpoint_id`) REFERENCES `cashpoint` (`id`) ON DELETE SET NULL;
+
+CREATE TABLE `payment`
+(
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `fk_cashpoint_id` INTEGER,
+    `sumup_reader_id` VARCHAR(64) NOT NULL,
+    `client_transaction_id` VARCHAR(64),
+    `transaction_code` VARCHAR(32),
+    `amount` INTEGER NOT NULL,
+    `donation` INTEGER DEFAULT 0 NOT NULL,
+    `status` VARCHAR(16) DEFAULT 'pending' NOT NULL,
+    `failure_reason` VARCHAR(255),
+    `checked_at` TIMESTAMP NULL,
+    `fk_sale_report_id` INTEGER,
+    `created_at` TIMESTAMP NULL,
+    `updated_at` TIMESTAMP NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE INDEX `payment_client_transaction_id_unique` (`client_transaction_id`),
+    INDEX `payment_status` (`status`),
+    INDEX `payment_fi_969b3e` (`fk_cashpoint_id`),
+    INDEX `payment_fi_832a6c` (`fk_sale_report_id`),
+    CONSTRAINT `payment_fk_969b3e`
+        FOREIGN KEY (`fk_cashpoint_id`)
+        REFERENCES `cashpoint` (`id`)
+        ON DELETE SET NULL,
+    CONSTRAINT `payment_fk_832a6c`
+        FOREIGN KEY (`fk_sale_report_id`)
+        REFERENCES `sale_report` (`id`)
+        ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- payment_item
+-- ---------------------------------------------------------------------
+
+DROP TABLE IF EXISTS `payment_item`;
+
+CREATE TABLE `payment_item`
+(
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `fk_payment_id` INTEGER NOT NULL,
+    `fk_item_id` INTEGER NOT NULL,
+    `donation` INTEGER DEFAULT 0 NOT NULL,
+    PRIMARY KEY (`id`),
+    INDEX `payment_item_fi_c63047` (`fk_payment_id`),
+    INDEX `payment_item_fi_44755e` (`fk_item_id`),
+    CONSTRAINT `payment_item_fk_c63047`
+        FOREIGN KEY (`fk_payment_id`)
+        REFERENCES `payment` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `payment_item_fk_44755e`
+        FOREIGN KEY (`fk_item_id`)
+        REFERENCES `item` (`id`)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB;
 ```

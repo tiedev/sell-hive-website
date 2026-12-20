@@ -22,3 +22,23 @@ Content-Type: application/json
     { "id" : 3, "donation" : 150 }
   ]
 }
+
+### the cashpoint of the secret (own secret of a cashpoint, page "Kassen"), card payment possible
+GET {{base_path}}/backend/cashpoint/self/{{cashpoint_secret}}
+
+### card payment at the SumUp Solo of the cashpoint (own secret of the cashpoint)
+POST {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}
+Content-Type: application/json
+
+{
+  "items" : [
+    { "id" : 1 },
+    { "id" : 3, "donation" : 150 }
+  ]
+}
+
+### status of the card payment: ask until it is no longer "pending"
+GET {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}/1
+
+### cancel the card payment at the Solo
+DELETE {{base_path}}/backend/cashpoint/payment/{{cashpoint_secret}}/1

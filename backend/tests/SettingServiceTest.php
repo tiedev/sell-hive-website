@@ -27,6 +27,10 @@ class SettingServiceTest extends TestCase
         'settlement_transfer_until' => '2027-03-01',
         'item_price_min' => 100,
         'item_price_max' => 10000,
+        'sumup_api_key' => 'sup_sk_test',
+        'sumup_merchant_code' => 'M1234567',
+        'sumup_affiliate_app_id' => 'org.example.sellhive',
+        'sumup_affiliate_key' => 'affiliate-key',
     ];
 
     private const DEFAULTS = [
@@ -51,6 +55,10 @@ class SettingServiceTest extends TestCase
         'settlement_transfer_until' => null,
         'item_price_min' => null, // no limit
         'item_price_max' => null,
+        'sumup_api_key' => '', // no card payments
+        'sumup_merchant_code' => '',
+        'sumup_affiliate_app_id' => '',
+        'sumup_affiliate_key' => '',
     ];
 
     public function testValidSettings(): void
@@ -84,6 +92,10 @@ class SettingServiceTest extends TestCase
             'settlement_transfer_until' => '',
             'item_price_min' => ' 150 ',
             'item_price_max' => '',
+            'sumup_api_key' => ' sup_sk_1 ',
+            'sumup_merchant_code' => '',
+            'sumup_affiliate_app_id' => 'app',
+            'sumup_affiliate_key' => 'key',
         ]);
         $this->assertSame([], $result['invalid']);
         $this->assertSame([
@@ -108,6 +120,10 @@ class SettingServiceTest extends TestCase
             'settlement_transfer_until' => null, // no date in the sentence of the transfer
             'item_price_min' => 150,
             'item_price_max' => null, // empty: no limit
+            'sumup_api_key' => 'sup_sk_1', // trimmed
+            'sumup_merchant_code' => '',
+            'sumup_affiliate_app_id' => 'app',
+            'sumup_affiliate_key' => 'key',
         ], $result['values']);
     }
 
@@ -224,6 +240,10 @@ class SettingServiceTest extends TestCase
             'settlement_transfer_until' => null,
             'item_price_min' => null,
             'item_price_max' => null,
+            'sumup_api_key' => '',
+            'sumup_merchant_code' => '',
+            'sumup_affiliate_app_id' => '',
+            'sumup_affiliate_key' => '',
         ], $values);
     }
 

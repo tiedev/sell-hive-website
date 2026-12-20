@@ -39,8 +39,9 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
  * @OA\Tag(
  *     name="cashpoint",
- *     description="connection of the electronic cash register: {secret} is the preshared secret of the cashpoint (setting on the page Einstellungen, generated at first), a call with an invalid secret is answered with HTTP status 403. Invalid entries in item_ids do not abort a request: they are skipped, counted in the result and logged."
+ *     description="connection of the electronic cash registers: {secret} is the shared secret of the cashpoints (setting on the page Einstellungen, generated at first) or the secret of a cashpoint (page Kassen; required for card payments, stored with the sales), a call with an invalid secret is answered with HTTP status 403. Invalid entries do not abort a report of sold items: they are skipped, counted in the result and logged. Card payments (optional): the cashpoint starts a payment at its SumUp Solo, asks for the status until it is no longer pending, the items are sold when SumUp reports the payment as successful."
  * )
+ * @OA\Tag(name="cashpoints", description="cashpoints with their own secret, SumUp Solo terminals and their assignment, card payments (admin, page Kassen)")
  * @OA\Tag(name="jobs", description="scheduled jobs, called with the preshared secret of the jobs (setting on the page Einstellungen, generated at first)")
  *
  * @OA\Schema(
@@ -88,7 +89,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_vat_percent", "settlement_transfer_until", "item_price_min", "item_price_max"},
+ *     required={"online", "test_mode_until", "registration_enabled", "many_items_message", "too_much_items_message", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "cashpoint_secret", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_vat_percent", "settlement_transfer_until", "item_price_min", "item_price_max", "sumup_api_key", "sumup_merchant_code", "sumup_affiliate_app_id", "sumup_affiliate_key"},
  *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
  *     @OA\Property(property="test_mode_until", type="string", format="date", nullable=true, example="2027-01-15", description="the start page shows the test mode notice with this date up to and including this day; null: no test mode (default)"),
  *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
@@ -109,7 +110,41 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="settlement_vat_percent", type="integer", minimum=0, maximum=100, description="settlement PDF: VAT rate contained in the fees, shown as column of the overview (default 19, 0: no column)"),
  *     @OA\Property(property="settlement_transfer_until", type="string", format="date", nullable=true, description="settlement PDF: the amount is transferred until this day; null: no date (default)"),
  *     @OA\Property(property="item_price_min", type="integer", nullable=true, minimum=50, maximum=32750, multipleOf=50, description="minimum item price in cent, null: no limit (default); checked only when an item is created or changed"),
- *     @OA\Property(property="item_price_max", type="integer", nullable=true, minimum=50, maximum=32750, multipleOf=50, description="maximum item price in cent, not below the minimum, null: no limit (default)")
+ *     @OA\Property(property="item_price_max", type="integer", nullable=true, minimum=50, maximum=32750, multipleOf=50, description="maximum item price in cent, not below the minimum, null: no limit (default)"),
+ *     @OA\Property(property="sumup_api_key", type="string", maxLength=200, description="SumUp: API key of the account (sup_sk_...), for card payments of the cashpoints at a SumUp Solo; empty: no card payments (default)"),
+ *     @OA\Property(property="sumup_merchant_code", type="string", maxLength=32, description="SumUp: merchant code of the account, e.g. M1234567 (default empty)"),
+ *     @OA\Property(property="sumup_affiliate_app_id", type="string", maxLength=200, description="SumUp: app id of the affiliate key (default empty)"),
+ *     @OA\Property(property="sumup_affiliate_key", type="string", maxLength=200, description="SumUp: affiliate key, required by the SumUp Cloud API (default empty)")
+ * )
+ * @OA\Schema(
+ *     schema="Cashpoint",
+ *     @OA\Property(property="id", type="integer"),
+ *     @OA\Property(property="name", type="string", example="Kasse 1"),
+ *     @OA\Property(property="secret", type="string", description="secret {secret} of the cashpoint endpoints for this cashpoint"),
+ *     @OA\Property(property="sumup_reader_id", type="string", nullable=true, description="assigned SumUp Solo (reader id), null: none")
+ * )
+ * @OA\Schema(
+ *     schema="Payment",
+ *     description="card payment of a cashpoint at its SumUp Solo",
+ *     @OA\Property(property="id", type="integer"),
+ *     @OA\Property(property="status", type="string", enum={"pending", "successful", "failed", "error"}, description="pending: waiting for SumUp, items reserved; successful: paid, items sold; failed: declined, cancelled or not started at the Solo; error: SumUp did not accept the payment"),
+ *     @OA\Property(property="amount", type="integer", description="cent, prices and donations"),
+ *     @OA\Property(property="donation", type="integer", description="cent, donations"),
+ *     @OA\Property(property="failure_reason", type="string", nullable=true, description="for the log, not for customers"),
+ *     @OA\Property(property="transaction_code", type="string", nullable=true, description="transaction code of SumUp when successful"),
+ *     @OA\Property(property="created_at", type="string", description="ISO 8601"),
+ *     @OA\Property(property="items", type="array", @OA\Items(
+ *         @OA\Property(property="id", type="integer"),
+ *         @OA\Property(property="donation", type="integer", description="cent")
+ *     )),
+ *     @OA\Property(property="sale", type="object", nullable=true, description="when successful: number of entries per result of the booking, as in confirm/sold (all sold unless the reservation had expired)",
+ *         @OA\Property(property="sold", type="integer"),
+ *         @OA\Property(property="already_sold", type="integer"),
+ *         @OA\Property(property="reserved", type="integer"),
+ *         @OA\Property(property="unknown", type="integer"),
+ *         @OA\Property(property="invalid", type="integer"),
+ *         @OA\Property(property="donation_denied", type="integer")
+ *     )
  * )
  * @OA\Schema(
  *     schema="PrintSettings",

@@ -17,6 +17,8 @@ class SaleReportItem extends BaseSaleReportItem
     public const RESULT_INVALID = 'invalid';
     /** a donation was reported for an item that accepts none: the item was not sold */
     public const RESULT_DONATION_DENIED = 'donation_denied';
+    /** the item is in a pending card payment of a cashpoint (SumUp) and not multi_sale: the item was not sold */
+    public const RESULT_RESERVED = 'reserved';
 
     public function toFlatArray(): array
     {

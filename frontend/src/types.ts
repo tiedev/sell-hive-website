@@ -243,7 +243,7 @@ export interface Settlement {
 }
 
 /** result of a reported item id: see SaleReportItem in the backend */
-export type SaleResult = 'sold' | 'already_sold' | 'unknown' | 'invalid' | 'donation_denied'
+export type SaleResult = 'sold' | 'already_sold' | 'reserved' | 'unknown' | 'invalid' | 'donation_denied'
 
 export interface SaleReportItem {
   reported_id: string // as sent by the cashpoint
@@ -261,6 +261,8 @@ export interface SaleReport {
   id: number
   created_at: string // time of the report, ISO 8601
   client_ip: string | null
+  cashpoint_name: string | null // cashpoint with its own secret (page "Kassen"), null: shared secret
+  payment: { id: number; amount: number; transaction_code: string | null } | null // card payment, null: cash
   items: SaleReportItem[]
 }
 
@@ -308,6 +310,11 @@ export interface Settings {
   settlement_transfer_until: string | null // Y-m-d, null: no date in the sentence of the transfer
   item_price_min: number | null // cent, null: no limit (only checked when an item is created or changed)
   item_price_max: number | null
+  // SumUp (card payments of the cashpoints at a SumUp Solo, page "Kassen"); all four filled: card payments possible
+  sumup_api_key: string
+  sumup_merchant_code: string
+  sumup_affiliate_app_id: string
+  sumup_affiliate_key: string
 }
 
 export type SettingField = keyof Settings
@@ -319,6 +326,8 @@ export type SettingsSaveResult = { valid: boolean; settings?: Settings } & Parti
 
 /** number of deleted rows per table and of deleted PDF directories (reset of the operational data) */
 export interface DataResetResult {
+  payment_item: number
+  payment: number
   item_sale: number
   sale_report_item: number
   sale_report: number
@@ -344,4 +353,56 @@ export interface SepaPreview {
   transfers: SepaPayout[]
   skipped: (SepaPayout & { reason: SepaSkipReason })[]
   sum: number // cent
+}
+
+/** cashpoint with its own secret and optionally a SumUp Solo (page "Kassen") */
+export interface Cashpoint {
+  id: number
+  name: string
+  secret: string // {secret} of the cashpoint endpoints for this cashpoint
+  sumup_reader_id: string | null
+}
+
+export interface CashpointList {
+  sumup_configured: boolean // the SumUp settings are filled (page "Einstellungen")
+  cashpoints: Cashpoint[]
+}
+
+export type CashpointSaveResult = { valid: boolean; cashpoint?: Cashpoint } &
+  Partial<Record<'name' | 'sumup_reader_id', 'invalid' | 'in_use'>>
+
+/** SumUp Solo of the SumUp account with its last known status */
+export interface SumUpReader {
+  id: string
+  name: string
+  status: string // pairing: unknown, processing, paired, expired
+  model: string | null
+  identifier: string | null // serial number
+  online: boolean | null // null: unknown
+  state: string | null // e.g. IDLE, WAITING_FOR_CARD
+  battery_level: number | null
+}
+
+export type PairReaderResult = { valid: boolean; reader?: { id: string; name: string; status: string } } &
+  Partial<Record<'pairing_code' | 'name', 'invalid'>>
+
+/** SumUp error of the admin endpoints (HTTP 409 / 502) */
+export interface SumUpError {
+  sumup: string // e.g. not_configured, unauthorized, not_found, reader_offline
+  detail?: string
+}
+
+export type PaymentStatus = 'pending' | 'successful' | 'failed' | 'error'
+
+/** card payment of a cashpoint at its SumUp Solo */
+export interface Payment {
+  id: number
+  status: PaymentStatus
+  amount: number // cent, prices and donations
+  donation: number // cent
+  failure_reason: string | null
+  transaction_code: string | null
+  created_at: string // ISO 8601
+  items: { id: number; donation: number }[]
+  cashpoint_name?: string | null
 }

@@ -12,7 +12,8 @@ class SettingService
     /**
      * API field => [key in the table config, type, default, (int: minimum, maximum; text: minimum, maximum length)]
      * types: int, bool, date (Y-m-d or null), secret (see SECRET_PATTERN; a missing one is generated), text,
-     * iban (null or a valid IBAN, stored without spaces), bic (null or 8 / 11 characters)
+     * iban (null or a valid IBAN, stored without spaces), bic (null or 8 / 11 characters),
+     * credential (text like text, but masked in the log, e.g. an API key)
      */
     public const FIELDS = [
         // website: offline shows only a notice (the admin can still log in)
@@ -50,6 +51,12 @@ class SettingService
         // an item is created or changed, prices saved before stay until the item is edited again
         'item_price_min' => ['item.priceMin', 'cent', null],
         'item_price_max' => ['item.priceMax', 'cent', null],
+        // SumUp (card payments of the cashpoints at a SumUp Solo, page "Kassen"): API key and merchant code of the SumUp
+        // account, affiliate key with its app id (required by the SumUp Cloud API); all empty: no card payments
+        'sumup_api_key' => ['sumup.apiKey', 'credential', '', 0, 200],
+        'sumup_merchant_code' => ['sumup.merchantCode', 'text', '', 0, 32],
+        'sumup_affiliate_app_id' => ['sumup.affiliateAppId', 'text', '', 0, 200],
+        'sumup_affiliate_key' => ['sumup.affiliateKey', 'credential', '', 0, 200],
     ];
 
     /** technical limits of an item price in cent (the column item.price is a SMALLINT: at most 32767), prices in steps of PRICE_STEP_CENT */
@@ -96,6 +103,28 @@ class SettingService
         return $this->all()['seller_limit_secret'];
     }
 
+    /**
+     * access to SumUp, null if one of the four settings is empty (no card payments)
+     *
+     * @return array{api_key: string, merchant_code: string, affiliate_app_id: string, affiliate_key: string}|null
+     */
+    public function sumUp(): ?array
+    {
+        return self::sumUpOf($this->all());
+    }
+
+    /** @see sumUp() */
+    public static function sumUpOf(array $settings): ?array
+    {
+        $sumUp = [
+            'api_key' => $settings['sumup_api_key'] ?? '',
+            'merchant_code' => $settings['sumup_merchant_code'] ?? '',
+            'affiliate_app_id' => $settings['sumup_affiliate_app_id'] ?? '',
+            'affiliate_key' => $settings['sumup_affiliate_key'] ?? '',
+        ];
+        return in_array('', $sumUp, true) ? null : $sumUp;
+    }
+
     /** compares in constant time, so the time of the answer tells nothing about the secret */
     public static function secretMatches(string $expected, mixed $submitted): bool
     {
@@ -114,7 +143,7 @@ class SettingService
             if (!isset($settings[$field]) || !is_string($settings[$field]) || $settings[$field] === 'invalid') {
                 continue;
             }
-            if ($definition[1] === 'secret') {
+            if ($definition[1] === 'secret' || ($definition[1] === 'credential' && $settings[$field] !== '')) {
                 $settings[$field] = '***';
             } elseif ($definition[1] === 'iban') {
                 $settings[$field] = SellerProfileValidator::masked(['iban' => $settings[$field]])['iban'];
@@ -281,6 +310,7 @@ class SettingService
                     $valid = is_string($value) && preg_match(self::SECRET_PATTERN, $value) === 1;
                     break;
                 case 'text':
+                case 'credential':
                     $valid = is_string($value) && !preg_match('/[\x00-\x1F\x7F]/', $value)
                         && mb_strlen($value) >= $definition[3] && mb_strlen($value) <= $definition[4];
                     break;

@@ -1,6 +1,7 @@
 import type {
   AppConfig, AuthState, DataResetResult, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount,
   ItemInput, ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
+  CashpointList, CashpointSaveResult, PairReaderResult, Payment, SumUpReader,
   SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, SellerProfile, SellerProfileInput,
   SellerProfileSaveResult, SepaPreview, Settings, SettingsInput, SettingsSaveResult, Settlement,
 } from './types'
@@ -13,10 +14,13 @@ const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export class ApiError extends Error {
   readonly status: number
+  /** parsed JSON body of the error answer, if any (e.g. {sumup, detail}) */
+  readonly body: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, body?: unknown) {
     super(message)
     this.status = status
+    this.body = body
   }
 }
 
@@ -43,11 +47,17 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (response.status === 403) {
     onForbidden()
   }
+  const text = await response.text()
   if (!response.ok) {
-    throw new ApiError(response.status, `${method} ${path}: HTTP ${response.status}`)
+    let errorBody: unknown
+    try {
+      errorBody = text ? JSON.parse(text) : undefined
+    } catch {
+      errorBody = undefined
+    }
+    throw new ApiError(response.status, `${method} ${path}: HTTP ${response.status}`, errorBody)
   }
 
-  const text = await response.text()
   return (text ? JSON.parse(text) : undefined) as T
 }
 
@@ -134,4 +144,16 @@ export const api = {
   settlementsPdf: () => getBlob('backend/sales/settlements/pdf'),
   /** settlement PDF of one seller */
   sellerSettlementPdf: (sellerId: number) => getBlob(`backend/seller/${sellerId}/settlement/pdf`),
+
+  // cashpoints, SumUp Solo terminals, card payments (page "Kassen"); SumUp errors: ApiError 409 / 502
+  cashpoints: () => get<CashpointList>('backend/cashpoints'),
+  createCashpoint: (name: string) => post<CashpointSaveResult>('backend/cashpoints', { name }),
+  editCashpoint: (id: number, input: { name?: string; sumup_reader_id?: string | null; new_secret?: true }) =>
+    post<CashpointSaveResult>(`backend/cashpoints/${id}`, input),
+  deleteCashpoint: (id: number) => del<void>(`backend/cashpoints/${id}`),
+  cardPayments: () => get<Payment[]>('backend/cashpoints/payments'),
+  sumUpReaders: () => get<SumUpReader[]>('backend/sumup/readers'),
+  pairReader: (pairingCode: string, name: string) =>
+    post<PairReaderResult>('backend/sumup/readers', { pairing_code: pairingCode, name }),
+  unpairReader: (id: string) => del<void>(`backend/sumup/readers/${encodeURIComponent(id)}`),
 }

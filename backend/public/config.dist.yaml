@@ -51,6 +51,11 @@ login:
     rememberAdmin: PT2H
     rememberSeller: P7D
 
+# SumUp (card payments of the cashpoints, access data on the page "Einstellungen"): base URL of the API, to be changed
+# only for tests against a mock server
+sumup:
+    baseUrl: https://api.sumup.com
+
 validation:
     additionalAllowedChars: ÄÖÜäöü ß/_+&.-
     sellerName: ÄÖÜäöüß-

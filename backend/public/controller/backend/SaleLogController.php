@@ -29,9 +29,15 @@ class SaleLogController
      *             @OA\Property(property="id", type="integer"),
      *             @OA\Property(property="created_at", type="string", description="time of the report, ISO 8601"),
      *             @OA\Property(property="client_ip", type="string", nullable=true),
+     *             @OA\Property(property="cashpoint_name", type="string", nullable=true, description="cashpoint with its own secret (page Kassen), null: shared secret or deleted cashpoint"),
+     *             @OA\Property(property="payment", type="object", nullable=true, description="card payment (SumUp) of the sale, null: cash",
+     *                 @OA\Property(property="id", type="integer"),
+     *                 @OA\Property(property="amount", type="integer", description="cent"),
+     *                 @OA\Property(property="transaction_code", type="string", nullable=true)
+     *             ),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="reported_id", type="string", description="item id as sent by the cashpoint"),
-     *                 @OA\Property(property="result", type="string", enum={"sold", "already_sold", "unknown", "invalid", "donation_denied"}),
+     *                 @OA\Property(property="result", type="string", enum={"sold", "already_sold", "reserved", "unknown", "invalid", "donation_denied"}),
      *                 @OA\Property(property="item_id", type="integer", nullable=true),
      *                 @OA\Property(property="seller_id", type="integer", nullable=true),
      *                 @OA\Property(property="seller_name", type="string", nullable=true, description="current name of the seller"),
@@ -69,6 +75,24 @@ class SaleLogController
                 }
             }
             $out[] = $flat;
+        }
+
+        // cashpoints and card payments of the reports, at once
+        $cashpointNames = array();
+        foreach (CashpointQuery::create()->find() as $cashpoint) {
+            $cashpointNames[$cashpoint->getId()] = $cashpoint->getName();
+        }
+        $payments = array();
+        foreach (PaymentQuery::create()->filterByFkSaleReportId(null, Criteria::ISNOTNULL)->find() as $payment) {
+            $payments[$payment->getFkSaleReportId()] = [
+                'id' => $payment->getId(),
+                'amount' => $payment->getAmount(),
+                'transaction_code' => $payment->getTransactionCode(),
+            ];
+        }
+        foreach ($reports as $index => $report) {
+            $out[$index]['cashpoint_name'] = $cashpointNames[$report->getFkCashpointId()] ?? null;
+            $out[$index]['payment'] = $payments[$report->getId()] ?? null;
         }
 
         $sellerNames = array();
