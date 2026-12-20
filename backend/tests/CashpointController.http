@@ -9,4 +9,5 @@ X-Cashpoint-Secret: {{cashpoint_secret}}
 Accept: application/json
 
 ###
-DELETE {{base}}/backend/seller/limit/{{reset_secret}}
+DELETE {{base}}/backend/seller/limit
+X-Job-Secret: {{reset_secret}}

@@ -185,7 +185,7 @@ value in brackets):
 - **limit of the sellers**: the maximum desired number of items (300; registration, and how many more than entered
   in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
   mail, the start page names this number) and the day after which the limit of new sellers is reset to their number
-  of items (no reset; job `DELETE /backend/seller/limit/{secret}`)
+  of items (no reset; job `DELETE /backend/seller/limit`)
 - **prices of the items**: optional minimum and maximum price (none; steps of 50 cent). Without them only the
   technical limits apply: 0,50 € (steps of 50 cent) to 327,50 € (the column `item.price` is a `SMALLINT`). The limits
   are checked when an item is created or changed; prices saved before stay, but when the seller changes such an item
@@ -194,10 +194,11 @@ value in brackets):
 - **card payments with SumUp**: API key, merchant code, app id and affiliate key of the SumUp account (empty: no
   card payments, see *Card payments with SumUp*); API key and affiliate key are hidden like passwords and masked in
   the log
-- **access key**: the preshared secret `{secret}` of the job `DELETE /backend/seller/limit/{secret}` (the cashpoints have
-  their own secrets, page *Kassen*); a secret never saved is generated at once (40 hex digits), so the endpoint is
-  never open. 8 to 128 characters: letters, digits and `. _ ~ -` (it is part of the URL path). The page shows the
-  resulting URL; the key is hidden like a password and can be shown, copied and generated anew (icon buttons with
+- **access key**: the preshared secret of the job `DELETE /backend/seller/limit`, sent in the header `X-Job-Secret`
+  (not in the path, which is written to the access logs; the cashpoints have their own secrets, page *Kassen*); a
+  secret never saved is generated at once (40 hex digits), so the endpoint is never open. 8 to 128 characters:
+  letters, digits and `. _ ~ -`. The page shows the call with the header, e.g.
+  `curl -X DELETE -H 'X-Job-Secret: …' https://…/backend/seller/limit` for a cron job; the key is hidden like a password and can be shown, copied and generated anew (icon buttons with
   tooltip; replacing the key asks first, a new value takes effect when saved). The API never sends it to the
   frontend except to the admin; the log masks it.
 - **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of

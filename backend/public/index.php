@@ -120,8 +120,8 @@ $app->get('/backend/seller/limit', SellerLimitController::class . ':get');
 // open limit request
 $app->post('/backend/seller/limitRequest', SellerLimitController::class . ':openRequest');
 
-// reset limits if limit till is reached
-$app->delete('/backend/seller/limit/{secret}', SellerLimitController::class . ':resetLimits');
+// reset limits if limit till is reached (scheduled job, secret in the header X-Job-Secret)
+$app->delete('/backend/seller/limit', SellerLimitController::class . ':resetLimits');
 
 
 /** ItemController **/

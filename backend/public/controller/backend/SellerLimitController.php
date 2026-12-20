@@ -6,10 +6,12 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Log\LoggerInterface as Logger;
 use Respect\Validation\Validator as v;
 use Propel\Runtime\ActiveQuery\Criteria as c;
-use Slim\Routing\RouteContext;
 
 class SellerLimitController
 {
+    /** header with the secret of the scheduled jobs */
+    public const string SECRET_HEADER = 'X-Job-Secret';
+
     private Logger $logger;
     private AuthService $auth;
     private MailService $mail;
@@ -137,12 +139,11 @@ class SellerLimitController
      * @throws PropelException
      *
      * @OA\Delete(
-     *     path="/backend/seller/limit/{secret}",
+     *     path="/backend/seller/limit",
      *     tags={"jobs"},
-     *     security={},
+     *     security={{"jobSecret": {}}},
      *     summary="reset expired limits (scheduled job)",
      *     description="For every seller whose limit_till is over, the limit is set to the number of their items and limit_till is removed.",
-     *     @OA\Parameter(name="secret", in="path", required=true, description="secret of the job (page Einstellungen)", @OA\Schema(type="string")),
      *     @OA\Response(response="200", description="limits reset"),
      *     @OA\Response(response="403", description="invalid secret")
      * )
@@ -180,8 +181,9 @@ class SellerLimitController
 
     private function secretIsInvalid(Request $request): bool
     {
-        // seller.limit.secret: a setting in the database (page "Einstellungen")
-        $submittedSecret = RouteContext::fromRequest($request)->getRoute()->getArgument('secret');
+        // seller.limit.secret: a setting in the database (page "Einstellungen"), sent in a header and not in the path
+        // (the path is written to the access logs of the web server)
+        $submittedSecret = $request->getHeaderLine(self::SECRET_HEADER);
         $valid = SettingService::secretMatches($this->settings->sellerLimitSecret(), $submittedSecret);
 
         if (!$valid) {
