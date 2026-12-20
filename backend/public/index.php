@@ -20,6 +20,12 @@ $app = AppFactory::createFromContainer($container);
 $logger = $container->get(Logger::class);
 $config = $container->get(Config::class);
 
+// session of a seller that does not exist anymore (e.g. after the reset of the data, DELETE /backend/data): logged out
+if (isset($_SESSION['user']) && $_SESSION['user'] != -1 && SellerQuery::create()->findPk($_SESSION['user']) === null) {
+    $logger->info('session of a deleted seller (ID:' . $_SESSION['user'] . '), logged out');
+    unset($_SESSION['user']);
+}
+
 $basePath = $config->get('common.basePath');
 $displayErrorDetails = $config->get('slim.displayErrorDetails');
 $logErrors = $config->get('slim.logErrors');
@@ -156,6 +162,8 @@ $app->get('/backend/sales/log', SaleLogController::class . ':list');
 // settings managed by the admin (page "Einstellungen")
 $app->get('/backend/settings', SettingController::class . ':get');
 $app->post('/backend/settings', SettingController::class . ':save');
+// reset: delete all operational data (sellers, items, sales), settings and fee rules stay
+$app->delete('/backend/data', SettingController::class . ':resetData');
 
 /** ConfigController **/
 // settings for the frontend

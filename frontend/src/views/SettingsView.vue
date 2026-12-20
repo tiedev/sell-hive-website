@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import BaseModal from '../components/BaseModal.vue'
 import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
-import { errorDialog } from '../dialogs'
+import { confirmDialog, errorDialog, infoDialog } from '../dialogs'
 import { session } from '../session'
 import type { SettingField, Settings, SettingsSaveResult } from '../types'
 
@@ -88,6 +89,52 @@ async function save(): Promise<void> {
     errorDialog()
   } finally {
     saving.value = false
+  }
+}
+
+// --- reset of the operational data: security question, then the confirmation word -----------------------------
+// the word is only checked here; the backend only requires the admin session
+const RESET_WORD = 'ZURÜCKSETZEN'
+const resetOpen = ref(false)
+const resetWord = ref('')
+const resetting = ref(false)
+const resetWordInput = ref<HTMLInputElement>()
+const resetWordMatches = computed(() => resetWord.value.trim() === RESET_WORD)
+
+async function askReset(): Promise<void> {
+  const yes = await confirmDialog('Wirklich <b>alle Verkäufer, Spiele und Verkäufe</b> unwiderruflich löschen? '
+    + 'Einstellungen und Gebühren bleiben erhalten.')
+  if (!yes) {
+    return
+  }
+  resetWord.value = ''
+  resetOpen.value = true
+  await nextTick()
+  resetWordInput.value?.focus()
+}
+
+function closeReset(): void {
+  if (!resetting.value) {
+    resetOpen.value = false
+  }
+}
+
+async function reset(): Promise<void> {
+  if (!resetWordMatches.value || resetting.value) {
+    return
+  }
+  resetting.value = true
+  try {
+    const deleted = await api.resetData()
+    resetOpen.value = false
+    infoDialog('Daten zurückgesetzt', `Gelöscht: ${deleted.seller} Verkäufer, ${deleted.item} Spiele, `
+      + `${deleted.item_sale} Verkäufe und ${deleted.sale_report} Meldungen der Kasse. `
+      + 'Einstellungen und Gebühren sind unverändert.')
+  } catch {
+    resetOpen.value = false
+    errorDialog()
+  } finally {
+    resetting.value = false
   }
 }
 </script>
@@ -201,4 +248,30 @@ async function save(): Promise<void> {
       </span>
     </div>
   </form>
+
+  <section v-if="loaded" class="mt-5 border border-danger rounded p-3" style="max-width: 48rem">
+    <h2 class="h5 text-danger mb-2">Daten zurücksetzen</h2>
+    <p class="small mb-3">
+      Löscht alle Verkäufer mit ihren Druckeinstellungen und PDFs, alle Spiele, alle Verkäufe und das Verkaufslog,
+      z. B. nach dem Testbetrieb vor der echten Erfassung. Die Einstellungen auf dieser Seite und die Gebühren bleiben
+      erhalten. Das Löschen kann nicht rückgängig gemacht werden.
+    </p>
+    <button type="button" class="btn btn-outline-danger" @click="askReset">Daten zurücksetzen …</button>
+  </section>
+
+  <BaseModal v-if="resetOpen" title="Daten zurücksetzen" @close="closeReset" @enter="reset">
+    <p>
+      Zur Bestätigung bitte <b>{{ RESET_WORD }}</b> eintippen. Danach sind alle Verkäufer, Spiele und Verkäufe
+      endgültig gelöscht.
+    </p>
+    <label class="form-label" for="resetWord">Prüfwort</label>
+    <input id="resetWord" ref="resetWordInput" v-model="resetWord" type="text" class="form-control"
+           autocomplete="off" spellcheck="false" :disabled="resetting">
+    <template #footer>
+      <button type="button" class="btn btn-danger" :disabled="!resetWordMatches || resetting" @click="reset">
+        endgültig löschen
+      </button>
+      <button type="button" class="btn btn-secondary" :disabled="resetting" @click="closeReset">abbrechen (ESC)</button>
+    </template>
+  </BaseModal>
 </template>

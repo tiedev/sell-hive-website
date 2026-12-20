@@ -1,6 +1,6 @@
 import type {
-  AppConfig, AuthState, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount, ItemInput,
-  ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
+  AppConfig, AuthState, DataResetResult, FeePreview, FeeRule, FeeRuleInput, FeeRuleSaveResult, Item, ItemCount,
+  ItemInput, ItemSaveResult, LoginResult, PdfResult, PrintSettings, PrintSettingsResult, RegisterInput, RegisterResult,
   SaleReport, Seller, SellerEditInput, SellerEditResult, SellerLimit, SellerList, SellerProfile, SellerProfileInput,
   SellerProfileSaveResult, Settings, SettingsInput, SettingsSaveResult, Settlement,
 } from './types'
@@ -103,6 +103,8 @@ export const api = {
   // settings (admin)
   settings: () => get<Settings>('backend/settings'),
   saveSettings: (input: SettingsInput) => post<SettingsSaveResult>('backend/settings', input),
+  // reset: deletes all sellers, items and sales (settings and fee rules stay)
+  resetData: () => del<DataResetResult>('backend/data'),
 
   feeRules: () => get<FeeRule[]>('backend/fee/rules'),
   createFeeRule: (input: FeeRuleInput) => post<FeeRuleSaveResult>('backend/fee/rules', input),

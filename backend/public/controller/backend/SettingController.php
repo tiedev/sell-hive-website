@@ -9,12 +9,14 @@ class SettingController
     private Logger $logger;
     private AuthService $auth;
     private SettingService $settings;
+    private DataResetService $dataReset;
 
-    public function __construct(Logger $logger, AuthService $auth, SettingService $settings)
+    public function __construct(Logger $logger, AuthService $auth, SettingService $settings, DataResetService $dataReset)
     {
         $this->logger = $logger;
         $this->auth = $auth;
         $this->settings = $settings;
+        $this->dataReset = $dataReset;
     }
 
     /**
@@ -96,6 +98,38 @@ class SettingController
 
         $logged = isset($out['settings']) ? ['settings' => SettingService::masked($out['settings'])] + $out : $out;
         return $this->json($response, $out, $logged);
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/backend/data",
+     *     tags={"settings"},
+     *     summary="reset: delete all operational data",
+     *     description="Deletes all sellers with their print settings and PDFs, all items, sales and the sales log, e.g. after the test phase. Settings and fee rules stay unchanged, the ids are not reset. Cannot be undone; the page Einstellungen asks first and requires a confirmation word.",
+     *     security={{"session": {}}},
+     *     @OA\Response(response="200", description="number of deleted rows per table and of deleted PDF directories",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="item_sale", type="integer"),
+     *             @OA\Property(property="sale_report_item", type="integer"),
+     *             @OA\Property(property="sale_report", type="integer"),
+     *             @OA\Property(property="item", type="integer"),
+     *             @OA\Property(property="seller_print_settings", type="integer"),
+     *             @OA\Property(property="seller", type="integer"),
+     *             @OA\Property(property="pdf_directories", type="integer")
+     *         )
+     *     ),
+     *     @OA\Response(response="403", description="not logged in as admin")
+     * )
+     */
+    public function resetData(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== SettingController:resetData(...) ===');
+
+        if ($this->auth->isNoAdmin()) {
+            return $response->withStatus(403);
+        }
+
+        return $this->json($response, $this->dataReset->reset());
     }
 
     /** @param array|null $logged what the log gets instead of $out (without the secrets) */
