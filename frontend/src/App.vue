@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from './components/AppIcon.vue'
 import GlobalDialogs from './components/GlobalDialogs.vue'
 import OfflineNotice from './components/OfflineNotice.vue'
 import { api } from './api'
@@ -47,7 +48,7 @@ async function logout(): Promise<void> {
   <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">
     <div class="container-fluid">
       <RouterLink class="navbar-brand" :to="homeOf(session.role)">
-        <img src="img/logo/brand.png" width="30" height="30" class="d-inline-block align-top me-2" alt="">
+        <AppIcon name="hive" :size="30" class="me-2" />
         sellhive.tealtoken.de
       </RouterLink>
 
@@ -88,8 +89,6 @@ async function logout(): Promise<void> {
         <a href="https://getbootstrap.com/" target="_blank">used Bootstrap</a>
         -
         <a href="https://vuejs.org/" target="_blank">used Vue.js</a>
-        -
-        <a href="https://www.designevo.com/" title="Free Online Logo Maker" target="_blank">used DesignEvo</a>
       </small>
     </p>
   </footer>

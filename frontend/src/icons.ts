@@ -2,6 +2,13 @@
  * Self-drawn line icons for AppIcon (viewBox 0 0 24 24, stroke only). color: when active, otherwise the text color.
  */
 export const icons = {
+  // website (navbar, favicon public/favicon.svg): honeycomb of Sell-Hive, cells filled with honey
+  hive: {
+    color: '#f08c00',
+    svg: '<path fill="#ffd43b" d="M12 3.25L16.33 5.75L16.33 10.75L12 13.25L7.67 10.75L7.67 5.75z"/>'
+      + '<path fill="#ffe066" d="M7.67 10.75L12 13.25L12 18.25L7.67 20.75L3.34 18.25L3.34 13.25z"/>'
+      + '<path fill="#fcc419" d="M16.33 10.75L20.66 13.25L20.66 18.25L16.33 20.75L12 18.25L12 13.25z"/>',
+  },
   // notices
   warning: {
     color: '#fd7e14',
