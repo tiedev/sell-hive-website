@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app icon: the honeycomb of public/favicon.svg (viewBox 24) scaled into the safe zone of the adaptive icon (108) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.5"
+        android:scaleY="2.5"
+        android:translateX="24"
+        android:translateY="24">
+        <path
+            android:fillColor="#69db7c"
+            android:strokeColor="#2f9e44"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round"
+            android:pathData="M12 3.25L16.33 5.75L16.33 10.75L12 13.25L7.67 10.75L7.67 5.75z" />
+        <path
+            android:fillColor="#8ce99a"
+            android:strokeColor="#2f9e44"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round"
+            android:pathData="M7.67 10.75L12 13.25L12 18.25L7.67 20.75L3.34 18.25L3.34 13.25z" />
+        <path
+            android:fillColor="#51cf66"
+            android:strokeColor="#2f9e44"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round"
+            android:pathData="M16.33 10.75L20.66 13.25L20.66 18.25L16.33 20.75L12 18.25L12 13.25z" />
+    </group>
+</vector>
