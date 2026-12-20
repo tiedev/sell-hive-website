@@ -10,8 +10,9 @@ use Respect\Validation\Validator as v;
 class SettingService
 {
     /**
-     * API field => [key in the table config, type, default, (int: minimum, maximum)]
-     * types: int, bool, date (Y-m-d or null), secret (see SECRET_PATTERN; a missing one is generated)
+     * API field => [key in the table config, type, default, (int: minimum, maximum; text: minimum, maximum length)]
+     * types: int, bool, date (Y-m-d or null), secret (see SECRET_PATTERN; a missing one is generated), text,
+     * iban (null or a valid IBAN, stored without spaces), bic (null or 8 / 11 characters)
      */
     public const FIELDS = [
         // website: offline shows only a notice (the admin can still log in)
@@ -31,6 +32,12 @@ class SettingService
         // preshared secrets in the path of the cashpoint endpoints and of the job DELETE /backend/seller/limit/{secret}
         'cashpoint_secret' => ['cashpoint.secret', 'secret', null],
         'seller_limit_secret' => ['seller.limit.secret', 'secret', null],
+        // SEPA credit transfer of the payouts (export on the page "Verkaufslog"): account of the organizer, remittance
+        // information (the seller number is appended)
+        'sepa_debtor_name' => ['sepa.debtorName', 'text', '', 0, 70],
+        'sepa_debtor_iban' => ['sepa.debtorIban', 'iban', null],
+        'sepa_debtor_bic' => ['sepa.debtorBic', 'bic', null],
+        'sepa_remittance' => ['sepa.remittance', 'text', 'Erlös Flohmarkt', 1, 100],
     ];
 
     /** a secret is part of an URL path: unreserved URL characters only */
@@ -83,12 +90,17 @@ class SettingService
         return bin2hex(random_bytes(20));
     }
 
-    /** the settings with the secrets replaced, for the log */
+    /** the settings with the secrets replaced and the IBAN shortened, for the log */
     public static function masked(array $settings): array
     {
         foreach (self::FIELDS as $field => $definition) {
-            if ($definition[1] === 'secret' && isset($settings[$field]) && is_string($settings[$field])) {
+            if (!isset($settings[$field]) || !is_string($settings[$field]) || $settings[$field] === 'invalid') {
+                continue;
+            }
+            if ($definition[1] === 'secret') {
                 $settings[$field] = '***';
+            } elseif ($definition[1] === 'iban') {
+                $settings[$field] = SellerProfileValidator::masked(['iban' => $settings[$field]])['iban'];
             }
         }
         return $settings;
@@ -175,7 +187,7 @@ class SettingService
             $row = ConfigQuery::create()->findOneByKey($key) ?? (new Config())->setKey($key);
             $row->setValue($stored);
             $row->save();
-            $logged = self::FIELDS[$field][1] === 'secret' ? '***' : $stored;
+            $logged = self::masked([$field => $stored])[$field];
             $this->logger->info("setting $key = '$logged'");
         }
         $this->values = null;
@@ -211,7 +223,8 @@ class SettingService
 
     /**
      * Checks and normalizes the input: integers as int, booleans as bool (also 1 / 0, '1' / '0', 'true' / 'false'),
-     * dates as Y-m-d, an empty date as null. Secrets: see SECRET_PATTERN.
+     * dates as Y-m-d, an empty date as null. Secrets: see SECRET_PATTERN. Texts trimmed (no control characters), IBAN and BIC
+     * without spaces in upper case, empty as null.
      *
      * @param array $input API field => value
      * @param string[] $fields the fields to check, missing ones are invalid (default: all)
@@ -247,6 +260,22 @@ class SettingService
                     break;
                 case 'secret':
                     $valid = is_string($value) && preg_match(self::SECRET_PATTERN, $value) === 1;
+                    break;
+                case 'text':
+                    $valid = is_string($value) && !preg_match('/[\x00-\x1F\x7F]/', $value)
+                        && mb_strlen($value) >= $definition[3] && mb_strlen($value) <= $definition[4];
+                    break;
+                case 'iban':
+                case 'bic':
+                    if ($value === null || $value === '') {
+                        $valid = true;
+                        $value = null;
+                    } elseif (is_string($value)) {
+                        $value = strtoupper(preg_replace('/\s+/', '', $value));
+                        $valid = $definition[1] === 'iban'
+                            ? SellerProfileValidator::isValidIban($value)
+                            : preg_match('/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/', $value) === 1;
+                    }
                     break;
                 case 'date':
                     if ($value === null || $value === '') {

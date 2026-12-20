@@ -295,6 +295,10 @@ export interface Settings {
   seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
   cashpoint_secret: string // preshared secret {secret} of the cashpoint endpoints
   seller_limit_secret: string // preshared secret {secret} of the job DELETE /backend/seller/limit/{secret}
+  sepa_debtor_name: string // account holder of the organizer (SEPA export of the payouts)
+  sepa_debtor_iban: string | null
+  sepa_debtor_bic: string | null // null: IBAN only
+  sepa_remittance: string // remittance information, the seller number is appended
 }
 
 export type SettingField = keyof Settings
@@ -313,4 +317,22 @@ export interface DataResetResult {
   seller_print_settings: number
   seller: number
   pdf_directories: number
+}
+
+/** a seller in the SEPA credit transfer of the payouts (GET /backend/sales/sepa) */
+export interface SepaPayout {
+  seller_id: number
+  name: string // empty if not entered
+  mail: string
+  iban: string | null // shortened, e.g. DE...3000
+  amount: number // cent, profit of the settlement
+}
+
+export type SepaSkipReason = 'no_balance' | 'no_name' | 'no_iban'
+
+export interface SepaPreview {
+  debtor: { name: string; iban: string | null; bic: string | null; remittance: string; complete: boolean }
+  transfers: SepaPayout[]
+  skipped: (SepaPayout & { reason: SepaSkipReason })[]
+  sum: number // cent
 }

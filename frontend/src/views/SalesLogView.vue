@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import SepaExportModal from '../components/SepaExportModal.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import { formatPrice } from '../format'
@@ -22,6 +23,8 @@ const results: Record<SaleResult, { text: string; badge: string; title: string }
 const reports = ref<SaleReport[]>([])
 const loaded = ref(false)
 const loading = ref(false)
+/** dialog of the SEPA credit transfer of the payouts */
+const sepaOpen = ref(false)
 const search = ref('')
 const onlyProblems = ref(false)
 
@@ -92,7 +95,11 @@ function countText(report: SaleReport): string {
 <template>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="mb-0">Verkaufslog</h1>
-    <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">aktualisieren</button>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary" title="Auszahlungen an die Verkäufer als SEPA-XML exportieren"
+              @click="sepaOpen = true">SEPA-Export</button>
+      <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">aktualisieren</button>
+    </div>
   </div>
 
   <p class="text-body-secondary">
@@ -192,4 +199,5 @@ function countText(report: SaleReport): string {
       </table>
     </div>
   </template>
+  <SepaExportModal v-if="sepaOpen" @close="sepaOpen = false" />
 </template>

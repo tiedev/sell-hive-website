@@ -87,6 +87,8 @@ value in brackets):
   are never open. 8 to 128 characters: letters, digits and `. _ ~ -` (they are part of the URL path). The page shows
   the resulting URLs; the keys are hidden like passwords and can be shown, copied and generated anew (icon
   buttons with tooltip; replacing a key asks first, new values take effect when saved). The API never sends them to the frontend except to the admin; the log masks them.
+- **SEPA credit transfer**: account holder, IBAN and optional BIC of the organizer and the remittance information of
+  the payouts (see below)
 
 Formerly these were the section `context`, `cashpoint.secret` and `seller.limit.*` of the configuration
 file, which are not read anymore. `context.itemsTransferred` (no changes of items after the import into the
@@ -142,6 +144,25 @@ Sellers see their listing and sale fees, revenue (prices of the sales), donation
 all fees) on the page *Abrechnung*; an item sold more than once has its listing fee once and a sale fee per sale.
 The item list (PDF) for the handover shows the sum of the listing fees, plus a hint if there are sale fees.
 Without rules there is no fee.
+
+### SEPA credit transfer of the payouts
+
+On the page *Verkaufslog* the admin exports the payouts to the sellers as one SEPA credit transfer file
+(*SEPA-Export*), which is uploaded in the online banking as a batch transfer:
+
+- every seller gets the profit of the page *Abrechnung* (revenue + donations − fees), if it is positive and the
+  seller has entered name and IBAN (page *Meine Daten*); the dialog lists the transfers and the sellers without
+  one with the reason (no balance, name or IBAN missing), IBANs shortened
+- format ISO 20022 `pain.001.001.09` (current standard of the German banks), one payment with batch booking,
+  execution date chosen in the dialog (today up to one year ahead); the account of the organizer (settings) is
+  needed, without BIC the file is IBAN only (`NOTPROVIDED`)
+- names and remittance information are converted to the SEPA character set (`ä` → `ae`, accents removed, `&` → `+`,
+  other characters dropped) and cut to 70 / 140 characters; the remittance information ends with the seller number,
+  the end-to-end id is `SELLHIVE-<seller number>`
+- the file always contains all payouts of the current state: generating and submitting it twice transfers twice
+- endpoints `GET /backend/sales/sepa` (preview) and `GET /backend/sales/sepa/xml?execution_date=YYYY-MM-DD`;
+  the log contains only number and sum of the transfers. A unit test validates the file against the official schema
+  (`backend/tests/fixtures/pain.001.001.09.xsd`, from iso20022.org)
 
 ## Development
 
