@@ -16,7 +16,7 @@ export, settlement PDF, ...) are described in the [backend README](../backend/RE
 | `src/views/`              | pages; `src/components/` dialogs                                               |
 | `src/cashpointSetupCode.ts` | QR code of the page *Kassen* for the setup of the cashpoint app (see [Setup by QR code](../cashpoint/README.md#setup-by-qr-code)) |
 | `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)         |
-| `public/.htaccess`        | `.htaccess` of the root of the website: `index.html`, no rewriting (the backend in `backend/` has its own) |
+| `public/.htaccess`        | `.htaccess` of the root of the website, also for `backend/` and `cashpoint/`: `index.html`, MIME type of WebAssembly, security headers, caching (`index.html` always asked for, hashed `assets/` kept a year), compression; no rewriting (the backend has its own `.htaccess` in addition) |
 
 ## Development
 

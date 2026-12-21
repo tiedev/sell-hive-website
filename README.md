@@ -29,7 +29,7 @@ web server and directory of the website (same origin):
 
 | Path on the web server | Content                                                                                    |
 |------------------------|--------------------------------------------------------------------------------------------|
-| `/`                    | frontend as static files (`index.html`, `assets/`, `img/`, `data/`), no PHP involved        |
+| `/`                    | frontend as static files (`index.html`, `assets/`, `img/`, `data/`), no PHP involved; `.htaccess` (`frontend/public/.htaccess`) with MIME types, security headers, caching and compression for the whole site |
 | `/backend/`            | backend: REST API (`/backend/...`), API docs (`/backend/api`), generated PDFs (`/backend/pdf/...`); everything that is no file goes to `backend/index.php` (see `backend/public/.htaccess`) |
 | `/cashpoint/`          | web version of the [cashpoint app](cashpoint/README.md)                                     |
 

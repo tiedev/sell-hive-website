@@ -162,10 +162,8 @@ $web = Join-Path $buildDir 'web'
 # /MIR keeps the excluded directories of the other parts in the target
 Copy-Directory (Join-Path $buildDir 'frontend\dist') $web -excludeDirs 'backend', 'cashpoint'
 Copy-Directory (Join-Path $buildBackend 'public') (Join-Path $web 'backend')
-$cashpoint = Join-Path $web 'cashpoint'
-Copy-Directory (Join-Path $buildDir 'cashpoint\dist') $cashpoint
-# the decoder of the scanner (WebAssembly) needs its MIME type, not every web server knows it
-Set-Content -Path (Join-Path $cashpoint '.htaccess') -Encoding ascii -Value 'AddType application/wasm .wasm'
+# the MIME type of the WebAssembly of the scanner is set by the .htaccess of the root (frontend/public/.htaccess)
+Copy-Directory (Join-Path $buildDir 'cashpoint\dist') (Join-Path $web 'cashpoint')
 Write-Host "done."
 
 # --- 4. upload ---------------------------------------------------------------------------------------
