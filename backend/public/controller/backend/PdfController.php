@@ -306,7 +306,7 @@ class PdfController
             $pdfFile = new Entity\PdfFile();
             $pdfFile->type = 'labels';
             $pdfFile->name = basename($file, '.pdf');
-            $pdfFile->url = $path . '/' . $file;
+            $pdfFile->url = UserPdf::URL_PREFIX . $path . '/' . $file;
             $out[] = $pdfFile;
         }
 

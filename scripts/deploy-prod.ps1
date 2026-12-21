@@ -2,10 +2,11 @@
 #   1. checks (Docker, .env.prod, git state) and confirmation
 #   2. copies the project into build/prod (the working directory stays untouched)
 #   3. builds it there: composer install --no-dev, propel config/sql/model with the production database,
-#      and the frontend (vite build), which is copied into build/prod/backend/public next to the REST API,
-#      and the web version of the cashpoint app (vite build), copied into build/prod/backend/public/kasse
-#      (APK and EXE are not built here: run configuration 'Package: Cashpoint App')
-#   4. uploads build/prod/backend/public to the web server via FTP(S) - only new / changed files, nothing is deleted
+#      the frontend (vite build) and the web version of the cashpoint app (vite build; APK and EXE are not built
+#      here: run configuration 'Package: Cashpoint App')
+#   4. assembles the website in build/prod/web: the frontend in the root, the REST API (build/prod/backend/public)
+#      in backend/, the cashpoint app in cashpoint/
+#   5. uploads build/prod/web to the web server via FTP(S) - only new / changed files, nothing is deleted
 #
 # Configuration: .env.prod (template: .env.prod.dist)
 #
@@ -143,11 +144,6 @@ if (-not (Test-Path (Join-Path $buildDir 'frontend\dist\index.html'))) {
     Stop-Deployment 'frontend build produced no frontend/dist/index.html'
 }
 
-# the frontend is delivered as static files from the same directory as the REST API (same origin)
-Write-Host "`n=== Copy frontend into build/prod/backend/public ===" -ForegroundColor Cyan
-Copy-Directory (Join-Path $buildDir 'frontend\dist') (Join-Path $buildBackend 'public') -Merge
-Write-Host "done."
-
 Invoke-Step 'Cashpoint app build (npm ci, vite build)' {
     docker compose --env-file $EnvFile --profile deploy run --rm -T cashpoint-build
 }
@@ -156,15 +152,23 @@ if (-not (Test-Path (Join-Path $buildDir 'cashpoint\dist\index.html'))) {
     Stop-Deployment 'cashpoint app build produced no cashpoint/dist/index.html'
 }
 
-# the cashpoint app in the browser: https://<website>/kasse/ (same origin as the API, the camera needs https)
-Write-Host "`n=== Copy cashpoint app into build/prod/backend/public/kasse ===" -ForegroundColor Cyan
-$kasse = Join-Path $buildBackend 'public\kasse'
-Copy-Directory (Join-Path $buildDir 'cashpoint\dist') $kasse
+# --- 3. assemble the website ------------------------------------------------------------------------
+# one origin for all parts (the PHP session cookie works without CORS, the camera of the cashpoint app needs https):
+#   build/prod/web/            frontend (index.html, assets/, img/, data/, .htaccess)
+#   build/prod/web/backend/    REST API, API docs (backend/api) and generated PDFs (backend/pdf/, on the server only)
+#   build/prod/web/cashpoint/  cashpoint app in the browser: https://<website>/cashpoint/
+Write-Host "`n=== Assemble the website in build/prod/web ===" -ForegroundColor Cyan
+$web = Join-Path $buildDir 'web'
+# /MIR keeps the excluded directories of the other parts in the target
+Copy-Directory (Join-Path $buildDir 'frontend\dist') $web -excludeDirs 'backend', 'cashpoint'
+Copy-Directory (Join-Path $buildBackend 'public') (Join-Path $web 'backend')
+$cashpoint = Join-Path $web 'cashpoint'
+Copy-Directory (Join-Path $buildDir 'cashpoint\dist') $cashpoint
 # the decoder of the scanner (WebAssembly) needs its MIME type, not every web server knows it
-Set-Content -Path (Join-Path $kasse '.htaccess') -Encoding ascii -Value 'AddType application/wasm .wasm'
+Set-Content -Path (Join-Path $cashpoint '.htaccess') -Encoding ascii -Value 'AddType application/wasm .wasm'
 Write-Host "done."
 
-# --- 3. upload ---------------------------------------------------------------------------------------
+# --- 4. upload ---------------------------------------------------------------------------------------
 $uploadArgs = @()
 if ($DryRun) { $uploadArgs += '--dry-run' }
 

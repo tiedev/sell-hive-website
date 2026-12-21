@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { defaultSiteUrl } from './format'
 
 describe('defaultSiteUrl', () => {
-  it('is the parent of /kasse/ in the build for the website', () => {
-    expect(defaultSiteUrl('..', 'https://site.example/flohmarkt/kasse/index.html')).toBe('https://site.example/flohmarkt')
-    expect(defaultSiteUrl('..', 'https://site.example/kasse/')).toBe('https://site.example')
+  it('is the parent of /cashpoint/ in the build for the website', () => {
+    expect(defaultSiteUrl('..', 'https://site.example/flohmarkt/cashpoint/index.html')).toBe('https://site.example/flohmarkt')
+    expect(defaultSiteUrl('..', 'https://site.example/cashpoint/')).toBe('https://site.example')
   })
 
   it('is empty without configuration (Android and Windows app)', () => {

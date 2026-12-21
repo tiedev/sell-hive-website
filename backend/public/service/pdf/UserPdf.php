@@ -4,6 +4,9 @@ use Monolog\Logger;
 
 abstract class UserPdf
 {
+    /** the PDFs are files below the directory of the REST API (pdf/...), which is backend/ of the website */
+    public const URL_PREFIX = 'backend/';
+
     protected Logger $logger;
     protected Seller $seller;
     protected $type;
@@ -42,7 +45,7 @@ abstract class UserPdf
         $filepath = $this->getPath();
         $this->logger->debug('generate pdf');
         $pdf->Output($filepath, 'F');
-        return $filepath;
+        return self::URL_PREFIX . $filepath;
     }
 
     private function getPath(): string

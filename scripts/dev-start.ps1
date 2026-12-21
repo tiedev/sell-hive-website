@@ -57,7 +57,7 @@ $pmaPort       = if ($env:PMA_PORT)       { $env:PMA_PORT }       else { '8081' 
 $pages = [ordered]@{
     'Website'    = "http://localhost:$frontendPort"
     'Cashpoint'  = "http://localhost:$cashpointPort"
-    'API docs'   = "http://localhost:$appPort/api"
+    'API docs'   = "http://localhost:$appPort/backend/api"
     'Mailpit'    = "http://localhost:$mailpitPort"
     'phpMyAdmin' = "http://localhost:$pmaPort"
 }

@@ -29,7 +29,7 @@ services:
         condition: service_healthy
 
   # frontend (Vue, frontend/) - dev server with hot reload: http://localhost:5173
-  # forwards /backend, /pdf, /api and /swagger.json to the 'app' container (see frontend/vite.config.ts)
+  # forwards /backend (REST API, API docs, PDFs) to the 'app' container (see frontend/vite.config.ts)
   frontend:
     image: node:26-alpine
     working_dir: /frontend
@@ -132,7 +132,7 @@ services:
     build: docker/deploy
     profiles: [deploy]
     volumes:
-      - ./build/prod/backend/public:/src:ro
+      - ./build/prod/web:/src:ro
       - ./scripts/ftp-upload.sh:/ftp-upload.sh:ro
     environment:
       FTP_HOST: ${FTP_HOST:-}
@@ -144,7 +144,7 @@ services:
       FTP_VERIFY_CERT: ${FTP_VERIFY_CERT:-true}
 
   # builds the copy of the cashpoint app in build/prod/cashpoint for the website (result: build/prod/cashpoint/dist,
-  # uploaded as /kasse/); the address of the website is filled in (the parent of /kasse/)
+  # uploaded as /cashpoint/); the address of the website is filled in (the parent of /cashpoint/)
   cashpoint-build:
     image: node:26-alpine
     profiles: [deploy]

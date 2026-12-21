@@ -16,6 +16,7 @@ export, settlement PDF, ...) are described in the [backend README](../backend/RE
 | `src/views/`              | pages; `src/components/` dialogs                                               |
 | `src/cashpointSetupCode.ts` | QR code of the page *Kassen* for the setup of the cashpoint app (see [Setup by QR code](../cashpoint/README.md#setup-by-qr-code)) |
 | `public/`                 | static files (images, PDF templates), referenced relatively (`img/...`)         |
+| `public/.htaccess`        | `.htaccess` of the root of the website: `index.html`, no rewriting (the backend in `backend/` has its own) |
 
 ## Development
 
@@ -23,8 +24,8 @@ Starting the development environment and the local services are described in the
 [overview](../README.md#development).
 
 The container `frontend` runs the Vite dev server on http://localhost:5173 with hot reload: changes in
-`frontend/src` show up in the browser immediately. It forwards `/backend`, `/pdf`, `/api` and `/swagger.json` to the
-`app` container, so the browser only sees one origin, as in production. On the first start it installs the npm
+`frontend/src` show up in the browser immediately. It forwards `/backend` (REST API, API docs, generated PDFs) to
+the `app` container, so the browser only sees one origin with the same paths as in production. On the first start it installs the npm
 packages into `frontend/node_modules` (also used by IntelliJ for code completion), which takes a while.
 
 ```

@@ -3,7 +3,7 @@
 [← Overview](../README.md) · [Backend](../backend/README.md) · [Frontend](../frontend/README.md)
 
 The cash register is an app of its own (`cashpoint/`): a web application that runs in every browser (the website
-delivers it at `https://<website>/kasse/`, with its address filled in, see
+delivers it at `https://<website>/cashpoint/`, with its address filled in, see
 [Production build & deployment](../README.md#production-build--deployment)), as Android app (Capacitor, APK) and as
 Windows program (Electron, EXE; see [Packages](#packages)). It talks to the website through the
 [cashpoint endpoints](../backend/README.md#cashpoint-connection) of the backend.
@@ -129,7 +129,8 @@ by the [deployment](../README.md#production-build--deployment)).
   content rating, for a new personal developer account also a closed test (12 testers, 14 days)
 - the EXE is not signed: Windows SmartScreen warns on the first start (*Weitere Informationen › Trotzdem
   ausführen*)
-- the Windows program serves the web app from its own secure scheme `app://kasse/` (not `file://`): offline storage
+- the Windows program serves the web app from its own secure scheme `app://kasse/` (not `file://`) – the name `kasse`
+  stays, the scheme is the origin of the offline data on the PC: offline storage
   and camera work as in the browser; the website must be reachable over HTTPS (or `http://localhost`)
 - the build tools in `cashpoint/desktop/package.json` lift some indirect dependencies of electron-builder by npm
   `overrides` (tar, minimatch, semver) because of security advisories; remove them once electron-builder brings

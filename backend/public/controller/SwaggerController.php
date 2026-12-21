@@ -172,7 +172,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="PdfPath",
- *     @OA\Property(property="path", type="string", description="path of the generated PDF, relative to the base URL", example="pdf/abc123/2025-03-07_10h00m00s_etiketten.pdf")
+ *     @OA\Property(property="path", type="string", description="path of the generated PDF, relative to the base URL of the website", example="backend/pdf/abc123/2025-03-07_10h00m00s_etiketten.pdf")
  * )
  */
 class SwaggerController
@@ -190,7 +190,7 @@ class SwaggerController
     {
         $this->logger->debug('=== SwaggerController:show(...) ===');
 
-        // relative to /api, so it works with any common.basePath
+        // relative to /backend/api, so it works with any common.basePath
         $response->getBody()->write($this->twig->render('swagger.twig', ['swaggerJsonUrl' => 'swagger.json']));
 
         return $response->withHeader('Content-Type', 'text/html; charset=utf-8');
