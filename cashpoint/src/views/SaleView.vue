@@ -253,11 +253,11 @@ function nextCustomer() {
 <template>
   <div v-if="register.connection === null" class="alert alert-info">
     Die Kasse ist noch nicht eingerichtet.
-    <button type="button" class="btn btn-link p-0 align-baseline" @click="emit('setup')">Zur Einrichtung</button>
+    <button type="button" class="btn btn-link p-0 align-baseline" @click="emit('setup')">Zu den Einstellungen</button>
   </div>
   <div v-else-if="register.invalidSecret" class="alert alert-danger">
     Die Website kennt den Schlüssel dieser Kasse nicht (mehr).
-    <button type="button" class="btn btn-link p-0 align-baseline" @click="emit('setup')">Zur Einrichtung</button>
+    <button type="button" class="btn btn-link p-0 align-baseline" @click="emit('setup')">Zu den Einstellungen</button>
   </div>
   <div v-else-if="!register.online" class="alert alert-warning py-2">
     <b>Offline-Modus:</b> nur Barzahlung, die Verkäufe werden gespeichert und gesendet, sobald die Website erreichbar

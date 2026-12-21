@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  acceptStateOf, Catalog, centsOf, chargedTotal, hasProblems, idOfCode, isSoldHere, problemOfAdd, queuedItemIds,
-  queuedTransferIds, sellerMatches, totalOf, transferProblems,
+  acceptStateOf, Catalog, centsOf, chargedTotal, hasProblems, idOfCode, isSoldHere, itemMatches, itemStatusOf,
+  problemOfAdd, queuedItemIds, queuedTransferIds, sellerMatches, totalOf, transferProblems,
 } from './cart'
 import { item } from './testdata'
 import type { LocalSale, LocalTransfer, SaleLine, TransferLine } from './types'
@@ -123,5 +123,32 @@ describe('centsOf', () => {
     for (const text of ['-1', '1,555', 'abc', '1,2,3', '123456']) {
       expect(centsOf(text), text).toBeNull()
     }
+  })
+})
+
+describe('itemStatusOf', () => {
+  const none = new Set<number>()
+
+  it('takes the furthest state of the website', () => {
+    expect(itemStatusOf(item(1, { labeled: false, transfered: false }), none, none)).toBe('created')
+    expect(itemStatusOf(item(1, { transfered: false }), none, none)).toBe('labeled')
+    expect(itemStatusOf(item(1), none, none)).toBe('transfered')
+    expect(itemStatusOf(item(1, { sold: true }), none, none)).toBe('sold')
+  })
+
+  it('counts the sales and acceptances queued offline', () => {
+    expect(itemStatusOf(item(1, { transfered: false }), none, new Set([1]))).toBe('transfered')
+    expect(itemStatusOf(item(1, { transfered: false }), new Set([1]), none)).toBe('sold')
+  })
+})
+
+describe('itemMatches', () => {
+  const game = item(211, { seller: 7, name: 'Carcassonne', publisher: 'Hans im Glück' })
+
+  it('finds seller, number, code, title, publisher and price, case ignored', () => {
+    for (const search of ['', 'Ada', '7', '211', 'i211', 'carc', 'glück', '5,00']) {
+      expect(itemMatches(game, 'Ada Lovelace', search, '5,00 €'), search).toBe(true)
+    }
+    expect(itemMatches(game, 'Ada Lovelace', 'Catan', '5,00 €')).toBe(false)
   })
 })
