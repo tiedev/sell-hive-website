@@ -86,7 +86,7 @@ async function refresh(): Promise<void> {
   </div>
 
   <div class="mb-2">
-    <input v-model="search" type="search" class="form-control search-input" placeholder="Suchen"
+    <input v-model="search" type="search" class="form-control code-input search-input" placeholder="Suchen"
            autocomplete="off" spellcheck="false" aria-label="Spiele suchen">
   </div>
   <div v-if="message" class="alert alert-danger py-2">{{ message }}</div>
