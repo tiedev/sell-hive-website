@@ -1,0 +1,4 @@
+/node_modules
+# web app copied in by scripts/package-cashpoint.ps1
+/app
+/out

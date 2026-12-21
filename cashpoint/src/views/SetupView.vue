@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { HttpError, UnreachableError } from '../api'
-import { formatTime } from '../format'
+import { defaultSiteUrl, formatTime } from '../format'
 import { register, saveConnection, saveForcedOffline } from '../state'
 
 const emit = defineEmits<{ done: [] }>()
 
-const url = ref(register.connection?.url ?? '')
+const url = ref(register.connection?.url ?? defaultSiteUrl())
 const secret = ref(register.connection?.secret ?? '')
 const showSecret = ref(false)
 const busy = ref(false)
