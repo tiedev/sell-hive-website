@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { HttpError } from '../api'
 import CodeScanner from '../components/CodeScanner.vue'
+import IconLabel from '../components/IconLabel.vue'
 import { acceptStateOf, idOfCode, sellerMatches, transferResultTexts, type AcceptState } from '../cart'
 import { formatPrice } from '../format'
 import { register } from '../state'
@@ -170,7 +171,7 @@ function nextSeller() {
       <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'"
               title="Etikett eines Spiels scannen: öffnet seinen Verkäufer"
               :disabled="register.connection === null" :aria-pressed="scanning" @click="scanning = !scanning">
-        Scannen
+        <IconLabel icon="scan" label="Scannen" />
       </button>
     </div>
     <CodeScanner v-if="scanning" @code="chooseByLabel" @close="scanning = false" />

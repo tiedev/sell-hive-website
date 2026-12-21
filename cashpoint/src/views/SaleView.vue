@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { HttpError, UnreachableError } from '../api'
 import CodeScanner from '../components/CodeScanner.vue'
+import IconLabel from '../components/IconLabel.vue'
 import {
   addProblemTexts, centsOf, chargedTotal, donationQuickAmounts, idOfCode, problemOfAdd, resultTexts, totalOf,
 } from '../cart'
@@ -314,9 +315,9 @@ function nextCustomer() {
              autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="enter"
              :disabled="register.connection === null">
       <button type="submit" class="btn btn-outline-primary px-4" :disabled="register.connection === null">+</button>
-      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'"
+      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'" title="Etikett scannen"
               :disabled="register.connection === null" :aria-pressed="scanning" @click="scanning = !scanning">
-        Scannen
+        <IconLabel icon="scan" label="Scannen" />
       </button>
     </form>
     <CodeScanner v-if="scanning" @code="addCode" @close="scanning = false" />
