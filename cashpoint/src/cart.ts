@@ -180,6 +180,9 @@ export function transferProblems(transfer: LocalTransfer): number {
 }
 
 /** cent from a text in euro ("1,50", "1.5", "2"); null: no valid amount */
+/** euro: quick buttons for the donation of an item */
+export const donationQuickAmounts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20]
+
 export function centsOf(text: string): number | null {
   const normalized = text.trim().replace(',', '.')
   if (normalized === '') {

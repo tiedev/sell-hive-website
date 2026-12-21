@@ -28,6 +28,17 @@ body {
   font-size: 1.5rem;
 }
 
+/* cart: the quick buttons of the donation belong to the item row above them */
+.donation-line > td {
+  border-bottom-width: 0;
+}
+
+.donation-quick {
+  min-width: 3.25rem;
+  min-height: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* navbar: a long name of the cashpoint is shortened, the status and the menu button stay visible */
 .navbar .brand {
   min-width: 0;
