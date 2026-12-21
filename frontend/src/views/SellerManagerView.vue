@@ -11,6 +11,7 @@ import type { ItemCounts, SellerEditResult, SellerList } from '../types'
 const list = ref<SellerList | null>(null)
 const editSellerId = ref<number | null>(null)
 const pdfSellerId = ref<number | null>(null)
+const loading = ref(false)
 
 const atHome = (counts: ItemCounts) => counts.created + counts.labeled
 const total = (counts: ItemCounts) => atHome(counts) + counts.transfered + counts.sold
@@ -23,10 +24,13 @@ const sellers = computed(() =>
 )
 
 async function load(): Promise<void> {
+  loading.value = true
   try {
     list.value = await api.sellers()
   } catch {
     errorDialog()
+  } finally {
+    loading.value = false
   }
 }
 
@@ -59,7 +63,10 @@ onMounted(load)
 </script>
 
 <template>
-  <h1 class="mb-4">Verkäufer verwalten</h1>
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <h1 class="mb-0">Verkäufer verwalten</h1>
+    <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">Aktualisieren</button>
+  </div>
 
   <div class="table-responsive">
     <table class="table table-striped align-middle">
@@ -69,6 +76,7 @@ onMounted(load)
           <th>Nachname</th>
           <th>Vorname</th>
           <th>E-Mail</th>
+          <th title="Spenden / Mehrfachverkauf erlaubt">Freigaben</th>
           <th class="text-center"><AppIcon name="house" title="eingetragen / gelabelt" /></th>
           <th class="text-center"><AppIcon name="shop" title="abgegeben" /></th>
           <th class="text-center"><AppIcon name="coins" title="verkauft" /></th>
@@ -77,7 +85,6 @@ onMounted(load)
           </th>
           <th class="text-center"><AppIcon name="limit" title="Limit" /></th>
           <th class="text-center"><AppIcon name="signpost" title="Limitwunsch" /></th>
-          <th class="text-center" title="Spenden / Mehrfachverkauf erlaubt">erlaubt</th>
           <th></th>
         </tr>
       </thead>
@@ -87,6 +94,10 @@ onMounted(load)
           <td>{{ seller.last_name }}</td>
           <td>{{ seller.first_name }}</td>
           <td>{{ seller.mail }}</td>
+          <td class="text-nowrap">
+            <span v-if="seller.donation_enabled" class="badge text-bg-info me-1" title="Spenden erlaubt">Spenden</span>
+            <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
+          </td>
           <td class="text-center">{{ atHome(seller.count_items) }}</td>
           <td class="text-center">{{ seller.count_items.transfered }}</td>
           <td class="text-center">{{ seller.count_items.sold }}</td>
@@ -102,10 +113,6 @@ onMounted(load)
             </span>
           </td>
           <td class="text-center text-nowrap">
-            <span v-if="seller.donation_enabled" class="badge text-bg-info me-1" title="Spenden erlaubt">Spenden</span>
-            <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
-          </td>
-          <td class="text-center text-nowrap">
             <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Abrechnung von Verkäufer ${seller.id} (PDF)`"
                     :aria-label="`Abrechnung von Verkäufer ${seller.id} (PDF)`" :disabled="pdfSellerId !== null"
                     @click="downloadSettlement(seller.id)">
@@ -118,14 +125,13 @@ onMounted(load)
           </td>
         </tr>
         <tr v-if="list">
-          <th colspan="4"></th>
+          <th colspan="5"></th>
           <td class="text-center">{{ atHome(list.sum.items) }}</td>
           <td class="text-center">{{ list.sum.items.transfered }}</td>
           <td class="text-center">{{ list.sum.items.sold }}</td>
           <td class="text-center"><b>{{ total(list.sum.items) }}</b></td>
           <td class="text-center">{{ list.sum.limits.actual }}</td>
           <td class="text-center">{{ list.sum.limits.requested }}</td>
-          <td></td>
           <td></td>
         </tr>
       </tbody>
