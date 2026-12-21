@@ -135,24 +135,5 @@ Upload rules:
 After each run (also the dry run) the complete production build is available in `build/prod/web`,
 e.g. to check it or to upload it manually.
 
-### Moving an installation to the structure with `backend/` and `cashpoint/`
-
-Up to December 2026 the backend was in the root of the website, next to the frontend, and the cashpoint app in
-`kasse/`. As the deployment deletes nothing on the server, an existing installation is moved once by hand (FTP client
-or file manager of the hoster):
-
-1. **before** the first upload with the new structure: create the directory `backend/` and copy `config.yaml` from the
-   root into it (without it the new backend refuses to start)
-2. deploy (*Prod: Deploy*)
-3. **right after** the upload: move the directory `pdf/` with the generated PDFs into `backend/pdf/` (otherwise the
-   PDFs listed so far are not found) and delete the old backend files in the root – the new `.htaccess` of the root no
-   longer protects them, so they would be reachable directly: `index.php`, `config.php`, `config.dist.yaml`,
-   `config.dev.yaml` (if there), the directories `controller/`, `entity/`, `propel/`, `response/` (if there), `service/`, `templates/`,
-   `vendor/`, `twigcache/` and `config.yaml`
-4. delete `kasse/`; cash registers that use the browser version open `https://<website>/cashpoint/` from now on
-   (same origin, so their setup and offline data stay)
-5. the scheduled job (`DELETE /backend/seller/limit`) and the cashpoints keep their addresses: the paths of the REST
-   API did not change; only the API documentation moved to `/backend/api`
-
 The deployment does not change the production database: setting it up and schema changes are described in
 [Database in production](backend/README.md#database-in-production).
