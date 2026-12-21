@@ -1,21 +1,20 @@
-# the REST API lies in the directory backend/ of the website (the frontend in the directory above, the cashpoint app
-# in cashpoint/): everything below backend/ that is no file goes to index.php, its routes start with /backend
+# REST API in the directory backend/ of the website (the frontend in the directory above, the cashpoint app in
+# cashpoint/): its routes start with /backend. Delivered are only the REST API (index.php) and the generated PDFs
+# (pdf/<secret of the seller>/*.pdf); the root .htaccess (frontend/public/.htaccess) applies here as well.
 DirectoryIndex index.php
 
 RewriteEngine on
 
+# code, configuration and caches of the backend: never delivered (403)
+RewriteRule ^(controller|entity|propel|service|templates|vendor|twigcache)(/|$) - [F]
+RewriteRule ^config(\.dist|\.dev)?\.(php|yaml)$ - [F]
+# hidden files (e.g. .htaccess, .gitignore)
+RewriteRule (^|/)\. - [F]
+# no directory listing of the PDFs: the name of the directory of a seller is its secret, only its PDFs are delivered
+# (also where the web server lists directories)
+RewriteRule ^pdf(/[^/]*)?/?$ - [F]
+
+# everything else that is no file or directory goes to the REST API
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule . index.php [L]
-
-# restrict folders for public access
-RedirectMatch 403 /controller/.*$
-RedirectMatch 403 /entity/.*$
-RedirectMatch 403 /propel/.*$
-RedirectMatch 403 /response/.*$
-RedirectMatch 403 /service/.*$
-RedirectMatch 403 /templates/.*$
-RedirectMatch 403 /vendor/.*$
-RedirectMatch 403 /config.dist.yaml$
-RedirectMatch 403 /config.dev.yaml$
-RedirectMatch 403 /config.yaml$
