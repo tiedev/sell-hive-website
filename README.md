@@ -125,7 +125,14 @@ each sale and acceptance).
 - Switching to another website or cashpoint and deleting the data of the device are refused while sales or
   acceptances are queued.
 
-Setting up the app by a QR code from the page *Kassen* is not implemented yet.
+**Setup by QR code**: on the page *Kassen* the button with the QR icon of a cashpoint shows a QR code with JSON,
+`{"type":"sell-hive-cashpoint","url":"<address of the backend>","secret":"<secret of the cashpoint>"}`, the address of
+the backend (directory of the REST API) also shown below the QR code: in production the address of the website; the
+dev server of the frontend proxies the API, so compose.yaml gives it `VITE_BACKEND_PUBLIC_URL`
+(`http://localhost:8080`). On the page
+*Einstellungen* of the app, *QR-Code scannen* reads it and fills in address and secret (values already entered are
+replaced without asking); *Verbinden* connects as usual. The QR code contains the secret: show it only to the cash
+registers.
 
 ### Card payments with SumUp (optional)
 
@@ -402,6 +409,7 @@ Electron into a Windows program (`cashpoint/desktop/`).
 | `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales, acceptances            |
 | `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
 | `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
+| `src/setupCode.ts`             | QR code of the page *Kassen* for the setup (address and secret as JSON)         |
 | `src/views/`                   | *Annahme*, *Suche*, *Verkauf* (selling, card payment), *Verlauf*, *Einstellungen* |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
 | `desktop/main.cjs`             | Windows program: window, scheme `app://` for the web app, camera permission      |

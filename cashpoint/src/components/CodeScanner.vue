@@ -3,6 +3,8 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { codeOfScan, decode, ScanFilter } from '../scanner'
 
+/** raw: the text of the code as it is (e.g. JSON of a QR code), otherwise the code of an item (codeOfScan) */
+const props = defineProps<{ raw?: boolean }>()
 const emit = defineEmits<{ code: [code: string]; close: [] }>()
 
 /** pause between two reads of the camera image (ms) */
@@ -89,7 +91,7 @@ async function read() {
       const context = canvas.getContext('2d', { willReadFrequently: true })!
       context.drawImage(element, 0, 0)
       for (const text of await decode(context.getImageData(0, 0, canvas.width, canvas.height))) {
-        const code = codeOfScan(text)
+        const code = props.raw ? text.trim() : codeOfScan(text)
         if (code !== '' && filter.accept(code, Date.now())) {
           signal()
           emit('code', code)
@@ -132,7 +134,10 @@ function signal() {
       <div v-if="starting" class="position-absolute top-50 start-50 translate-middle text-white">Kamera startet …</div>
     </div>
     <div v-if="problem" class="alert alert-danger py-2 mt-2 mb-0">{{ problem }}</div>
-    <div v-else class="form-text">Strichcode oder QR-Code des Etiketts vor die Kamera halten.</div>
+    <div v-else class="form-text">
+      {{ raw ? 'QR-Code der Kasse (Seite „Kassen“ der Website) vor die Kamera halten.'
+        : 'Strichcode oder QR-Code des Etiketts vor die Kamera halten.' }}
+    </div>
   </div>
 </template>
 
