@@ -383,12 +383,12 @@ function nextCustomer() {
     <div class="row g-2">
       <div class="col">
         <button type="button" class="btn btn-success btn-pay w-100" :disabled="!canPay" @click="payCash">
-          <IconLabel icon="cash" :label="register.online ? 'Bar' : 'Bar (offline)'" :size="26" keep-text />
+          <IconLabel icon="cash" :label="register.online ? 'Manuel' : 'Manuel (offline)'" :size="26" keep-text />
         </button>
       </div>
       <div v-if="register.cardPayment" class="col">
         <button type="button" class="btn btn-primary btn-pay w-100" :disabled="!canPay" @click="payCard">
-          <IconLabel icon="card" label="Karte" :size="26" keep-text />
+          <IconLabel icon="card" label="SumUp" :size="26" keep-text />
         </button>
       </div>
     </div>
