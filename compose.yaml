@@ -41,6 +41,8 @@ services:
       - ./frontend:/frontend
     environment:
       BACKEND_URL: http://app:80
+      # address of the backend for the browser (QR code of the cashpoint app on the page "Kassen")
+      VITE_BACKEND_PUBLIC_URL: http://localhost:${APP_PORT:-8080}
       # file changes on Windows do not trigger events in the container
       VITE_POLLING: "true"
     depends_on:

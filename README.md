@@ -126,7 +126,10 @@ each sale and acceptance).
   acceptances are queued.
 
 **Setup by QR code**: on the page *Kassen* the button with the QR icon of a cashpoint shows a QR code with JSON,
-`{"type":"sell-hive-cashpoint","url":"<address of the website>","secret":"<secret of the cashpoint>"}`. On the page
+`{"type":"sell-hive-cashpoint","url":"<address of the backend>","secret":"<secret of the cashpoint>"}`, the address of
+the backend (directory of the REST API) also shown below the QR code: in production the address of the website; the
+dev server of the frontend proxies the API, so compose.yaml gives it `VITE_BACKEND_PUBLIC_URL`
+(`http://localhost:8080`). On the page
 *Einstellungen* of the app, *QR-Code scannen* reads it and fills in address and secret (values already entered are
 replaced without asking); *Verbinden* connects as usual. The QR code contains the secret: show it only to the cash
 registers.

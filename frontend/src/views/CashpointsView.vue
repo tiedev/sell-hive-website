@@ -187,7 +187,7 @@ async function copySecret(cashpoint: Cashpoint): Promise<void> {
 /** popup with the QR code of the cashpoint: the app reads address and secret from it (page "Einstellungen") */
 async function showSetupCode(cashpoint: Cashpoint): Promise<void> {
   try {
-    setupCode.value = { name: cashpoint.name, svg: await setupCodeSvg(websiteUrl, cashpoint.secret) }
+    setupCode.value = { name: cashpoint.name, svg: await setupCodeSvg(backendAddress, cashpoint.secret) }
   } catch {
     errorDialog()
   }
@@ -207,8 +207,13 @@ async function remove(cashpoint: Cashpoint): Promise<void> {
   }
 }
 
-/** address of the website as the cashpoint app needs it (it calls backend/cashpoint/... below) */
-const websiteUrl = new URL(backendUrl('.'), window.location.href).href.replace(/\/+$/, '')
+/**
+ * address of the backend as the cashpoint app needs it (it calls backend/cashpoint/... below): the directory of the
+ * REST API, in production the same as the website; the dev server proxies the API, so compose.yaml tells it the
+ * address of the 'app' container (VITE_BACKEND_PUBLIC_URL)
+ */
+const backendAddress = (import.meta.env.VITE_BACKEND_PUBLIC_URL
+  || new URL(backendUrl('.'), window.location.href).href).replace(/\/+$/, '')
 
 // --- SumUp terminals ------------------------------------------------------------------------
 
@@ -274,7 +279,7 @@ function escapeHtml(text: string): string {
     Jede Kasse meldet sich mit ihrem eigenen Schlüssel an (HTTP-Header <code>X-Cashpoint-Secret</code>). So ist bei jedem Verkauf
     bekannt, von welcher Kasse er kommt, und eine Kasse mit SumUp-Terminal kann Kartenzahlungen starten. Wer einen
     Schlüssel kennt, kann die Schnittstelle der Kasse nutzen: nach einem neuen Schlüssel muss er in der Kasse ersetzt
-    werden. In der Kassen-App werden die Adresse der Website, <code class="text-break">{{ websiteUrl }}</code>, und
+    werden. In der Kassen-App werden die Adresse, <code class="text-break">{{ backendAddress }}</code>, und
     der Schlüssel eingetragen.
   </p>
 
@@ -481,10 +486,10 @@ function escapeHtml(text: string): string {
     <div class="setup-code mx-auto mb-3" v-html="setupCode.svg"></div>
     <p class="mb-2">
       In der Kassen-App auf der Seite „Einstellungen“ <b>QR-Code scannen</b> antippen und diesen Code vor die Kamera
-      halten: Adresse der Website und Schlüssel werden eingetragen, dann <b>Verbinden</b>.
+      halten: Adresse und Schlüssel werden eingetragen, dann <b>Verbinden</b>.
     </p>
     <p class="small text-body-secondary mb-0">
-      Der Code enthält den Schlüssel der Kasse: nur den Kassen zeigen. Adresse: {{ websiteUrl }}
+      Adresse: {{ backendAddress }}
     </p>
   </BaseModal>
 </template>
