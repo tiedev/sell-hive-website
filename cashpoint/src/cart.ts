@@ -193,3 +193,38 @@ export function centsOf(text: string): number | null {
   }
   return Math.round(Number(normalized) * 100)
 }
+
+// --- search of the items (page "Suche") -------------------------------------------------------------------
+
+/** progress of an item on this device; sold and accepted while offline count */
+export type ItemStatus = 'created' | 'labeled' | 'transfered' | 'sold'
+
+export function itemStatusOf(item: Item, queuedSold: Set<number>, queuedAccepted: Set<number>): ItemStatus {
+  if (item.sold || queuedSold.has(item.id)) {
+    return 'sold'
+  }
+  if (isAcceptedHere(item, queuedAccepted)) {
+    return 'transfered'
+  }
+  return item.labeled ? 'labeled' : 'created'
+}
+
+/** the states in the order they are reached (sorting by status) */
+export const itemStatusOrder: ItemStatus[] = ['created', 'labeled', 'transfered', 'sold']
+
+export const itemStatusTexts: Record<ItemStatus, { text: string; css: string }> = {
+  created: { text: 'eingetragen', css: 'text-bg-light border' },
+  labeled: { text: 'etikettiert', css: 'text-bg-secondary' },
+  transfered: { text: 'abgegeben', css: 'text-bg-primary' },
+  sold: { text: 'verkauft', css: 'text-bg-success' },
+}
+
+/** the item matches the search: part of seller number, seller name, item number or code, title, publisher or price */
+export function itemMatches(item: Item, sellerName: string, search: string, price: string): boolean {
+  const text = search.trim().toLowerCase()
+  if (text === '') {
+    return true
+  }
+  return [item.seller, sellerName, item.id, item.barcode_id, item.name, item.publisher, price]
+    .some((value) => String(value ?? '').toLowerCase().includes(text))
+}

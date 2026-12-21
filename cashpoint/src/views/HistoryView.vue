@@ -71,7 +71,7 @@ async function sendNow() {
     </div>
   </div>
   <p v-if="register.queuedCount && register.forcedOffline" class="text-body-secondary small">
-    Der Offline-Modus ist manuell eingeschaltet (Einrichtung): Verkäufe und Annahmen werden erst danach gesendet.
+    Der Offline-Modus ist manuell eingeschaltet (Einstellungen): Verkäufe und Annahmen werden erst danach gesendet.
   </p>
 
   <ul class="nav nav-tabs mb-3">

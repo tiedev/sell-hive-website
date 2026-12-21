@@ -95,7 +95,7 @@ each sale and acceptance).
 - **Selling**: scan or type the code of the label (`I211`, the prefix letter is optional), donation per item if the
   item accepts one, then *Bar* (amount to charge and change) or *Karte* (SumUp Solo of the cashpoint, see *Card
   payments with SumUp*; only online). A barcode scanner that types like a keyboard works in the code field.
-- **Scanning with the camera** (button *Scannen* on the pages *Kasse* and *Annahme*): the camera reads the barcode
+- **Scanning with the camera** (button *Scannen* on the pages *Verkauf* and *Annahme*): the camera reads the barcode
   (Code 39) of the labels, or a QR code with the same text, continuously; each label counts once while it stays in
   front of the camera (beep and vibration). At the acceptance a scanned label opens its seller. The decoder (ZXing as
   WebAssembly, `zxing-wasm`) is part of the app, the same in the browser and on Android, and works offline. The
@@ -105,6 +105,9 @@ each sale and acceptance).
   accepted, not sold) are all selected; items the seller did not bring are deselected, then *Spiele annehmen*
   (`confirm/transfer` of the selected items). Only accepted items cost a listing fee (see *Fees*). Items without
   label according to the website are marked.
+- **Search** (page *Suche*): all items of the device, searched by seller (number or name), item number or code,
+  title, publisher or price, sortable by column, with their status (sales and acceptances queued offline count);
+  the seller number shows the name as tooltip. *Aktualisieren* downloads the data again (online only).
 - **Online** every sale goes directly to the website (`confirm/sold` with `client_sale_id`); the answer tells which
   items were sold, items not sold are listed and not charged. The data is downloaded again every 3 minutes and when an
   unknown code is scanned.
@@ -112,7 +115,7 @@ each sale and acceptance).
   itself. Cash sales are then checked with the data on the device (an item sold offline counts as sold) and queued.
   Every 15 seconds the app asks the website; as soon as it answers, the queued sales are sent (with `client_sale_id`
   and `sold_at`) and the app is online again. Items sold meanwhile at another cashpoint are shown as conflict in the
-  history. The offline mode can also be switched on by hand (page *Einrichtung*), e.g. on a very slow connection.
+  history. The offline mode can also be switched on by hand (page *Einstellungen*), e.g. on a very slow connection.
 - **Card payment**: the app starts the payment, shows "Bitte am Terminal bezahlen" and asks for the status every
   2 seconds until it is decided; it can be cancelled. If the connection breaks during a payment, the app keeps asking
   (the result must not get lost) and does not switch to cash.
@@ -396,7 +399,7 @@ with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/a
 | `src/store.ts`                 | storage on the device (IndexedDB): items, sellers, sales, acceptances            |
 | `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
 | `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
-| `src/views/`                   | *Kasse* (selling, card payment), *Annahme*, *Verlauf*, *Einrichtung*            |
+| `src/views/`                   | *Annahme*, *Suche*, *Verkauf* (selling, card payment), *Verlauf*, *Einstellungen* |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
 
 The container `cashpoint` runs the Vite dev server on http://localhost:5174. It has no proxy: the app calls the
