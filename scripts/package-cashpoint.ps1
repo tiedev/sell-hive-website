@@ -1,12 +1,14 @@
 # Packages of the cashpoint app, built in Docker containers (nothing else to install):
 #   1. web app (vite build) and Capacitor sync into the Android project
-#   2. APK for Android (Gradle, signed with the key in cashpoint/signing - generated on the first run)
+#   2. APK for Android (to install directly) and AAB (Android App Bundle, for the Google Play Console), Gradle,
+#      signed with the key in cashpoint/signing - generated on the first run (for Play: the upload key)
 #   3. EXE for Windows (Electron, NSIS installer)
-# Result: cashpoint/release/sell-hive-kasse-<version>.apk and .exe; version 1.0.<number of commits>
+# Result: cashpoint/release/sell-hive-kasse-<version>.apk, .aab and .exe; version 1.0.<number of commits>
 #
 # The first run takes a while (Android SDK, Gradle and Electron are downloaded into Docker volumes).
 #
 # usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-cashpoint.ps1 [-SkipApk] [-SkipExe]
+#   -SkipApk  no APK and AAB, -SkipExe  no EXE
 
 param(
     [switch] $SkipApk,
@@ -97,10 +99,10 @@ if (-not $SkipApk) {
     $env:CASHPOINT_KEY_ALIAS = $values['alias']
     $env:CASHPOINT_KEYSTORE_PASSWORD = $values['password']
 
-    Invoke-Step 'APK (Gradle assembleRelease)' {
+    Invoke-Step 'APK and AAB (Gradle assembleRelease bundleRelease)' {
         docker compose --profile package run --rm --build -T `
             -e CASHPOINT_KEYSTORE -e CASHPOINT_KEY_ALIAS -e CASHPOINT_KEYSTORE_PASSWORD cashpoint-android `
-            sh ./gradlew --no-daemon -q assembleRelease "-PcashpointVersionCode=$count" "-PcashpointVersionName=$version"
+            sh ./gradlew --no-daemon -q assembleRelease bundleRelease "-PcashpointVersionCode=$count" "-PcashpointVersionName=$version"
     }
     Remove-Item Env:CASHPOINT_KEYSTORE_PASSWORD
 
@@ -109,6 +111,12 @@ if (-not $SkipApk) {
         Stop-Packaging 'Gradle produced no app-release.apk'
     }
     Copy-Item $apk (Join-Path $release "sell-hive-kasse-$version.apk") -Force
+
+    $aab = Join-Path $cashpoint 'android\app\build\outputs\bundle\release\app-release.aab'
+    if (-not (Test-Path $aab)) {
+        Stop-Packaging 'Gradle produced no app-release.aab'
+    }
+    Copy-Item $aab (Join-Path $release "sell-hive-kasse-$version.aab") -Force
 }
 
 # --- 3. EXE ------------------------------------------------------------------------------------

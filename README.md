@@ -435,12 +435,13 @@ The run configuration **Package: Cashpoint App** (`scripts/package-cashpoint.ps1
 `-SkipExe` to build only one) builds both packages in Docker, nothing else needs to be installed:
 
 1. web app (`npm run build`) and `npx cap sync android` (container `cashpoint`)
-2. **APK**: Gradle `assembleRelease` (container `cashpoint-android`, JDK and Android SDK, `docker/android`)
+2. **APK** and **AAB**: Gradle `assembleRelease bundleRelease` (container `cashpoint-android`, JDK and Android SDK,
+   `docker/android`); the APK to install directly, the AAB (Android App Bundle) for the Google Play Console
 3. **EXE**: the web app copied into `cashpoint/desktop/app`, Electron and electron-builder (container
    `cashpoint-desktop`, image `electronuserland/builder:wine`): a one-click installer for the user (no admin rights),
    with a start menu entry
 
-Result: `cashpoint/release/sell-hive-kasse-<version>.apk` and `.exe` (not versioned), version `1.0.<number of
+Result: `cashpoint/release/sell-hive-kasse-<version>.apk`, `.aab` and `.exe` (not versioned), version `1.0.<number of
 commits>` (Android needs a higher version code for an update). The first run takes a while (Android SDK, Gradle and
 Electron are kept in Docker volumes for the next runs). The packages are distributed by hand (they are not uploaded
 by the deployment).
@@ -448,6 +449,13 @@ by the deployment).
 - **signing key of the APK**: created on the first run in `cashpoint/signing/` (`release.jks` and
   `keystore.properties` with alias and password; not versioned). **Keep a backup**: Android installs an update only
   if it is signed with the same key, otherwise the app has to be uninstalled first, which deletes its offline data
+- **Google Play**: upload the AAB in the Play Console (new apps only as AAB, not APK). Use *Play App Signing*:
+  Google signs the app for the devices, the key in `cashpoint/signing/` is the *upload key* (if it is lost, the
+  upload key can be reset in the Play Console). Every upload needs a higher version code: commit before packaging
+  (a second package of the same commit has the same version and is refused). For the cash registers of the
+  organizer the track *Interner Test* is enough (up to 100 testers by e-mail address, almost no review); a public
+  release needs the store listing, a privacy policy URL (the app uses the camera), the data safety form and the
+  content rating, for a new personal developer account also a closed test (12 testers, 14 days)
 - the EXE is not signed: Windows SmartScreen warns on the first start (*Weitere Informationen › Trotzdem
   ausführen*)
 - the Windows program serves the web app from its own secure scheme `app://kasse/` (not `file://`): offline storage
