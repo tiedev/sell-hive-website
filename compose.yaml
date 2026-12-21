@@ -20,7 +20,7 @@ services:
       DB_USER: ${DB_USER:-sellhive}
       DB_PASSWORD: ${DB_PASSWORD:-sellhive}
       DB_CONNECTION_CLASS: ${DB_CONNECTION_CLASS:-Propel\Runtime\Connection\DebugPDO}
-      # Xdebug: 'debug' (connects to IntelliJ for requests with XDEBUG_TRIGGER, see README) or 'off'
+      # Xdebug: 'debug' (connects to IntelliJ for requests with XDEBUG_TRIGGER, see backend/README.md) or 'off'
       XDEBUG_MODE: ${XDEBUG_MODE:-debug}
       # name of the server configuration in IntelliJ (Settings > PHP > Servers), used for the path mapping
       PHP_IDE_CONFIG: serverName=sell-hive
