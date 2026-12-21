@@ -2,7 +2,9 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { HttpError, UnreachableError } from '../api'
 import CodeScanner from '../components/CodeScanner.vue'
-import { addProblemTexts, centsOf, chargedTotal, idOfCode, problemOfAdd, resultTexts, totalOf } from '../cart'
+import {
+  addProblemTexts, centsOf, chargedTotal, donationQuickAmounts, idOfCode, problemOfAdd, resultTexts, totalOf,
+} from '../cart'
 import { formatPrice } from '../format'
 import { register } from '../state'
 import type { LocalSale, Payment, SaleLine, SaleResult } from '../types'
@@ -116,6 +118,12 @@ function removeLine(index: number) {
 
 function acceptsDonation(line: SaleLine): boolean {
   return register.catalog.item(line.id)?.donation === true
+}
+
+/** quick button: sets the donation of the line to whole euros, a second tap on the chosen amount removes it */
+function chooseDonation(index: number, euros: number) {
+  donationTexts.value[index] = donations.value[index] === euros * 100 ? '' : String(euros)
+  focusCode()
 }
 
 async function payCash() {
@@ -328,23 +336,38 @@ function nextCustomer() {
           <tr v-if="cart.length === 0">
             <td colspan="4" class="text-body-secondary">Artikel scannen oder Code eingeben.</td>
           </tr>
-          <tr v-for="(line, index) in cart" :key="index" :class="{ 'table-danger': lineProblems[index] }">
-            <td>
-              <div><span class="text-body-secondary me-1">{{ line.barcodeId }}</span>{{ line.name }}</div>
-              <div class="small text-body-secondary">{{ line.sellerName }}</div>
-              <div v-if="lineProblems[index]" class="small text-danger">{{ lineProblems[index] }}</div>
-            </td>
-            <td class="text-end amount">{{ formatPrice(line.price) }}</td>
-            <td class="text-end" style="width: 7rem">
-              <input v-if="acceptsDonation(line)" v-model="donationTexts[index]" type="text" inputmode="decimal"
-                     class="form-control form-control-sm text-end" placeholder="0,00" aria-label="Spende in Euro"
-                     :class="{ 'is-invalid': donations[index] === null }">
-            </td>
-            <td class="text-end">
-              <button type="button" class="btn btn-sm btn-outline-secondary" title="entfernen" aria-label="entfernen"
-                      @click="removeLine(index)">✕</button>
-            </td>
-          </tr>
+          <template v-for="(line, index) in cart" :key="index">
+            <tr :class="{ 'table-danger': lineProblems[index], 'donation-line': acceptsDonation(line) }">
+              <td>
+                <div><span class="text-body-secondary me-1">{{ line.barcodeId }}</span>{{ line.name }}</div>
+                <div class="small text-body-secondary">{{ line.sellerName }}</div>
+                <div v-if="lineProblems[index]" class="small text-danger">{{ lineProblems[index] }}</div>
+              </td>
+              <td class="text-end amount">{{ formatPrice(line.price) }}</td>
+              <td class="text-end" style="width: 7rem">
+                <input v-if="acceptsDonation(line)" v-model="donationTexts[index]" type="text" inputmode="decimal"
+                       class="form-control form-control-sm text-end" placeholder="0,00" aria-label="Spende in Euro"
+                       :class="{ 'is-invalid': donations[index] === null }">
+              </td>
+              <td class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary" title="entfernen" aria-label="entfernen"
+                        @click="removeLine(index)">✕</button>
+              </td>
+            </tr>
+            <tr v-if="acceptsDonation(line)" :class="{ 'table-danger': lineProblems[index] }">
+              <td colspan="4" class="pt-0">
+                <div class="d-flex flex-wrap gap-1" role="group" :aria-label="`Spende für ${line.barcodeId}`">
+                  <button v-for="euros in donationQuickAmounts" :key="euros" type="button"
+                          class="btn btn-sm donation-quick"
+                          :class="donations[index] === euros * 100 ? 'btn-info' : 'btn-outline-info'"
+                          :aria-pressed="donations[index] === euros * 100" :title="`${euros} € Spende`"
+                          @click="chooseDonation(index, euros)">
+                    {{ euros }} €
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
     </div>
