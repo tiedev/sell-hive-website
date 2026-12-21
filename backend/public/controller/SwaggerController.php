@@ -47,7 +47,7 @@ use Slim\Routing\RouteContext;
  * @OA\Tag(name="seller", description="registration of sellers, their limit of items, management of sellers (admin)")
  * @OA\Tag(name="item", description="items (board games) of the logged in seller, all items (admin)")
  * @OA\Tag(name="pdf", description="labels and item list of the logged in seller as PDF, print settings of the labels")
- * @OA\Tag(name="fee", description="fee rules (admin) and settlement of the logged in seller: the listing fee is due for every item, the sale fee only for sold items; per type, the fee of an item is the sum of all rules of this type whose price range (over price_from up to price_to) contains its price, rounded to full cent. Details and example: README, section Fees.")
+ * @OA\Tag(name="fee", description="fee rules (admin) and settlement of the logged in seller: the listing fee is due for every item, the sale fee only for sold items; per type, the fee of an item is the sum of all rules of this type whose price range (over price_from up to price_to) contains its price, rounded to full cent. Details and example: backend/README.md, section Fees.")
  * @OA\Tag(name="sales", description="sales log: reports of sold items by the cashpoint, the SEPA credit transfer of the payouts and the settlement PDF of the sellers (admin)")
  * @OA\Tag(name="configuration", description="settings for the frontend")
  * @OA\Tag(name="settings", description="settings managed by the admin on the page Einstellungen, stored in the database table config; a setting never saved has its default value")
