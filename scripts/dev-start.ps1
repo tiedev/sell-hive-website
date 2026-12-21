@@ -48,13 +48,15 @@ if ([int]"$tableCount".Trim() -eq 0) {
 }
 
 # --- open pages -------------------------------------------------------------------
-$frontendPort = if ($env:FRONTEND_PORT) { $env:FRONTEND_PORT } else { '5173' }
-$appPort     = if ($env:APP_PORT)     { $env:APP_PORT }     else { '8080' }
-$mailpitPort = if ($env:MAILPIT_PORT) { $env:MAILPIT_PORT } else { '8025' }
-$pmaPort     = if ($env:PMA_PORT)     { $env:PMA_PORT }     else { '8081' }
+$frontendPort  = if ($env:FRONTEND_PORT)  { $env:FRONTEND_PORT }  else { '5173' }
+$cashpointPort = if ($env:CASHPOINT_PORT) { $env:CASHPOINT_PORT } else { '5174' }
+$appPort       = if ($env:APP_PORT)       { $env:APP_PORT }       else { '8080' }
+$mailpitPort   = if ($env:MAILPIT_PORT)   { $env:MAILPIT_PORT }   else { '8025' }
+$pmaPort       = if ($env:PMA_PORT)       { $env:PMA_PORT }       else { '8081' }
 
 $pages = [ordered]@{
     'Website'    = "http://localhost:$frontendPort"
+    'Cashpoint'  = "http://localhost:$cashpointPort"
     'API docs'   = "http://localhost:$appPort/api"
     'Mailpit'    = "http://localhost:$mailpitPort"
     'phpMyAdmin' = "http://localhost:$pmaPort"
@@ -67,4 +69,4 @@ foreach ($page in $pages.GetEnumerator()) {
 }
 Write-Host "`nAdmin login: mail 'admin', password 'admin'"
 Write-Host "Live logs:   docker compose logs -f app   (or run configuration 'Local: Logs')"
-Write-Host "Frontend:    the dev server installs its npm packages on the first start - the website may need a minute"
+Write-Host "Frontend:    the dev servers install their npm packages on the first start - website and cashpoint may need a minute"
