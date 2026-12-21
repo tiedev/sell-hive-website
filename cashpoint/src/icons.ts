@@ -33,6 +33,24 @@ export const icons = {
       + '<rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M21 14v.01"/>'
       + '<path d="M14 21h.01"/><path d="M17.5 21H21v-3.5"/>',
   },
+  // put the item of the typed code into the cart
+  cartAdd: {
+    color: undefined,
+    svg: '<path d="M2 3h2.5l2.4 11.2a1.5 1.5 0 0 0 1.5 1.3h8.7a1.5 1.5 0 0 0 1.5-1.2L20.5 7H5.4"/>'
+      + '<circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/><path d="M13 8.5v4.5"/><path d="M10.75 10.75h4.5"/>',
+  },
+  // pay in cash: banknote
+  cash: {
+    color: undefined,
+    svg: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4"/>'
+      + '<path d="M18 10v4"/>',
+  },
+  // pay by card: card terminal (SumUp Solo, stylized) with display and contactless waves
+  card: {
+    color: undefined,
+    svg: '<rect x="4" y="2.5" width="16" height="19" rx="4"/><rect x="7.5" y="6" width="9" height="6.5" rx="1"/>'
+      + '<path d="M10.5 15.5a2 2 0 0 1 0 3"/><path d="M13.5 14.5a3.5 3.5 0 0 1 0 5"/>',
+  },
   // delete the data of the device: dustbin
   trash: {
     color: undefined,
