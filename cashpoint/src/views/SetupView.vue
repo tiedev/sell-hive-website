@@ -130,9 +130,11 @@ async function clearData() {
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn" :class="scanning ? 'btn-primary' : 'btn-outline-primary'" title="QR-Code scannen"
                 :disabled="busy" :aria-pressed="scanning" @click="scanning = !scanning">
-          <IconLabel icon="qr" label="QR-Code scannen" />
+          <IconLabel icon="qr" label="QR-Code scannen" keep-text />
         </button>
-        <button type="submit" class="btn btn-primary" :disabled="busy">Verbinden</button>
+        <button type="submit" class="btn btn-primary" :disabled="busy">
+          <IconLabel icon="connect" label="Verbinden" keep-text />
+        </button>
       </div>
     </form>
     <CodeScanner v-if="scanning" raw class="mt-3" @code="onSetupCode" @close="scanning = false" />
@@ -149,10 +151,10 @@ async function clearData() {
       <div class="d-flex flex-wrap gap-2 mb-3">
         <button type="button" class="btn btn-outline-primary" :disabled="busy || register.forcedOffline" title="Jetzt neu laden"
                 @click="reload">
-          <IconLabel icon="refresh" label="Jetzt neu laden" />
+          <IconLabel icon="refresh" label="Jetzt neu laden" keep-text />
         </button>
         <button type="button" class="btn btn-outline-danger" title="Daten löschen" :disabled="busy" @click="clearData">
-          <IconLabel icon="trash" label="Daten löschen" />
+          <IconLabel icon="trash" label="Daten löschen" keep-text />
         </button>
       </div>
 

@@ -16,6 +16,11 @@ export const icons = {
     svg: '<path d="M4 12a8 8 0 0 1 13.66-5.66L20 8.5"/><path d="M20 3.5v5h-5"/>'
       + '<path d="M20 12a8 8 0 0 1-13.66 5.66L4 15.5"/><path d="M4 20.5v-5h5"/>',
   },
+  // connect to the website: plug
+  connect: {
+    color: undefined,
+    svg: '<path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
+  },
   // secret of the cashpoint: show / hide
   eye: {
     color: undefined,
