@@ -16,13 +16,17 @@ RUN pecl install xdebug \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-# the project is mounted to /app, the backend (composer.json, public/) is in /app/backend;
-# serve /app/backend/public, allow .htaccess (rewrite rules + access restrictions)
-ENV APACHE_DOCUMENT_ROOT=/app/backend/public
+# the project is mounted to /app, the backend (composer.json, public/) is in /app/backend.
+# As on the web server, the REST API is the directory backend/ of the website: the document root /var/www/site
+# only holds the link backend -> /app/backend/public ('/' leads to the API documentation, the frontend has its own
+# dev server); .htaccess is allowed (rewrite rules + access restrictions)
 RUN a2enmod rewrite \
-    && sed -ri 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
-    && sed -ri 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
-    && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf
+    && mkdir -p /var/www/site \
+    && ln -s /app/backend/public /var/www/site/backend \
+    && sed -ri 's!/var/www/html!/var/www/site!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf \
+    && printf 'RedirectMatch 302 ^/$ /backend/api\n' > /etc/apache2/conf-available/zz-sell-hive.conf \
+    && a2enconf zz-sell-hive
 
 COPY php.ini /usr/local/etc/php/conf.d/zz-sell-hive.ini
 COPY xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini

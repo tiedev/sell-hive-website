@@ -1,5 +1,5 @@
 #!/bin/sh
-# Uploads /src (= build/prod/backend/public) to the web server via FTP(S).
+# Uploads /src (= build/prod/web: frontend, backend/, cashpoint/) to the web server via FTP(S).
 # Runs in the 'ftp-upload' container, called by scripts/deploy-prod.ps1.
 #
 # Configuration (from .env.prod, see compose.yaml):
@@ -7,7 +7,8 @@
 #
 # Only new and changed files are uploaded, nothing is deleted on the server.
 # Never uploaded / never touched on the server:
-#   config.yaml, config.dev.yaml, pdf/, twigcache/, propel/sql/, propel/diff/
+#   backend/config.yaml, backend/config.dev.yaml, backend/pdf/, backend/twigcache/, backend/propel/sql/,
+#   backend/propel/diff/
 #
 # usage: sh /ftp-upload.sh [--dry-run]
 
@@ -36,12 +37,12 @@ echo 'checking connection ...';
 cls -1 > /dev/null;
 echo 'connected.';
 mirror --reverse --verbose --no-perms --parallel=4 $DRY_RUN \
-    --exclude '^config\.yaml\$' \
-    --exclude '^config\.dev\.yaml\$' \
-    --exclude '^pdf/' \
-    --exclude '^twigcache/' \
-    --exclude '^propel/sql/' \
-    --exclude '^propel/diff/' \
+    --exclude '^backend/config\.yaml\$' \
+    --exclude '^backend/config\.dev\.yaml\$' \
+    --exclude '^backend/pdf/' \
+    --exclude '^backend/twigcache/' \
+    --exclude '^backend/propel/sql/' \
+    --exclude '^backend/propel/diff/' \
     /src '$FTP_REMOTE_DIR';
 bye
 "

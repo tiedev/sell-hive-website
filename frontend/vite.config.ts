@@ -11,12 +11,10 @@ export default defineConfig({
   base: './',
   server: {
     port: 5173,
-    // the browser only talks to the dev server: same origin, so the PHP session cookie just works
+    // the browser only talks to the dev server: same origin, so the PHP session cookie just works; as on the web
+    // server, everything of the backend (REST API, API docs, generated PDFs) is below /backend
     proxy: {
       '/backend': backend,
-      '/pdf': backend,
-      '/swagger.json': backend,
-      '/api': backend,
     },
     // file change events do not reach a Docker container from the Windows file system
     watch: process.env.VITE_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,

@@ -1,0 +1,3 @@
+# root of the website: the frontend (index.html, static files, hash URLs like #/items, so no rewriting);
+# the REST API is in backend/ (own .htaccess), the cashpoint app in cashpoint/
+DirectoryIndex index.html

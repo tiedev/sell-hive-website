@@ -13,7 +13,7 @@ export function formatTime(timestamp: number): string {
 }
 
 /**
- * address of the website to fill in at the setup: the build for the website (/kasse/, see compose service
+ * address of the website to fill in at the setup: the build for the website (/cashpoint/, see compose service
  * cashpoint-build) sets VITE_SITE_URL to '..', relative to the page; empty for the Android and Windows app
  */
 export function defaultSiteUrl(configured: string | undefined = import.meta.env.VITE_SITE_URL, page = location.href): string {

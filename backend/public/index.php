@@ -72,15 +72,15 @@ $app->add(function ($request, $handler) {
         ->withHeader('Access-Control-Max-Age', '600');
 });
 
-// The user interface is a separate JavaScript application (frontend/), this is only the REST API.
-// Where the frontend is deployed next to it, its index.html is delivered for '/' (see .htaccess),
-// otherwise (e.g. the 'app' container in development) '/' leads to the API documentation.
-$app->get('/', fn($request, $response) => $response->withHeader('Location', 'api')->withStatus(302));
+// The user interface is a separate JavaScript application (frontend/), this is only the REST API. It lies in the
+// directory backend/ of the website (the frontend in the directory above), so all its routes start with /backend;
+// the directory itself leads to the API documentation.
+$app->get('/backend/', fn($request, $response) => $response->withHeader('Location', 'api')->withStatus(302));
 
 // === Swagger ===
-$app->get('/api', SwaggerController::class . ':show');
+$app->get('/backend/api', SwaggerController::class . ':show');
 
-$app->get('/swagger.json', SwaggerController::class . ':config');
+$app->get('/backend/swagger.json', SwaggerController::class . ':config');
 
 
 // === AuthController ===

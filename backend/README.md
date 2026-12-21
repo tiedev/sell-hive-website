@@ -3,7 +3,8 @@
 [← Overview](../README.md) · [Frontend](../frontend/README.md) · [Cashpoint app](../cashpoint/README.md)
 
 The backend is the REST API of the website (PHP 8.3, Slim 4, Propel, MariaDB): `/backend/...`, the API documentation
-(`/api`) and the PDFs. It is a Composer project of its own; Docker configuration (`compose.yaml`, `docker/`) and the
+(`/backend/api`) and the PDFs. On the web server it is the directory `backend/` of the website (see
+[Architecture](../README.md#architecture)), so all its routes start with `/backend`. It is a Composer project of its own; Docker configuration (`compose.yaml`, `docker/`) and the
 scripts for development and deployment (`scripts/`, `.run/`) stay in the project root (see the
 [overview](../README.md)). Paths below are relative to the project root unless stated otherwise.
 
@@ -17,15 +18,15 @@ scripts for development and deployment (`scripts/`, `.run/`) stay in the project
 | `public/propel/model/`        | Propel model classes (`Base/`, `Map/` are generated)                        |
 | `public/templates/`           | Twig templates: mails, Swagger UI page                                      |
 | `tests/`, `phpunit.xml.dist`  | PHPUnit tests; HTTP requests (`*.http`) and SoapUI project for manual tests |
-| `scripts/clean-dir.php`       | helper of the composer scripts                                              |
+| `scripts/`                    | helpers of the composer scripts (`clean-dir.php`, `relative-autoload.php`)  |
 
 ## Functions
 
 ### API documentation
 
 All endpoints of the REST API are documented with OpenAPI annotations in the controllers (`backend/public/controller/`,
-shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by Swagger UI on `<base url>/api`
-(locally http://localhost:8080/api, raw: `/swagger.json`). `<base url>` is the URL of the website including
+shared schemas in `backend/public/entity/` and `SwaggerController`) and shown by Swagger UI on `<base url>/backend/api`
+(locally http://localhost:8080/backend/api, raw: `/backend/swagger.json`). `<base url>` is the URL of the website including
 `common.basePath`. A new or changed endpoint needs its annotation, otherwise it is missing there.
 
 ### Cashpoint Connection
@@ -349,7 +350,7 @@ The configuration is merged from these files in `backend/public/`:
 2. `config.dev.yaml` – local development values (versioned), **only loaded if `APP_ENV=dev`**, which `compose.yaml` sets
 3. `config.yaml` – local overrides / production values (not versioned)
 
-For production create `config.yaml` on the server (next to `index.php`) with all `need2configure` values.
+For production create `config.yaml` on the server in `backend/` (next to `index.php`) with all `need2configure` values.
 `config.dev.yaml` is ignored there because `APP_ENV` is not set.
 
 ### Composer scripts
@@ -370,6 +371,11 @@ All build steps are composer scripts (`backend/composer.json`), run them with `d
 | `db:init`        | create all tables from `schema.xml` (drops existing tables!)         |
 
 `composer list` shows all of them with descriptions.
+
+After every autoload dump (`composer install`, `dump-autoload`, `propel:model`) `scripts/relative-autoload.php`
+(`post-autoload-dump`) makes the paths of the classes of the application relative to `public/vendor`: Composer writes
+them relative to the project root (`<vendor>/../../public/...`), but on the web server the directory `public/` is
+`backend/` of the website.
 
 ### Database configuration
 

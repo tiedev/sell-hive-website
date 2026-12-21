@@ -1,6 +1,6 @@
-# the frontend (index.html + assets, built from frontend/) is delivered as static files,
-# everything else that is no file goes to the REST API (index.php)
-DirectoryIndex index.html index.php
+# the REST API lies in the directory backend/ of the website (the frontend in the directory above, the cashpoint app
+# in cashpoint/): everything below backend/ that is no file goes to index.php, its routes start with /backend
+DirectoryIndex index.php
 
 RewriteEngine on
 
