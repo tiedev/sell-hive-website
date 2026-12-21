@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { HttpError, UnreachableError } from '../api'
+import CodeScanner from '../components/CodeScanner.vue'
 import { defaultSiteUrl, formatTime } from '../format'
+import { connectionOfSetupCode } from '../setupCode'
 import { register, saveConnection, saveForcedOffline } from '../state'
 
 const emit = defineEmits<{ done: [] }>()
@@ -11,6 +13,21 @@ const secret = ref(register.connection?.secret ?? '')
 const showSecret = ref(false)
 const busy = ref(false)
 const message = ref<{ text: string; css: string } | null>(null)
+/** the camera reads the QR code of the cashpoint (page "Kassen" of the website) */
+const scanning = ref(false)
+
+/** a scanned QR code: fills in address and secret (also over values already entered), connecting is up to the user */
+function onSetupCode(text: string) {
+  const connection = connectionOfSetupCode(text)
+  if (connection === null) {
+    message.value = { text: 'Das ist kein QR-Code einer Kasse (Seite „Kassen“ der Website).', css: 'alert-danger' }
+    return
+  }
+  url.value = connection.url
+  secret.value = connection.secret
+  scanning.value = false
+  message.value = { text: 'Adresse und Schlüssel aus dem QR-Code übernommen. Jetzt „Verbinden“ antippen.', css: 'alert-success' }
+}
 
 async function connect() {
   const connection = { url: url.value.trim().replace(/\/+$/, ''), secret: secret.value.trim() }
@@ -89,8 +106,14 @@ async function clearData() {
   <div class="mx-auto" style="max-width: 40rem">
     <h2 class="h5">Verbindung zur Website</h2>
     <p class="small text-body-secondary">
-      Die Kasse wird auf der Seite „Kassen“ der Website angelegt, dort steht auch ihr Schlüssel.
+      Die Kasse wird auf der Seite „Kassen“ der Website angelegt, dort stehen ihr Schlüssel und ein QR-Code, der
+      Adresse und Schlüssel hier einträgt.
     </p>
+    <button type="button" class="btn mb-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'" :aria-pressed="scanning"
+            @click="scanning = !scanning">
+      QR-Code scannen
+    </button>
+    <CodeScanner v-if="scanning" raw @code="onSetupCode" @close="scanning = false" />
     <form @submit.prevent="connect">
       <div class="mb-3">
         <label class="form-label" for="url">Adresse der Website</label>

@@ -82,6 +82,13 @@ export const icons = {
     color: undefined,
     svg: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/>',
   },
+  // QR code for the setup of the cashpoint app (page "Kassen")
+  qr: {
+    color: undefined,
+    svg: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>'
+      + '<rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M21 14v.01"/>'
+      + '<path d="M14 21h.01"/><path d="M17.5 21H21v-3.5"/>',
+  },
 } satisfies Record<string, { color: string | undefined; svg: string }>
 
 export type IconName = keyof typeof icons
