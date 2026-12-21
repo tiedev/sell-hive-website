@@ -42,6 +42,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         versions: [">= 7"]
+  # Windows program of the cashpoint app (Electron)
+  - package-ecosystem: "npm"
+    directory: "/cashpoint/desktop"
+    schedule:
+      interval: "weekly"
   # no Gradle updates of cashpoint/android: its versions come from Capacitor (updated with "npx cap migrate")
   # actions used in .github/workflows
   - package-ecosystem: "github-actions"

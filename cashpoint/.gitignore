@@ -1,2 +1,6 @@
 /node_modules
 /dist
+# APK and EXE of scripts/package-cashpoint.ps1
+/release
+# signing key of the APK (keep a backup: updates of the app need the same key)
+/signing

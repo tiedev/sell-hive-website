@@ -87,7 +87,9 @@ cookies, so this opens nothing else; all other endpoints send no CORS headers.
 ### Cashpoint app
 
 The cash register is an app of its own (`cashpoint/`, see *Cashpoint app (development)*): a web application that runs
-in every browser (for tests without Android device) and as Android app (Capacitor). It is set up with the address of
+in every browser (the website delivers it at `https://<website>/kasse/`, with its address filled in, see *Production
+build & deployment*), as Android app (Capacitor, APK) and as Windows program (Electron, EXE; see *Packages of the
+cashpoint app*). It is set up with the address of
 the website and the secret of its cashpoint (page *Kassen*), downloads all items and sellers and keeps them on the
 device (IndexedDB), together with its own sales and acceptances (page *Verlauf*: sums of cash and card, result of
 each sale and acceptance).
@@ -390,7 +392,8 @@ The backend would then additionally need CORS headers and a `SameSite=None` sess
 ### Cashpoint app (development)
 
 The cashpoint app (`cashpoint/`, see *Cashpoint app*) is a Vue 3 application in TypeScript like the frontend, built
-with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/android/`, an Android Studio project).
+with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/android/`, an Android Studio project),
+Electron into a Windows program (`cashpoint/desktop/`).
 
 | File / directory               | Content                                                                         |
 |--------------------------------|---------------------------------------------------------------------------------|
@@ -401,6 +404,7 @@ with Vite; Capacitor packs the build (`dist/`) into an Android app (`cashpoint/a
 | `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
 | `src/views/`                   | *Annahme*, *Suche*, *Verkauf* (selling, card payment), *Verlauf*, *Einstellungen* |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
+| `desktop/main.cjs`             | Windows program: window, scheme `app://` for the web app, camera permission      |
 
 The container `cashpoint` runs the Vite dev server on http://localhost:5174. It has no proxy: the app calls the
 website at the address entered in the app, e.g. `http://localhost:8080` (the `app` container), exactly like the
@@ -413,10 +417,10 @@ docker compose run --rm --no-deps cashpoint npm run build                       
 docker compose run --rm --no-deps cashpoint npx cap sync android                   # copy the build into the Android project
 ```
 
-Android app: needs Android Studio (with the Android SDK) on the computer, not in Docker. After `npm run build` and
-`npx cap sync android` (both above), open `cashpoint/android` in Android Studio and run it on a device or emulator,
-or build an APK (*Build › Generate Signed App Bundle or APK*) to install on the cash register tablets. The app loads
-nothing from the internet except the website: all of it is in the APK.
+The APK and the EXE are built by the run configuration **Package: Cashpoint App** (see *Packages of the cashpoint
+app*). For debugging on a device, open `cashpoint/android` in Android Studio after `npm run build` and
+`npx cap sync android` (both above). The apps load nothing from the internet except the website: all of it is in the
+APK / EXE.
 
 - the website must be reachable over **HTTPS** from the Android app (Android blocks plain HTTP by default, and the
   WebView of Capacitor runs on `https://localhost`); for a test on a device against the dev environment use a tunnel
@@ -424,6 +428,38 @@ nothing from the internet except the website: all of it is in the APK.
   dev server refuses other host names); the camera scanner does not work there (no secure origin)
 - Capacitor and its Android project are updated together (`npm install @capacitor/core@latest …` and
   `npx cap migrate`), not by Dependabot
+
+#### Packages of the cashpoint app
+
+The run configuration **Package: Cashpoint App** (`scripts/package-cashpoint.ps1`, also without IntelliJ; `-SkipApk` /
+`-SkipExe` to build only one) builds both packages in Docker, nothing else needs to be installed:
+
+1. web app (`npm run build`) and `npx cap sync android` (container `cashpoint`)
+2. **APK** and **AAB**: Gradle `assembleRelease bundleRelease` (container `cashpoint-android`, JDK and Android SDK,
+   `docker/android`); the APK to install directly, the AAB (Android App Bundle) for the Google Play Console
+3. **EXE**: the web app copied into `cashpoint/desktop/app`, Electron and electron-builder (container
+   `cashpoint-desktop`, image `electronuserland/builder:wine`): a one-click installer for the user (no admin rights),
+   with a start menu entry
+
+Result: `cashpoint/release/sell-hive-kasse-<version>.apk`, `.aab` and `.exe` (not versioned), version `1.0.<number of
+commits>` (Android needs a higher version code for an update). The first run takes a while (Android SDK, Gradle and
+Electron are kept in Docker volumes for the next runs). The packages are distributed by hand (they are not uploaded
+by the deployment).
+
+- **signing key of the APK**: created on the first run in `cashpoint/signing/` (`release.jks` and
+  `keystore.properties` with alias and password; not versioned). **Keep a backup**: Android installs an update only
+  if it is signed with the same key, otherwise the app has to be uninstalled first, which deletes its offline data
+- **Google Play**: upload the AAB in the Play Console (new apps only as AAB, not APK). Use *Play App Signing*:
+  Google signs the app for the devices, the key in `cashpoint/signing/` is the *upload key* (if it is lost, the
+  upload key can be reset in the Play Console). Every upload needs a higher version code: commit before packaging
+  (a second package of the same commit has the same version and is refused). For the cash registers of the
+  organizer the track *Interner Test* is enough (up to 100 testers by e-mail address, almost no review); a public
+  release needs the store listing, a privacy policy URL (the app uses the camera), the data safety form and the
+  content rating, for a new personal developer account also a closed test (12 testers, 14 days)
+- the EXE is not signed: Windows SmartScreen warns on the first start (*Weitere Informationen › Trotzdem
+  ausführen*)
+- the Windows program serves the web app from its own secure scheme `app://kasse/` (not `file://`): offline storage
+  and camera work as in the browser; the website must be reachable over HTTPS (or `http://localhost`)
 
 ### Logs
 
@@ -562,7 +598,11 @@ Steps:
    production database (container `prod-build`)
 4. **Build the frontend** with `npm ci` and `npm run build` (container `frontend-build`) and copy
    `build/prod/frontend/dist` into `build/prod/backend/public`, next to `index.php`
-5. **Upload** `build/prod/backend/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
+5. **Build the cashpoint app** (web version only) with `npm ci` and `npm run build` (container `cashpoint-build`,
+   address of the website filled in) and copy it into `build/prod/backend/public/kasse`: the cash registers can use
+   it in the browser at `https://<website>/kasse/`. APK and EXE are not built or uploaded here (*Package: Cashpoint
+   App*)
+6. **Upload** `build/prod/backend/public` via FTPS (`FTP_SSL=false`: plain FTP) with `lftp` (container `ftp-upload`)
 
 Upload rules:
 

@@ -2,7 +2,9 @@
 #   1. checks (Docker, .env.prod, git state) and confirmation
 #   2. copies the project into build/prod (the working directory stays untouched)
 #   3. builds it there: composer install --no-dev, propel config/sql/model with the production database,
-#      and the frontend (vite build), which is copied into build/prod/backend/public next to the REST API
+#      and the frontend (vite build), which is copied into build/prod/backend/public next to the REST API,
+#      and the web version of the cashpoint app (vite build), copied into build/prod/backend/public/kasse
+#      (APK and EXE are not built here: run configuration 'Package: Cashpoint App')
 #   4. uploads build/prod/backend/public to the web server via FTP(S) - only new / changed files, nothing is deleted
 #
 # Configuration: .env.prod (template: .env.prod.dist)
@@ -115,6 +117,10 @@ Copy-Directory (Join-Path $root 'backend\scripts') (Join-Path $buildBackend 'scr
 # node_modules is kept in build/prod/frontend (faster installs), dist is always built new
 Copy-Directory (Join-Path $root 'frontend') (Join-Path $buildDir 'frontend') -excludeDirs 'node_modules', 'dist'
 Remove-Item -Recurse -Force (Join-Path $buildDir 'frontend\dist') -ErrorAction SilentlyContinue
+# cashpoint app: only the web app (no Android / Windows projects, no packages and signing key)
+Copy-Directory (Join-Path $root 'cashpoint') (Join-Path $buildDir 'cashpoint') `
+    -excludeDirs 'node_modules', 'dist', 'android', 'desktop', 'release', 'signing'
+Remove-Item -Recurse -Force (Join-Path $buildDir 'cashpoint\dist') -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root 'backend\composer.json'), (Join-Path $root 'backend\composer.lock') $buildBackend -Force
 Write-Host "done."
 
@@ -140,6 +146,22 @@ if (-not (Test-Path (Join-Path $buildDir 'frontend\dist\index.html'))) {
 # the frontend is delivered as static files from the same directory as the REST API (same origin)
 Write-Host "`n=== Copy frontend into build/prod/backend/public ===" -ForegroundColor Cyan
 Copy-Directory (Join-Path $buildDir 'frontend\dist') (Join-Path $buildBackend 'public') -Merge
+Write-Host "done."
+
+Invoke-Step 'Cashpoint app build (npm ci, vite build)' {
+    docker compose --env-file $EnvFile --profile deploy run --rm -T cashpoint-build
+}
+
+if (-not (Test-Path (Join-Path $buildDir 'cashpoint\dist\index.html'))) {
+    Stop-Deployment 'cashpoint app build produced no cashpoint/dist/index.html'
+}
+
+# the cashpoint app in the browser: https://<website>/kasse/ (same origin as the API, the camera needs https)
+Write-Host "`n=== Copy cashpoint app into build/prod/backend/public/kasse ===" -ForegroundColor Cyan
+$kasse = Join-Path $buildBackend 'public\kasse'
+Copy-Directory (Join-Path $buildDir 'cashpoint\dist') $kasse
+# the decoder of the scanner (WebAssembly) needs its MIME type, not every web server knows it
+Set-Content -Path (Join-Path $kasse '.htaccess') -Encoding ascii -Value 'AddType application/wasm .wasm'
 Write-Host "done."
 
 # --- 3. upload ---------------------------------------------------------------------------------------

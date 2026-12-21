@@ -141,7 +141,43 @@ services:
       FTP_SSL: ${FTP_SSL:-true}
       FTP_VERIFY_CERT: ${FTP_VERIFY_CERT:-true}
 
+  # builds the copy of the cashpoint app in build/prod/cashpoint for the website (result: build/prod/cashpoint/dist,
+  # uploaded as /kasse/); the address of the website is filled in (the parent of /kasse/)
+  cashpoint-build:
+    image: node:26-alpine
+    profiles: [deploy]
+    working_dir: /cashpoint
+    volumes:
+      - ./build/prod/cashpoint:/cashpoint
+    environment:
+      VITE_SITE_URL: ".."
+    command: sh -c "npm ci --no-audit --no-fund && npm run build"
+
+  # Android build of the cashpoint app (APK, scripts/package-cashpoint.ps1)
+  cashpoint-android:
+    build: docker/android
+    profiles: [package]
+    working_dir: /cashpoint/android
+    volumes:
+      - ./cashpoint:/cashpoint
+      - gradle-cache:/root/.gradle
+      - android-sdk:/opt/android-sdk
+
+  # Windows build of the cashpoint app (EXE with Electron, scripts/package-cashpoint.ps1)
+  cashpoint-desktop:
+    image: electronuserland/builder:wine
+    profiles: [package]
+    working_dir: /project
+    volumes:
+      - ./cashpoint/desktop:/project
+      - electron-cache:/root/.cache/electron
+      - electron-builder-cache:/root/.cache/electron-builder
+
 volumes:
   composer-cache:
+  gradle-cache:
+  android-sdk:
+  electron-cache:
+  electron-builder-cache:
   db-data:
   vendor:

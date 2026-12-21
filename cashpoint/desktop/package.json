@@ -1,0 +1,36 @@
+{
+  "name": "sell-hive-kasse",
+  "productName": "Sell-Hive Kasse",
+  "version": "1.0.0",
+  "description": "Kasse des Sell-Hive-Flohmarkts (Windows)",
+  "private": true,
+  "main": "main.cjs",
+  "author": "Sell-Hive",
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "org.sellhive.cashpoint",
+    "productName": "Sell-Hive Kasse",
+    "artifactName": "sell-hive-kasse-${version}.${ext}",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Sell-Hive Kasse"
+    }
+  }
+}
