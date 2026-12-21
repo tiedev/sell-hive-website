@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import IconLabel from '../components/IconLabel.vue'
 import { itemMatches, itemStatusOf, itemStatusOrder, itemStatusTexts, type ItemStatus } from '../cart'
 import { formatPrice } from '../format'
 import { register } from '../state'
@@ -80,7 +81,7 @@ async function refresh(): Promise<void> {
     <button type="button" class="btn btn-outline-secondary" :disabled="loading || !register.online"
             :title="register.online ? 'Spiele und Verkäufer neu von der Website laden' : 'offline: nicht möglich'"
             @click="refresh">
-      Aktualisieren
+      <IconLabel icon="refresh" label="Aktualisieren" />
     </button>
   </div>
 

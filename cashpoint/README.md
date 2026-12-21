@@ -45,6 +45,8 @@ items and sellers and keeps them on the device (IndexedDB), together with its ow
 - Acceptances use the same online / offline mode: offline they are queued and sent later (with `transfered_at`).
 - Switching to another website or cashpoint and deleting the data of the device are refused while sales or
   acceptances are queued.
+- The buttons have an icon on the left (self-drawn line icons in `src/icons.ts`, in the style of the website); on a
+  narrow screen (below 576 px) only the icon is shown, the text stays as tooltip and for screen readers.
 
 ### Setup by QR code
 
@@ -53,8 +55,8 @@ On the page *Kassen* of the website the button with the QR icon of a cashpoint s
 the backend (directory of the REST API) also shown below the QR code: in production the address of the website; the
 dev server of the frontend proxies the API, so compose.yaml gives it `VITE_BACKEND_PUBLIC_URL`
 (`http://localhost:8080`, see [frontend](../frontend/README.md#development)). On the page *Einstellungen* of the app,
-*QR-Code scannen* reads it and fills in address and secret (values already entered are replaced without asking);
-*Verbinden* connects as usual. The QR code contains the secret: show it only to the cash registers.
+*QR-Code scannen* (next to *Verbinden*) reads it, fills in address and secret (values already entered are replaced
+without asking) and connects at once. The QR code contains the secret: show it only to the cash registers.
 
 ## Development
 
@@ -73,6 +75,7 @@ into a Windows program (`cashpoint/desktop/`).
 | `src/cart.ts`                  | codes, rules of the cart and the acceptance (already sold / accepted), totals    |
 | `src/scanner.ts`, `src/components/CodeScanner.vue` | camera scanner of the labels (Code 39, QR)          |
 | `src/setupCode.ts`             | QR code of the page *Kassen* for the setup (address and secret as JSON)         |
+| `src/icons.ts`, `src/components/IconLabel.vue` | icons of the buttons; icon and text, on a narrow screen only the icon |
 | `src/views/`                   | *Annahme*, *Suche*, *Verkauf* (selling, card payment), *Verlauf*, *Einstellungen* |
 | `capacitor.config.ts`          | app id (`org.sellhive.cashpoint`) and name of the Android app                    |
 | `desktop/main.cjs`             | Windows program: window, scheme `app://` for the web app, camera permission      |

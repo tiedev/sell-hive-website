@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { HttpError, UnreachableError } from '../api'
 import CodeScanner from '../components/CodeScanner.vue'
+import IconLabel from '../components/IconLabel.vue'
 import {
   addProblemTexts, centsOf, chargedTotal, donationQuickAmounts, idOfCode, problemOfAdd, resultTexts, totalOf,
 } from '../cart'
@@ -313,10 +314,13 @@ function nextCustomer() {
       <input ref="codeInput" v-model="code" type="text" class="form-control code-input" placeholder="Artikel-Code, z. B. I211"
              autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="enter"
              :disabled="register.connection === null">
-      <button type="submit" class="btn btn-outline-primary px-4" :disabled="register.connection === null">+</button>
-      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'"
+      <button type="submit" class="btn btn-outline-primary px-3" title="In den Warenkorb"
+              :disabled="register.connection === null">
+        <IconLabel icon="cartAdd" label="Hinzufügen" />
+      </button>
+      <button type="button" class="btn px-3" :class="scanning ? 'btn-primary' : 'btn-outline-primary'" title="Etikett scannen"
               :disabled="register.connection === null" :aria-pressed="scanning" @click="scanning = !scanning">
-        Scannen
+        <IconLabel icon="scan" label="Scannen" />
       </button>
     </form>
     <CodeScanner v-if="scanning" @code="addCode" @close="scanning = false" />
@@ -379,11 +383,13 @@ function nextCustomer() {
     <div class="row g-2">
       <div class="col">
         <button type="button" class="btn btn-success btn-pay w-100" :disabled="!canPay" @click="payCash">
-          Bar{{ register.online ? '' : ' (offline)' }}
+          <IconLabel icon="cash" :label="register.online ? 'Bar' : 'Bar (offline)'" :size="26" keep-text />
         </button>
       </div>
       <div v-if="register.cardPayment" class="col">
-        <button type="button" class="btn btn-primary btn-pay w-100" :disabled="!canPay" @click="payCard">Karte</button>
+        <button type="button" class="btn btn-primary btn-pay w-100" :disabled="!canPay" @click="payCard">
+          <IconLabel icon="card" label="Karte" :size="26" keep-text />
+        </button>
       </div>
     </div>
   </template>
