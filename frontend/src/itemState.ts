@@ -1,11 +1,12 @@
 import type { IconName } from './icons'
 import type { ItemState } from './types'
 
-const order: ItemState[] = ['created', 'labeled', 'transfered', 'sold']
+/** the states of an item in the order they are reached */
+export const itemStateOrder: ItemState[] = ['created', 'labeled', 'transfered', 'sold']
 
 /** has the item reached the given state (or a later one)? */
 export function itemStateReached(current: ItemState, state: ItemState): boolean {
-  return order.indexOf(current) >= order.indexOf(state)
+  return itemStateOrder.indexOf(current) >= itemStateOrder.indexOf(state)
 }
 
 /** icons for the progress of an item (AppIcon, grey while not reached) */
