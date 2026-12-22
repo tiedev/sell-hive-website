@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
 import LabelModal from '../components/LabelModal.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
@@ -85,7 +86,8 @@ onMounted(loadCount)
             kannst Du auch die Ausrichtung anpassen und einen Testrahmen drucken.
           </p>
           <p>
-            <button type="button" class="btn btn-primary btn-sm" @click="labelOpen = true">Etiketten erzeugen</button>
+            <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                    @click="labelOpen = true"><AppIcon name="labels" :size="16" />Etiketten erzeugen</button>
           </p>
 
         </div>

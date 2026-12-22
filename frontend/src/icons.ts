@@ -76,6 +76,23 @@ export const icons = {
     color: '#198754',
     svg: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h3"/>',
   },
+  // dialog "Etiketten erzeugen" (text color of the button): defaults, test frame, labels, close
+  reset: {
+    color: undefined,
+    svg: '<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/>',
+  },
+  frame: {
+    color: undefined,
+    svg: '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="3 2.5"/><path d="M12 9v6"/><path d="M9 12h6"/>',
+  },
+  labels: {
+    color: undefined,
+    svg: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  },
+  close: {
+    color: undefined,
+    svg: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
+  },
   // save (floppy disk, text color of the button)
   save: {
     color: undefined,

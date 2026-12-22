@@ -2,6 +2,7 @@
 // dialog "Etiketten erzeugen": labels per item and start position (left), the sheet to scale (middle) and the
 // alignment (right), saved automatically on leaving a field; test frame and labels use the saved alignment
 import { computed, onMounted, reactive, ref } from 'vue'
+import AppIcon from './AppIcon.vue'
 import BaseModal from './BaseModal.vue'
 import LabelSheetPreview from './LabelSheetPreview.vue'
 import { api } from '../api'
@@ -187,10 +188,6 @@ const generate = () => run(async () => {
             {{ plan.sheets === 1 ? 'Bogen' : 'Bögen' }}<template v-if="plan.sheets > 1">, ab dem zweiten Bogen oben links</template>.
           </template>
         </p>
-        <p class="small text-body-secondary">
-          Prüfe vor dem ersten Druck die Ausrichtung mit einem Testrahmen: drucke ihn auf einen Etikettenbogen und
-          korrigiere rechts die Abstände, bis die Rahmen auf den Etiketten liegen.
-        </p>
       </div>
 
       <!-- the sheet to scale -->
@@ -198,10 +195,6 @@ const generate = () => run(async () => {
         <LabelSheetPreview :settings="preview" :focused="focused" :texts="plan.texts" :start="start"
                            @select="start = $event" />
         <p v-if="overflow" class="small text-danger mt-2 mb-0">Die rot markierten Etiketten ragen über das Blatt hinaus.</p>
-        <p class="small text-body-secondary mt-2 mb-0">
-          Schematisch, erster Bogen mit Deiner Ausrichtung. Durchgestrichen: bereits verwendet. Klicke rechts in ein
-          Feld, um den Wert im Bild zu sehen.
-        </p>
       </div>
 
       <!-- alignment -->
@@ -219,27 +212,28 @@ const generate = () => run(async () => {
             </div>
           </div>
         </div>
-        <p class="small mb-0" :class="saveState === 'invalid' ? 'text-danger' : 'text-body-secondary'"
-           aria-live="polite">
+        <p class="small text-danger mb-0" aria-live="polite">
           <template v-if="saveState === 'invalid'">Rot markierte Werte sind ungültig und werden nicht gespeichert.</template>
-          <template v-else-if="saveState === 'saved'">Ausrichtung gespeichert.</template>
-          <template v-else>Die Ausrichtung wird beim Verlassen eines Feldes gespeichert.</template>
         </p>
       </div>
     </div>
     <template #footer>
       <!-- left: defaults of the alignment; right: the actions -->
-      <button type="button" class="btn btn-outline-secondary btn-sm me-auto" :disabled="!defaults || isDefault"
-              title="Standardwerte der Ausrichtung übernehmen und speichern" @click="reset">zurücksetzen</button>
-      <button type="button" class="btn btn-outline-primary btn-sm" :disabled="!loaded || busy"
+      <button type="button" class="btn btn-outline-secondary btn-sm me-auto d-inline-flex align-items-center gap-1"
+              :disabled="!defaults || isDefault" title="Standardwerte der Ausrichtung übernehmen und speichern"
+              @click="reset"><AppIcon name="reset" :size="16" />zurücksetzen</button>
+      <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
+              :disabled="!loaded || busy"
               title="Speichert die Ausrichtung und erzeugt einen Testrahmen zum Drucken" @click="testFrame">
-        Testrahmen erzeugen
+        <AppIcon name="frame" :size="16" />Testrahmen erzeugen
       </button>
-      <button type="button" class="btn btn-primary btn-sm" :disabled="!loaded || busy || items === 0"
+      <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+              :disabled="!loaded || busy || items === 0"
               title="Speichert die Ausrichtung und erzeugt die Etiketten" @click="generate">
-        Etiketten erzeugen
+        <AppIcon name="labels" :size="16" />Etiketten erzeugen
       </button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" @click="emit('close')">schließen</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
+              @click="emit('close')"><AppIcon name="close" :size="16" />schließen</button>
     </template>
   </BaseModal>
 </template>
