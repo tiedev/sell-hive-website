@@ -66,6 +66,15 @@ function step(key: keyof PrintSettings, delta: number): void {
     form[key] = formatMm(Math.max(0, Math.round((value + delta) * 10) / 10))
   }
 }
+
+/** mouse wheel over the focused field: +/- 0,1 mm, as in a number field (the page does not scroll then) */
+function wheel(key: keyof PrintSettings, event: WheelEvent): void {
+  if (event.deltaY === 0 || document.activeElement !== event.currentTarget) {
+    return
+  }
+  event.preventDefault()
+  step(key, event.deltaY < 0 ? 0.1 : -0.1)
+}
 /** defaults of the backend (button "zurücksetzen") */
 const defaults = ref<PrintSettings | null>(null)
 const loaded = ref(false)
@@ -237,6 +246,7 @@ const generate = () => run(async () => {
                    class="form-control" :class="state(field.key)"
                    :placeholder="`Wert zwischen ${formatMm(field.min)} mm und ${formatMm(field.max)} mm`"
                    @keydown.up.prevent="step(field.key, 0.1)" @keydown.down.prevent="step(field.key, -0.1)"
+                   @wheel="wheel(field.key, $event)"
                    @focus="focused = field.key" @blur="focused = null" @change="autoSave">
             <span class="input-group-text">mm</span>
             <div class="invalid-feedback">
