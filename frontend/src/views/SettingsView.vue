@@ -17,10 +17,6 @@ const form = reactive({
   registration_enabled: false,
   start_title: '',
   start_text: '',
-  many_items_message: false,
-  many_items_text: '',
-  too_much_items_message: false,
-  too_much_items_text: '',
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
   seller_limit_init_till: '',
@@ -49,8 +45,6 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   test_mode_until: 'Gültiges Datum oder leer.',
   start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
   start_text: 'Höchstens 15.000 Zeichen (mit Formatierung).',
-  many_items_text: 'Höchstens 2.000 Zeichen (mit Formatierung).',
-  too_much_items_text: 'Höchstens 2.000 Zeichen (mit Formatierung).',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
@@ -78,10 +72,6 @@ function fill(settings: Settings): void {
   form.registration_enabled = settings.registration_enabled
   form.start_title = settings.start_title
   form.start_text = settings.start_text
-  form.many_items_message = settings.many_items_message
-  form.many_items_text = settings.many_items_text
-  form.too_much_items_message = settings.too_much_items_message
-  form.too_much_items_text = settings.too_much_items_text
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
@@ -129,10 +119,6 @@ async function save(): Promise<void> {
       registration_enabled: form.registration_enabled,
       start_title: form.start_title.trim(),
       start_text: form.start_text,
-      many_items_message: form.many_items_message,
-      many_items_text: form.many_items_text,
-      too_much_items_message: form.too_much_items_message,
-      too_much_items_text: form.too_much_items_text,
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
@@ -259,7 +245,7 @@ async function reset(): Promise<void> {
       <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
     </div>
 
-    <div class="mb-3">
+    <div class="mb-4">
       <div class="form-label">Text</div>
       <RichTextEditor v-model="form.start_text" label="Text der Startseite" :invalid="!!result?.start_text"
                       min-height="16rem" />
@@ -268,34 +254,6 @@ async function reset(): Promise<void> {
         <code>{sofortfreigabe}</code> wird auf der Startseite durch das automatisch gewährte Kontingent ersetzt
         (Einstellung unten, zurzeit {{ form.seller_limit_auto_accept || '–' }}). Links öffnen sich in einem neuen Tab.
       </div>
-    </div>
-
-    <p class="small text-muted mb-2">Hinweise unter dem Text, einzeln einschaltbar:</p>
-
-    <div class="mb-1 form-check form-switch">
-      <input id="settingManyItems" v-model="form.many_items_message" type="checkbox" role="switch"
-             class="form-check-input">
-      <label class="form-check-label" for="settingManyItems">
-        Viele Anmeldungen: Kontingente nur noch in kleinen Schritten
-      </label>
-    </div>
-    <div class="mb-3">
-      <RichTextEditor v-model="form.many_items_text" label="Text des Hinweises „Viele Anmeldungen“"
-                      :invalid="!!result?.many_items_text" min-height="4rem" />
-      <div class="invalid-feedback">{{ invalidTexts.many_items_text }}</div>
-    </div>
-
-    <div class="mb-1 form-check form-switch">
-      <input id="settingTooMuchItems" v-model="form.too_much_items_message" type="checkbox" role="switch"
-             class="form-check-input">
-      <label class="form-check-label" for="settingTooMuchItems">
-        Keine weitere Erhöhung der Kontingente
-      </label>
-    </div>
-    <div class="mb-4">
-      <RichTextEditor v-model="form.too_much_items_text" label="Text des Hinweises „Keine weitere Erhöhung“"
-                      :invalid="!!result?.too_much_items_text" min-height="4rem" />
-      <div class="invalid-feedback">{{ invalidTexts.too_much_items_text }}</div>
     </div>
 
     <h2 class="h5 mb-3">Kontingent der Verkäufer</h2>

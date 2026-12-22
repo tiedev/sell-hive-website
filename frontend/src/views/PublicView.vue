@@ -113,8 +113,6 @@ async function doRegister(): Promise<void> {
 
       <!-- texts of the admin (page "Einstellungen"): HTML cleaned by the backend with a whitelist (HtmlSanitizer) -->
       <div class="rich-text" v-html="session.config.startText" />
-      <div v-if="session.config.manyItemsMessage" class="rich-text" v-html="session.config.manyItemsText" />
-      <div v-if="session.config.tooMuchItemsMessage" class="rich-text" v-html="session.config.tooMuchItemsText" />
 
     </div>
     <div class="col-md-4">

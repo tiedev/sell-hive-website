@@ -133,11 +133,10 @@ value in brackets):
   with this date up to and including the day, then it disappears by itself
 - **start page**: title (input field) and text (WYSIWYG editor, Tiptap: bold, italic, underlined, struck through,
   headings, lists, quote, line, links; default: the text of the 15th Bremer Spiele-Tage); `{sofortfreigabe}` in the
-  texts is replaced by the limit granted at once. Below the text two notices, each switched on and off (off) with
-  its own text in the editor: many registrations, no more limit increases. The backend cleans the HTML with a
+  text is replaced by the limit granted at once. The backend cleans the HTML with a
   whitelist (`HtmlSanitizer`: `p br strong b em i u s ul ol li h3 h4 h5 blockquote hr` and `a` with `http`, `https`
   or `mailto`; all other attributes and elements are removed, `script`, `style`, `iframe` etc. with their content),
-  the start page shows it as it is. The column `config.value` is a `TEXT` for these texts
+  the start page shows it as it is. The column `config.value` is a `TEXT` for this text
 - **limit of the sellers**: the maximum desired number of items (300; registration, and how many more than entered
   in a limit request), the limit granted at once on the registration (10; a higher request goes to the admin by
   mail, the start page names this number) and the day after which the limit of new sellers is reset to their number

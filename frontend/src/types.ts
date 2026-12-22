@@ -61,10 +61,6 @@ export interface AppConfig {
   enableRegistration: boolean
   startTitle: string // title of the start page
   startText: string // text of the start page: HTML cleaned by the backend (whitelist), {sofortfreigabe} replaced
-  manyItemsMessage: boolean // show manyItemsText below the text
-  manyItemsText: string // HTML like startText
-  tooMuchItemsMessage: boolean
-  tooMuchItemsText: string
   sellerLimitMaxStep: number // maximum desired number of items on the registration
   sellerLimitAutoAccept: number // limit granted at once on the registration
   itemPriceMin: number | null // cent, null: no limit
@@ -299,10 +295,6 @@ export interface Settings {
   registration_enabled: boolean
   start_title: string // title of the start page
   start_text: string // text of the start page as HTML of the editor (cleaned by the backend), placeholder {sofortfreigabe}
-  many_items_message: boolean // notice below the text of the start page
-  many_items_text: string // HTML of the notice
-  too_much_items_message: boolean
-  too_much_items_text: string
   seller_limit_max_step: number
   seller_limit_auto_accept: number
   seller_limit_init_till: string | null // YYYY-MM-DD, null: limits of new sellers are not reset
