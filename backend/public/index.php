@@ -30,10 +30,17 @@ $app = AppFactory::createFromContainer($container);
 $logger = $container->get(Logger::class);
 $config = $container->get(Config::class);
 
-// session of a seller that does not exist anymore (e.g. after the reset of the data, DELETE /backend/data): logged out
+// session of a seller that does not exist anymore (e.g. after the reset of the data, DELETE /backend/data): logged out;
+// the admin logged in as this seller is the admin again
 if (isset($_SESSION['user']) && $_SESSION['user'] != -1 && SellerQuery::create()->findPk($_SESSION['user']) === null) {
-    $logger->info('session of a deleted seller (ID:' . $_SESSION['user'] . '), logged out');
-    unset($_SESSION['user']);
+    if (AuthService::isAdminAsSeller()) {
+        $logger->info('admin logged in as a deleted seller (ID:' . $_SESSION['user'] . '), back to the admin');
+        $_SESSION['user'] = LoginTokenService::ADMIN;
+    } else {
+        $logger->info('session of a deleted seller (ID:' . $_SESSION['user'] . '), logged out');
+        unset($_SESSION['user']);
+    }
+    unset($_SESSION[AuthService::ADMIN_AS_SELLER]);
 }
 
 $basePath = $config->get('common.basePath');
@@ -91,6 +98,10 @@ $app->post('/backend/auth', AuthController::class . ':login');
 $app->delete('/backend/auth', AuthController::class . ':logout');
 
 $app->post('/backend/auth/remind', AuthController::class . ':remind');
+
+// the admin logs in as a seller (admin only), and goes back to the admin
+$app->post('/backend/auth/seller/{id:[0-9]+}', AuthController::class . ':loginAsSeller');
+$app->delete('/backend/auth/seller', AuthController::class . ':backToAdmin');
 
 
 /** SellerController **/

@@ -11,6 +11,8 @@ interface Session {
   permissions: { donation: boolean; multiSale: boolean }
   /** the logged in seller has entered name, address and IBAN (page "Meine Daten") */
   profileComplete: boolean
+  /** the admin is logged in as the seller (navbar: "Admin" goes back to the administration) */
+  adminAsSeller: boolean
   config: AppConfig
 }
 
@@ -20,6 +22,7 @@ export const session = reactive<Session>({
   role: 'guest',
   permissions: { donation: false, multiSale: false },
   profileComplete: false,
+  adminAsSeller: false,
   config: {
     online: true,
     enableRegistration: false,
@@ -64,6 +67,7 @@ export async function setRole(role: Role): Promise<void> {
 function setPermissions(auth: AuthState): void {
   session.permissions = { donation: !!auth.donation_enabled, multiSale: !!auth.multi_sale_enabled }
   session.profileComplete = !!auth.profile_complete
+  session.adminAsSeller = !!auth.admin_as_seller
 }
 
 /** start page for a role: a seller without name, address and IBAN starts on the page "Meine Daten" */
