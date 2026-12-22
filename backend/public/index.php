@@ -164,6 +164,9 @@ $app->post('/backend/pdf/label/test', PdfController::class . ':genLabelTestPdf')
 // retrieve measurements for label pdf
 $app->get('/backend/pdf/label/settings', PdfController::class . ':getLabelSettings');
 
+// default measurements for label pdf (button "zurücksetzen")
+$app->get('/backend/pdf/label/settings/default', PdfController::class . ':getLabelSettingsDefault');
+
 // set user specific measurements for label pdf
 $app->post('/backend/pdf/label/settings', PdfController::class . ':setLabelSettings');
 
