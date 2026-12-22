@@ -23,7 +23,7 @@ async function generateItemList(): Promise<void> {
         <div class="card-body">
           <p class="card-text">Du benötigst zur Abgabe eine Übersicht der Spiele:</p>
           <p>
-            <button type="button" class="btn btn-primary" @click="generateItemList">Spieleliste erzeugen (PDF)</button>
+            <button type="button" class="btn btn-primary" @click="generateItemList">Spieleliste erstellen (PDF)</button>
           </p>
           <p class="card-text mt-4">Und das Flohmarkt Datenblatt, sowie den Abgabebeleg:</p>
           <a class="btn btn-primary" href="data/Flohmarkt-Datenblatt_und_Beleg.pdf" role="button" target="_blank">

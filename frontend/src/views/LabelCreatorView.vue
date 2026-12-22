@@ -35,7 +35,7 @@ onMounted(loadCount)
 
     <div class="col">
       <div class="card border-warning h-100">
-        <h4 class="card-header border-warning">Labels besorgen</h4>
+        <h4 class="card-header border-warning">Labels</h4>
         <div class="card-body">
           <p class="card-text">
             Die Druckvorlage ist auf die Etiketten
@@ -87,7 +87,7 @@ onMounted(loadCount)
           </p>
           <p>
             <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-                    @click="labelOpen = true"><AppIcon name="labels" :size="16" />Etiketten erzeugen</button>
+                    @click="labelOpen = true"><AppIcon name="labels" :size="16" />Etiketten erstellen</button>
           </p>
 
         </div>

@@ -11,7 +11,7 @@ export function itemStateReached(current: ItemState, state: ItemState): boolean 
 
 /** icons for the progress of an item (AppIcon, grey while not reached) */
 export const stateIcons: { state: ItemState; icon: IconName; yes: string; no: string }[] = [
-  { state: 'labeled', icon: 'tag', yes: 'Etikett wurde bereits erzeugt.', no: 'Etikett wurde noch nicht erzeugt.' },
+  { state: 'labeled', icon: 'tag', yes: 'Etikett wurde bereits erstellt.', no: 'Etikett wurde noch nicht erstellt.' },
   { state: 'transfered', icon: 'shop', yes: 'Spiel abgegeben.', no: 'Spiel nicht abgegeben.' },
   { state: 'sold', icon: 'coins', yes: 'Spiel wurde verkauft.', no: 'Spiel nicht verkauft.' },
 ]

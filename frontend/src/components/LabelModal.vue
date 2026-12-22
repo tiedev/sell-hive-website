@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// dialog "Etiketten erzeugen": labels per item and start position (left), the sheet to scale (middle) and the
+// dialog "Etiketten erstellen": labels per item and start position (left), the sheet to scale (middle) and the
 // alignment (right), saved automatically on leaving a field; test frame and labels use the saved alignment
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
@@ -156,17 +156,17 @@ const generate = () => run(async () => {
 </script>
 
 <template>
-  <BaseModal title="Etiketten erzeugen" size="xl" @close="emit('close')" @enter="autoSave">
+  <BaseModal title="Etiketten erstellen" size="xl" @close="emit('close')" @enter="autoSave">
     <div v-if="loaded" class="row g-4">
       <!-- labels per item and start position -->
       <div class="col-lg-4">
         <p>
-          <template v-if="items === 0">Für alle Deine Spiele wurden bereits Etiketten erzeugt.</template>
-          <template v-else>Für {{ items }} {{ items === 1 ? 'Spiel werden' : 'Spiele werden' }} Etiketten erzeugt.</template>
+          <template v-if="items === 0">Für alle Deine Spiele wurden bereits Etiketten erstellt.</template>
+          <template v-else>Für {{ items }} {{ items === 1 ? 'Spiel werden' : 'Spiele werden' }} Etiketten erstellt.</template>
         </p>
 
         <div class="mb-3">
-          <label class="form-label" for="multiplier">Wieviele Label je Spiel erzeugen?</label>
+          <label class="form-label" for="multiplier">Wieviele Label je Spiel erstellen?</label>
           <select id="multiplier" v-model.number="multiplier" class="form-select">
             <option :value="1">ein Label je Spiel</option>
             <option :value="2">zwei Label je Spiel</option>
@@ -224,13 +224,13 @@ const generate = () => run(async () => {
               @click="reset"><AppIcon name="reset" :size="16" />zurücksetzen</button>
       <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1"
               :disabled="!loaded || busy"
-              title="Speichert die Ausrichtung und erzeugt einen Testrahmen zum Drucken" @click="testFrame">
-        <AppIcon name="frame" :size="16" />Testrahmen erzeugen
+              title="Speichert die Ausrichtung und erstellt einen Testrahmen zum Drucken" @click="testFrame">
+        <AppIcon name="frame" :size="16" />Testrahmen erstellen (PDF)
       </button>
       <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
               :disabled="!loaded || busy || items === 0"
-              title="Speichert die Ausrichtung und erzeugt die Etiketten" @click="generate">
-        <AppIcon name="labels" :size="16" />Etiketten erzeugen
+              title="Speichert die Ausrichtung und erstellt die Etiketten" @click="generate">
+        <AppIcon name="labels" :size="16" />Etiketten erstellen (PDF)
       </button>
       <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
               @click="emit('close')"><AppIcon name="close" :size="16" />schließen</button>

@@ -76,7 +76,7 @@ export const icons = {
     color: '#198754',
     svg: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h3"/>',
   },
-  // dialog "Etiketten erzeugen" (text color of the button): defaults, test frame, labels, close
+  // dialog "Etiketten erstellen" (text color of the button): defaults, test frame, labels, close
   reset: {
     color: undefined,
     svg: '<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/>',

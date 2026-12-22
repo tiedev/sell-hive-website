@@ -32,7 +32,7 @@ describe('checklist of a seller', () => {
     const steps = checklistSteps(false, items('sold'))
     expect(steps[1].detail).toBe('1 Spiel eingetragen.')
     expect(steps[3].detail).toBe('Dein Spiel ist abgegeben.')
-    expect(checklistSteps(false, items('created'))[2].detail).toBe('Erzeuge das Etikett für Dein Spiel und klebe es auf.')
+    expect(checklistSteps(false, items('created'))[2].detail).toBe('Erstelle das Etikett für Dein Spiel und klebe es auf.')
     expect(checklistSteps(false, items('labeled', 'sold'))[2].detail).toBe('Alle Spiele haben ein Etikett.')
   })
 })
