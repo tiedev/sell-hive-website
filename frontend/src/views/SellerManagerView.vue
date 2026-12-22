@@ -90,7 +90,7 @@ onMounted(load)
           <th>Nachname</th>
           <th>Vorname</th>
           <th>E-Mail</th>
-          <th title="Spenden / Mehrfachverkauf erlaubt">Freigaben</th>
+          <th title="Spenden / Mehrfachverkauf erlaubt, abweichende Einstellgebühren">Eigenschaften</th>
           <th class="text-center"><AppIcon name="house" title="eingetragen / gelabelt" /></th>
           <th class="text-center"><AppIcon name="shop" title="abgegeben" /></th>
           <th class="text-center"><AppIcon name="coins" title="verkauft" /></th>
@@ -113,6 +113,8 @@ onMounted(load)
             <div class="d-flex flex-wrap gap-1">
               <span v-if="seller.donation_enabled" class="badge text-bg-info" title="Spenden erlaubt">Spenden</span>
               <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
+              <span v-if="seller.listing_fee_percent !== 100" class="badge text-bg-info"
+                    title="Einstellgebühren in Prozent der Gebührenregeln">Gebühren: {{ seller.listing_fee_percent }}%</span>
             </div>
           </td>
           <td class="text-center">{{ atHome(seller.count_items) }}</td>

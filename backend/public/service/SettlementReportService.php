@@ -38,7 +38,8 @@ class SettlementReportService
 
         $itemsBySeller = array();
         foreach ($itemQuery->find() as $item) {
-            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules, $item->isTransfered());
+            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules, $item->isTransfered(),
+                $item->getSeller()->getListingFeePercent());
             $itemsBySeller[$item->getFkSellerId()][] = [
                 'name' => $item->getName(),
                 'publisher' => $item->getPublisher(),

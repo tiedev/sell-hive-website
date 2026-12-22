@@ -34,7 +34,7 @@ class ItemListPdf extends UserPdf
                 $pdf->Rect(0, 21 + $i * 6.5, 300, 6.5, 'F');
             }
 
-            $fee += $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING);
+            $fee += $this->fees->feeFor($item->getPrice(), FeeRule::TYPE_LISTING, $this->seller->getListingFeePercent());
 
             $pdf->SetXY(12, 20 + $i * 6.5);
             $pdf->SetFont('Arial', '', 12);

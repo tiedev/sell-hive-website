@@ -236,6 +236,12 @@ all fees) on the page *Abrechnung*; an item sold more than once has its listing 
 The item list (PDF) for the handover shows the sum of the listing fees, plus a hint if there are sale fees.
 Without rules there is no fee.
 
+The admin can change the listing fees of a seller in percent of the rules (dialog *Verkäufer bearbeiten*, field
+*Einstellgebühren*, 0 to 500 %, default 100 %; column `seller.listing_fee_percent`): e.g. 50 % halves the listing
+fee of every item, rounded to full cent after the percent; the sale fees stay. The page *Verkäufer* shows a value
+other than 100 % under *Eigenschaften* (*Gebühren: 50%*). It applies to the page *Abrechnung*, the item list (PDF),
+the settlement report and the SEPA payouts.
+
 ### SEPA credit transfer of the payouts
 
 On the page *Verkaufslog* the admin exports the payouts to the sellers as one SEPA credit transfer file
