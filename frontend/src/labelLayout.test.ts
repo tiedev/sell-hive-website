@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { labelLayout, numericSettings } from './labelLayout'
+import { labelLayout, labelPlan, numericSettings } from './labelLayout'
 
 // defaults of the backend (SellerPrintSettings)
 const defaults = {
@@ -29,5 +29,25 @@ describe('label layout', () => {
     expect(numericSettings({ ...defaults, page_init_y: '14.5', label_space_x: '' })).toMatchObject({
       page_init_y: 14.5, label_space_x: 0,
     })
+  })
+})
+
+describe('label plan', () => {
+  it('one label per item from the top left', () => {
+    const plan = labelPlan(3, 1, 0)
+    expect(plan.texts.slice(0, 4)).toEqual(['Spiel 1', 'Spiel 2', 'Spiel 3', ''])
+    expect(plan).toMatchObject({ labels: 3, sheets: 1 })
+  })
+
+  it('two labels per item from a start position: the labels before stay empty', () => {
+    const plan = labelPlan(2, 2, 25)
+    expect(plan.texts.slice(23)).toEqual(['', '', 'Spiel 1', 'Spiel 1'])
+    // Spiel 2 on the second sheet
+    expect(plan).toMatchObject({ labels: 4, sheets: 2 })
+  })
+
+  it('no items: nothing on the sheet', () => {
+    expect(labelPlan(0, 3, 4)).toMatchObject({ labels: 0, sheets: 0 })
+    expect(labelPlan(0, 3, 4).texts.every((text) => text === '')).toBe(true)
   })
 })

@@ -1,13 +1,20 @@
 <script setup lang="ts">
-// A4 sheet with the labels to scale (dialog "Ausrichtung anpassen"); the value of the focused field is highlighted
+// A4 sheet with the labels to scale. Dialog "Ausrichtung anpassen": the value of the focused field is highlighted;
+// dialog "Etiketten generieren": the text of each label, a click on a label chooses the start position
 import { computed } from 'vue'
 import { COLUMNS, labelLayout, PAGE_HEIGHT, PAGE_WIDTH, ROWS } from '../labelLayout'
 import type { PrintSettings } from '../types'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   settings: PrintSettings
-  focused: keyof PrintSettings | null
-}>()
+  focused?: keyof PrintSettings | null
+  /** text on each label ("" = empty) */
+  texts?: string[]
+  /** labels before it are used already (start position); with it the labels can be clicked */
+  start?: number | null
+}>(), { focused: null, texts: () => [], start: null })
+
+const emit = defineEmits<{ select: [index: number] }>()
 
 const layout = computed(() => labelLayout(props.settings))
 const first = computed(() => layout.value.labels[0])
@@ -46,9 +53,23 @@ const contentWidth = computed(() => layout.value.right - s.value.page_init_x)
 
     <!-- sheet and labels -->
     <rect x="0" y="0" :width="PAGE_WIDTH" :height="PAGE_HEIGHT" class="sheet" />
-    <rect v-for="(label, i) in layout.labels" :key="i" :x="label.x" :y="label.y" :width="label.width"
-          :height="label.height" rx="1" class="label" :class="{ outside: label.x + label.width > PAGE_WIDTH
-            || label.y + label.height > PAGE_HEIGHT }" />
+    <!-- Enter / Space only choose the start position: .stop, so that Enter does not reach the dialog (generate) -->
+    <g v-for="(label, i) in layout.labels" :key="i" :class="{ selectable: start !== null }"
+       :role="start !== null ? 'button' : undefined" :tabindex="start !== null ? 0 : undefined"
+       :aria-label="start !== null ? `Start bei Etikett ${i + 1}` : undefined"
+       :aria-pressed="start !== null ? i === start : undefined"
+       @click="start !== null && emit('select', i)"
+       @keydown.enter.space.prevent.stop="start !== null && emit('select', i)">
+      <rect :x="label.x" :y="label.y" :width="label.width" :height="label.height" rx="1" class="label" :class="{
+        outside: label.x + label.width > PAGE_WIDTH || label.y + label.height > PAGE_HEIGHT,
+        used: start !== null && i < start, filled: !!texts[i], first: start !== null && i === start }" />
+      <text v-if="texts[i]" :x="label.x + label.width / 2" :y="label.y + label.height / 2 + 2.5"
+            text-anchor="middle" class="label-text">{{ texts[i] }}</text>
+      <!-- used already: crossed out -->
+      <path v-else-if="start !== null && i < start" class="used-cross"
+            :d="`M${label.x + 4} ${label.y + 4}L${label.x + label.width - 4} ${label.y + label.height - 4}`
+              + `M${label.x + label.width - 4} ${label.y + 4}L${label.x + 4} ${label.y + label.height - 4}`" />
+    </g>
 
     <!-- distance to the left edge of the sheet -->
     <g v-if="focused === 'page_init_x'">
@@ -117,6 +138,42 @@ const contentWidth = computed(() => layout.value.right - s.value.page_init_x)
   fill: var(--bs-tertiary-bg);
   stroke: var(--bs-secondary-color);
   stroke-width: 0.4;
+}
+
+.label.filled {
+  fill: var(--bs-primary-bg-subtle);
+  stroke: var(--bs-primary);
+}
+
+.label.used {
+  fill: var(--bs-secondary-bg);
+}
+
+.label.first {
+  stroke-width: 1.2;
+}
+
+.used-cross {
+  stroke: var(--bs-secondary-color);
+  stroke-width: 0.5;
+  opacity: 0.5;
+}
+
+.label-text {
+  fill: var(--bs-primary-text-emphasis);
+  font-size: 7px;
+  pointer-events: none;
+}
+
+.selectable {
+  cursor: pointer;
+  outline: none;
+}
+
+.selectable:hover .label,
+.selectable:focus-visible .label {
+  stroke: var(--bs-primary);
+  stroke-width: 1.2;
 }
 
 .label.outside {

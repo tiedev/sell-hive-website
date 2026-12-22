@@ -58,3 +58,27 @@ export function labelLayout(s: PrintSettings): LabelLayout {
   const round = (n: number) => Math.round(n * 100) / 100
   return { labels, right: round(right), bottom: round(bottom), overflow: round(right) > PAGE_WIDTH || round(bottom) > PAGE_HEIGHT }
 }
+
+export interface LabelPlan {
+  /** text on each label of the first sheet: "" = stays empty (before the start position or no item left) */
+  texts: string[]
+  /** labels in all */
+  labels: number
+  /** sheets in all (the first one from the start position) */
+  sheets: number
+}
+
+/**
+ * Labels for the items not labeled yet, from the start position on (0 = top left), "multiplier" labels per item,
+ * the same order as the label PDF: row by row.
+ */
+export function labelPlan(items: number, multiplier: number, start: number): LabelPlan {
+  const perSheet = COLUMNS * ROWS
+  const labels = Math.max(0, items) * multiplier
+  const texts = Array.from({ length: perSheet }, (_, i) => {
+    const used = i - start
+    return used >= 0 && used < labels ? `Spiel ${Math.trunc(used / multiplier) + 1}` : ''
+  })
+  const sheets = labels === 0 ? 0 : Math.ceil((start + labels) / perSheet)
+  return { texts, labels, sheets }
+}

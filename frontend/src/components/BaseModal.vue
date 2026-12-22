@@ -12,7 +12,9 @@ onMounted(() => dialog.value?.focus())
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     emit('close')
-  } else if (event.key === 'Enter' && !(event.target instanceof HTMLTextAreaElement)) {
+  } else if (event.key === 'Enter' && !(event.target instanceof HTMLTextAreaElement)
+    // a button (or an element acting as one) handles Enter itself, e.g. "abbrechen" must not save
+    && !(event.target instanceof HTMLButtonElement) && !(event.target as Element | null)?.closest?.('[role="button"]')) {
     event.preventDefault()
     emit('enter')
   }

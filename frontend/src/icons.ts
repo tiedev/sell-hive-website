@@ -76,12 +76,6 @@ export const icons = {
     color: '#198754',
     svg: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h3"/>',
   },
-  // labels: choose one of two ways
-  split: {
-    color: '#198754',
-    svg: '<path d="M12 22v-9"/><path d="M12 13 5 6"/><path d="M12 13l7-7"/><path d="M5 11V6h5"/>'
-      + '<path d="M14 6h5v5"/>',
-  },
   // save (floppy disk, text color of the button)
   save: {
     color: undefined,

@@ -5,6 +5,7 @@ import LabelSheetPreview from './LabelSheetPreview.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import { labelLayout, numericSettings } from '../labelLayout'
+import { openPdf } from '../pdf'
 import type { PrintSettings, PrintSettingsResult } from '../types'
 
 const emit = defineEmits<{ close: [] }>()
@@ -69,6 +70,20 @@ function reset(): void {
   }
 }
 
+/** test frame with the values in the form: they are saved first (the PDF uses the saved values), the dialog stays */
+async function testFrame(): Promise<void> {
+  try {
+    const answer = await api.savePrintSettings({ ...settings })
+    result.value = answer.valid ? null : answer
+    if (answer.valid) {
+      openPdf((await api.testPdf()).path)
+    }
+  } catch {
+    emit('close')
+    errorDialog()
+  }
+}
+
 async function save(): Promise<void> {
   try {
     const answer = await api.savePrintSettings({ ...settings })
@@ -109,6 +124,14 @@ async function save(): Promise<void> {
         <p class="small text-body-secondary mt-2 mb-0">
           Schematisch, A4 im Maßstab. Klicke in ein Feld, um den Wert im Bild zu sehen.
         </p>
+        <!-- check the alignment: test frame on a label sheet -->
+        <div class="border-top mt-3 pt-3">
+          <p class="small mb-2">
+            Drucke einen Testrahmen auf einen Etikettenbogen und prüfe, ob die Rahmen auf den Etiketten liegen. Die
+            Werte werden dafür gespeichert.
+          </p>
+          <button type="button" class="btn btn-outline-primary btn-sm" @click="testFrame">Testrahmen generieren</button>
+        </div>
       </div>
     </div>
     <template #footer>
