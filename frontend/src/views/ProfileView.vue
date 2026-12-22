@@ -112,8 +112,8 @@ async function save(): Promise<void> {
     <form class="profile-form d-flex flex-column flex-lg-row gap-3" novalidate @submit.prevent="save">
       <div class="d-flex flex-column gap-3 flex-grow-1" style="max-width: 48rem">
         <!-- boxes like on the page "Etiketten" -->
-        <fieldset class="card border-success">
-          <legend class="card-header border-success h4 mb-0">Kontaktdaten</legend>
+        <fieldset class="card">
+          <legend class="card-header h4 mb-0">Kontaktdaten</legend>
           <div class="card-body"><div class="row g-3">
             <div class="col-12">
               <label class="form-label" for="profileMail">E-Mail-Adresse</label>
@@ -124,8 +124,8 @@ async function save(): Promise<void> {
           </div></div>
         </fieldset>
 
-        <fieldset class="card border-warning">
-          <legend class="card-header border-warning h4 mb-0">Anschrift</legend>
+        <fieldset class="card">
+          <legend class="card-header h4 mb-0">Anschrift</legend>
           <div class="card-body"><div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="profileFirstName">Vorname</label>
@@ -174,8 +174,8 @@ async function save(): Promise<void> {
           </div></div>
         </fieldset>
 
-        <fieldset class="card border-info">
-          <legend class="card-header border-info h4 mb-0">Bankverbindung</legend>
+        <fieldset class="card">
+          <legend class="card-header h4 mb-0">Bankverbindung</legend>
           <div class="card-body"><div class="row g-3">
             <div class="col-12">
               <label class="form-label" for="profileIban">IBAN</label>
