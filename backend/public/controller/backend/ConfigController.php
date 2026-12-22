@@ -26,7 +26,8 @@ class ConfigController
      *         description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="online", type="boolean", description="false: the frontend shows only a notice and the login for the admin"),
-     *             @OA\Property(property="testModeUntil", type="string", format="date", nullable=true, description="test mode notice on the start page up to and including this day; null: none (also after the day)"),
+     *             @OA\Property(property="testMode", type="boolean", description="show the notice of the test mode (testModeText) below the title of the start page"),
+     *             @OA\Property(property="testModeText", type="string", description="cleaned HTML ({sofortfreigabe} replaced)"),
      *             @OA\Property(property="enableRegistration", type="boolean"),
      *             @OA\Property(property="startTitle", type="string", description="title of the start page"),
      *             @OA\Property(property="startText", type="string", description="text of the start page, cleaned HTML ({sofortfreigabe} replaced)"),
@@ -42,7 +43,7 @@ class ConfigController
     {
         $this->logger->debug('=== ConfigController:getContext(...) ===');
 
-        $out = $this->settings->context((new DateTime('today'))->format('Y-m-d'));
+        $out = $this->settings->context();
 
         $this->logger->debug('output', $out);
 

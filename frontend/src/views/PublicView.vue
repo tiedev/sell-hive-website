@@ -4,7 +4,6 @@ import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
-import { formatIsoDate } from '../format'
 import { homeOf, session, setRole } from '../session'
 import type { RegisterInput, RegisterResult } from '../types'
 
@@ -101,17 +100,11 @@ async function doRegister(): Promise<void> {
 
       <h2>{{ session.config.startTitle }}</h2>
 
-      <div v-if="session.config.testModeUntil" class="alert alert-warning mt-4" role="alert">
-        <h4 class="alert-heading">Testbetrieb<AppIcon name="warning" :size="32" class="float-end" /></h4>
-        <p class="mb-0">
-          Wir befinden uns aktuell im Testbetrieb,
-          <strong>bis voraussichtlich {{ formatIsoDate(session.config.testModeUntil) }}</strong>.<br>
-          Nach Beendigung des Testbetriebs werden <strong>alle</strong> eingetragenen
-          <strong>Daten und Accounts gelöscht</strong>!
-        </p>
-      </div>
-
       <!-- texts of the admin (page "Einstellungen"): HTML cleaned by the backend with a whitelist (HtmlSanitizer) -->
+      <div v-if="session.config.testMode" class="alert alert-warning mt-4" role="alert">
+        <AppIcon name="warning" :size="32" class="float-end ms-2" />
+        <div class="rich-text" v-html="session.config.testModeText" />
+      </div>
       <div class="rich-text" v-html="session.config.startText" />
 
     </div>

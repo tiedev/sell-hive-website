@@ -129,11 +129,11 @@ The admin manages on the page *Einstellungen* (stored in the table `config`, a s
 value in brackets):
 
 - **website**: online (yes) – offline the website shows only a notice and a login for the admin, who can still use
-  all pages; registration possible (no); test mode until a day (none) – the start page shows the test mode notice
-  with this date up to and including the day, then it disappears by itself
+  all pages; registration possible (no)
 - **start page**: title (input field) and text (WYSIWYG editor, Tiptap: bold, italic, underlined, struck through,
   headings, lists, quote, line, links; default: the text of the 15th Bremer Spiele-Tage); `{sofortfreigabe}` in the
-  text is replaced by the limit granted at once. The backend cleans the HTML with a
+  text is replaced by the limit granted at once. Below the title the notice of the test mode (yellow box): shown
+  or not (switch, off), its text in the editor (default: the notice so far). The backend cleans the HTML with a
   whitelist (`HtmlSanitizer`: `p br strong b em i u s ul ol li h3 h4 h5 blockquote hr` and `a` with `http`, `https`
   or `mailto`; all other attributes and elements are removed, `script`, `style`, `iframe` etc. with their content),
   the start page shows it as it is. The column `config.value` is a `TEXT` for this text

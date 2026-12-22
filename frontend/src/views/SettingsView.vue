@@ -13,9 +13,10 @@ import type { SettingField, Settings, SettingsSaveResult } from '../types'
 const loaded = ref(false)
 const form = reactive({
   online: true,
-  test_mode_until: '',
   registration_enabled: false,
   start_title: '',
+  test_mode: false,
+  test_mode_text: '',
   start_text: '',
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
@@ -42,8 +43,8 @@ const saving = ref(false)
 const saved = ref(false)
 
 const invalidTexts: Partial<Record<SettingField, string>> = {
-  test_mode_until: 'Gültiges Datum oder leer.',
   start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
+  test_mode_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
   start_text: 'Höchstens 15.000 Zeichen (mit Formatierung).',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
@@ -68,9 +69,10 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
 
 function fill(settings: Settings): void {
   form.online = settings.online
-  form.test_mode_until = settings.test_mode_until ?? ''
   form.registration_enabled = settings.registration_enabled
   form.start_title = settings.start_title
+  form.test_mode = settings.test_mode
+  form.test_mode_text = settings.test_mode_text
   form.start_text = settings.start_text
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
@@ -115,9 +117,10 @@ async function save(): Promise<void> {
   try {
     const answer = await api.saveSettings({
       online: form.online,
-      test_mode_until: form.test_mode_until || null,
       registration_enabled: form.registration_enabled,
       start_title: form.start_title.trim(),
+      test_mode: form.test_mode,
+      test_mode_text: form.test_mode_text,
       start_text: form.start_text,
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
@@ -219,21 +222,10 @@ async function reset(): Promise<void> {
       </div>
     </div>
 
-    <div class="mb-3 form-check form-switch">
+    <div class="mb-4 form-check form-switch">
       <input id="settingRegistration" v-model="form.registration_enabled" type="checkbox" role="switch"
              class="form-check-input">
       <label class="form-check-label" for="settingRegistration">Registrierung möglich</label>
-    </div>
-
-    <div class="mb-4">
-      <label class="form-label" for="settingTestModeUntil">Testbetrieb bis voraussichtlich</label>
-      <input id="settingTestModeUntil" v-model="form.test_mode_until" type="date" class="form-control"
-             :class="state('test_mode_until')" style="max-width: 12rem">
-      <div class="invalid-feedback">{{ invalidTexts.test_mode_until }}</div>
-      <div class="form-text">
-        Die Startseite weist bis einschließlich zu diesem Tag auf den Testbetrieb hin und nennt das Datum.
-        Danach verschwindet der Hinweis von selbst. Leer: kein Testbetrieb.
-      </div>
     </div>
 
     <h2 class="h5 mb-3">Startseite</h2>
@@ -243,6 +235,17 @@ async function reset(): Promise<void> {
       <input id="settingStartTitle" v-model="form.start_title" type="text" class="form-control"
              :class="state('start_title')" maxlength="150">
       <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
+    </div>
+
+    <div class="mb-1 form-check form-switch">
+      <input id="settingTestMode" v-model="form.test_mode" type="checkbox" role="switch" class="form-check-input">
+      <label class="form-check-label" for="settingTestMode">Hinweis auf den Testbetrieb anzeigen</label>
+    </div>
+    <div class="mb-3">
+      <RichTextEditor v-model="form.test_mode_text" label="Text des Hinweises auf den Testbetrieb"
+                      :invalid="!!result?.test_mode_text" min-height="5rem" />
+      <div class="invalid-feedback">{{ invalidTexts.test_mode_text }}</div>
+      <div class="form-text">Erscheint auf der Startseite als gelber Kasten unter dem Titel.</div>
     </div>
 
     <div class="mb-4">

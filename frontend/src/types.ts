@@ -57,9 +57,10 @@ export interface SellerLimit {
 /** settings for the frontend (GET /backend/configuration/context, managed by the admin on the page "Einstellungen") */
 export interface AppConfig {
   online: boolean // false: only a notice and the login for the admin
-  testModeUntil: string | null // YYYY-MM-DD: test mode notice on the start page, null after the day
   enableRegistration: boolean
   startTitle: string // title of the start page
+  testMode: boolean // show the notice of the test mode below the title
+  testModeText: string // HTML of the notice like startText
   startText: string // text of the start page: HTML cleaned by the backend (whitelist), {sofortfreigabe} replaced
   sellerLimitMaxStep: number // maximum desired number of items on the registration
   sellerLimitAutoAccept: number // limit granted at once on the registration
@@ -291,9 +292,10 @@ export type SellerProfileSaveResult = { valid: boolean; profile?: SellerProfile 
 /** settings managed by the admin (page "Einstellungen") */
 export interface Settings {
   online: boolean
-  test_mode_until: string | null // YYYY-MM-DD, test mode notice up to and including this day
   registration_enabled: boolean
   start_title: string // title of the start page
+  test_mode: boolean // notice of the test mode on the start page below the title
+  test_mode_text: string // HTML of the notice (editor)
   start_text: string // text of the start page as HTML of the editor (cleaned by the backend), placeholder {sofortfreigabe}
   seller_limit_max_step: number
   seller_limit_auto_accept: number

@@ -22,3 +22,12 @@ body {
 .rich-text.ProseMirror:focus {
   box-shadow: none;
 }
+
+/* headings in the notice of the test mode (alert) in the colour of the alert, like .alert-heading */
+.alert .rich-text :is(h3, h4, h5) {
+  color: inherit;
+}
+
+.alert .rich-text > :last-child {
+  margin-bottom: 0;
+}

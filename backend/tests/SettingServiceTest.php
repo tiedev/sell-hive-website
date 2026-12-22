@@ -7,9 +7,10 @@ class SettingServiceTest extends TestCase
 {
     private const VALID = [
         'online' => true,
-        'test_mode_until' => '2027-01-15',
         'registration_enabled' => true,
         'start_title' => 'Flohmarkt 2027',
+        'test_mode' => true,
+        'test_mode_text' => '<h4>Testbetrieb</h4><p>bis Januar</p>',
         'start_text' => '<p>Text mit <strong>fett</strong></p>',
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
@@ -34,9 +35,10 @@ class SettingServiceTest extends TestCase
 
     private const DEFAULTS = [
         'online' => true,
-        'test_mode_until' => null,
         'registration_enabled' => false,
         'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+        'test_mode' => false,
+        'test_mode_text' => SettingService::TEST_MODE_TEXT,
         'start_text' => SettingService::START_TEXT,
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
@@ -70,9 +72,10 @@ class SettingServiceTest extends TestCase
     {
         $result = SettingService::validate([
             'online' => 'false',
-            'test_mode_until' => '',
             'registration_enabled' => 1,
             'start_title' => ' Flohmarkt ',
+            'test_mode' => 'true',
+            'test_mode_text' => '<h4 style="color:red">Test</h4>',
             'start_text' => '<p onclick="x()">Hallo<script>alert(1)</script></p>',
             'seller_limit_max_step' => '50',
             'seller_limit_auto_accept' => ' 0 ',
@@ -97,9 +100,10 @@ class SettingServiceTest extends TestCase
         $this->assertSame([], $result['invalid']);
         $this->assertSame([
             'online' => false,
-            'test_mode_until' => null, // no test mode
             'registration_enabled' => true,
             'start_title' => 'Flohmarkt',
+            'test_mode' => true,
+            'test_mode_text' => '<h4>Test</h4>', // cleaned,
             'start_text' => '<p>Hallo</p>', // cleaned
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 0, // every request goes to the admin
@@ -130,7 +134,8 @@ class SettingServiceTest extends TestCase
             'online null' => ['online', null],
             'online 2' => ['online', 2],
             'online empty' => ['registration_enabled', ''],
-            'test mode German date' => ['test_mode_until', '15.01.2027'],
+            'test mode as text' => ['test_mode', 'ja'],
+            'test mode text too long' => ['test_mode_text', '<p>' . str_repeat('a', 5001) . '</p>'],
             'max step 0' => ['seller_limit_max_step', 0],
             'max step negative' => ['seller_limit_max_step', -5],
             'max step too high' => ['seller_limit_max_step', 1001],
@@ -210,7 +215,7 @@ class SettingServiceTest extends TestCase
     {
         $values = SettingService::fromStored([
             'context.online' => '0',
-            'context.testModeUntil' => '2027-01-15',
+            'context.testMode' => '1',
             'context.enableRegistration' => '1',
             'seller.limit.maxStep' => '50',
             'seller.limit.autoAccept' => '5',
@@ -220,9 +225,10 @@ class SettingServiceTest extends TestCase
         ]);
         $this->assertSame([
             'online' => false,
-            'test_mode_until' => '2027-01-15',
             'registration_enabled' => true,
             'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+            'test_mode' => true,
+            'test_mode_text' => SettingService::TEST_MODE_TEXT,
             'start_text' => SettingService::START_TEXT,
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 5,
@@ -267,14 +273,14 @@ class SettingServiceTest extends TestCase
         ]));
     }
 
-    public function testTestModeNoticeUpToAndIncludingTheDay(): void
+    public function testTestModeNotice(): void
     {
-        $settings = ['test_mode_until' => '2027-01-15'] + self::DEFAULTS;
-        $this->assertSame('2027-01-15', SettingService::toContext($settings, '2027-01-14')['testModeUntil']);
-        $this->assertSame('2027-01-15', SettingService::toContext($settings, '2027-01-15')['testModeUntil'], 'on the day');
-        $this->assertNull(SettingService::toContext($settings, '2027-01-16')['testModeUntil'], 'after the day');
-        $this->assertNull(SettingService::toContext(self::DEFAULTS, '2027-01-14')['testModeUntil'], 'no test mode');
+        $this->assertFalse(SettingService::toContext(self::DEFAULTS)['testMode'], 'off by default');
+        $context = SettingService::toContext(['test_mode' => true, 'test_mode_text' => '<p>Test</p>'] + self::DEFAULTS);
+        $this->assertTrue($context['testMode']);
+        $this->assertSame('<p>Test</p>', $context['testModeText']);
     }
+
     public function testSecrets(): void
     {
         $this->assertTrue(SettingService::secretMatches('kasse-2027_geheim', 'kasse-2027_geheim'));
@@ -298,7 +304,7 @@ class SettingServiceTest extends TestCase
 
     public function testTheFrontendGetsNoSecrets(): void
     {
-        $context = json_encode(SettingService::toContext(self::VALID, '2027-01-14'));
+        $context = json_encode(SettingService::toContext(self::VALID));
         $this->assertStringNotContainsString('kasse-2027_geheim', $context);
         $this->assertStringNotContainsString('a1b2c3d4e5f6a7b8c9d0', $context);
     }
@@ -308,7 +314,8 @@ class SettingServiceTest extends TestCase
     {
         $this->assertSame([
             'online' => true,
-            'testModeUntil' => null,
+            'testMode' => false,
+            'testModeText' => SettingService::TEST_MODE_TEXT,
             'enableRegistration' => false,
             'startTitle' => '15. Bremer Spiele-Tage – Flohmarkt',
             'startText' => str_replace('{sofortfreigabe}', '10', SettingService::START_TEXT),
@@ -316,20 +323,22 @@ class SettingServiceTest extends TestCase
             'sellerLimitAutoAccept' => 10,
             'itemPriceMin' => null,
             'itemPriceMax' => null,
-        ], SettingService::toContext(self::DEFAULTS, '2027-01-14'));
+        ], SettingService::toContext(self::DEFAULTS));
     }
 
     public function testPlaceholderOfTheLimitGrantedAtOnce(): void
     {
         $settings = ['start_text' => '<p>sofort {sofortfreigabe} Spiele</p>', 'seller_limit_auto_accept' => 7] + self::DEFAULTS;
-        $context = SettingService::toContext($settings, '2027-01-14');
+        $context = SettingService::toContext($settings);
         $this->assertSame('<p>sofort 7 Spiele</p>', $context['startText']);
-        $this->assertStringContainsString('ein Kontingent von 10 Spielen', SettingService::toContext(self::DEFAULTS, '2027-01-14')['startText']);
+        $this->assertStringContainsString('ein Kontingent von 10 Spielen', SettingService::toContext(self::DEFAULTS)['startText']);
     }
 
-    public function testDefaultTextIsCleanHtml(): void
+    public function testDefaultTextsAreCleanHtml(): void
     {
-        $this->assertSame(SettingService::START_TEXT, HtmlSanitizer::sanitize(SettingService::START_TEXT));
+        foreach ([SettingService::START_TEXT, SettingService::TEST_MODE_TEXT] as $html) {
+            $this->assertSame($html, HtmlSanitizer::sanitize($html));
+        }
     }
 
     public function testMinimumPriceNotAboveMaximumPrice(): void

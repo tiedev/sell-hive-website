@@ -19,11 +19,12 @@ class SettingService
     public const FIELDS = [
         // website: offline shows only a notice (the admin can still log in)
         'online' => ['context.online', 'bool', true],
-        // the start page shows the test mode notice up to and including this day; null: no test mode
-        'test_mode_until' => ['context.testModeUntil', 'date', null],
         'registration_enabled' => ['context.enableRegistration', 'bool', false],
         // start page: title and text (PLACEHOLDER_AUTO_ACCEPT is replaced by seller_limit_auto_accept)
         'start_title' => ['start.title', 'text', '15. Bremer Spiele-Tage – Flohmarkt', 1, 150],
+        // notice of the test mode on the start page below the title: shown or not, with its text
+        'test_mode' => ['context.testMode', 'bool', false],
+        'test_mode_text' => ['start.testModeText', 'html', self::TEST_MODE_TEXT, 0, 5000],
         'start_text' => ['start.text', 'html', self::START_TEXT, 0, 15000],
         // a seller may ask for at most this many items (registration), or this many more than he has (limit request)
         'seller_limit_max_step' => ['seller.limit.maxStep', 'int', 300, 1, 1000],
@@ -62,6 +63,11 @@ class SettingService
 
     /** in the texts of the start page: replaced by the limit granted at once on the registration */
     public const PLACEHOLDER_AUTO_ACCEPT = '{sofortfreigabe}';
+
+    /** default text of the notice of the test mode (HTML of the editor) */
+    public const TEST_MODE_TEXT = '<h4>Testbetrieb</h4><p>Wir befinden uns aktuell im Testbetrieb, <strong>bis voraussichtlich '
+        . '17.01.2027</strong>.<br>Nach Beendigung des Testbetriebs werden <strong>alle</strong> eingetragenen <strong>Daten und '
+        . 'Accounts gelöscht</strong>!</p>';
 
     /** default text of the start page (HTML of the editor, see HtmlSanitizer) */
     public const START_TEXT = <<<'HTML'
@@ -158,24 +164,21 @@ class SettingService
 
     /**
      * Settings for the frontend (GET /backend/configuration/context).
-     *
-     * @param string $today Y-m-d: the test mode notice is shown up to and including test_mode_until
      */
-    public function context(string $today): array
+    public function context(): array
     {
-        return self::toContext($this->all(), $today);
+        return self::toContext($this->all());
     }
 
     /**
      * @param array<string, int|bool|string|null> $settings all settings by API field
-     * @param string $today Y-m-d
      */
-    public static function toContext(array $settings, string $today): array
+    public static function toContext(array $settings): array
     {
-        $testModeUntil = $settings['test_mode_until'];
         return [
             'online' => $settings['online'],
-            'testModeUntil' => $testModeUntil !== null && $testModeUntil >= $today ? $testModeUntil : null,
+            'testMode' => $settings['test_mode'],
+            'testModeText' => self::withAutoAccept($settings['test_mode_text'], $settings),
             'enableRegistration' => $settings['registration_enabled'],
             'startTitle' => $settings['start_title'],
             'startText' => self::withAutoAccept($settings['start_text'], $settings),

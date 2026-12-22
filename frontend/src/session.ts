@@ -22,9 +22,10 @@ export const session = reactive<Session>({
   profileComplete: false,
   config: {
     online: true,
-    testModeUntil: null,
     enableRegistration: false,
     startTitle: '',
+    testMode: false,
+    testModeText: '',
     startText: '',
     sellerLimitMaxStep: 300,
     sellerLimitAutoAccept: 10,
