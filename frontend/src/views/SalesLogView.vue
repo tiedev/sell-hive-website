@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
 import SepaExportModal from '../components/SepaExportModal.vue'
 import { api } from '../api'
 import { saveBlob } from '../download'
@@ -130,20 +131,32 @@ function countText(report: SaleReport): string {
 <template>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="mb-0">Verkaufslog</h1>
-    <div class="d-flex gap-2">
-      <button type="button" class="btn btn-outline-primary" :disabled="pdfLoading"
+    <div class="d-flex flex-wrap gap-2">
+      <!-- icon on the left, a spinner instead while the file is created -->
+      <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="pdfLoading"
               title="Übersicht aller Verkäufer und die Abrechnung jedes Verkäufers (je eine Seite zum Ausgeben) als PDF"
               @click="downloadSettlements">
-        <span v-if="pdfLoading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Abrechnungen (PDF)
+        <span v-if="pdfLoading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <AppIcon v-else name="document" :size="18" />
+        Abrechnungen (PDF)
       </button>
-      <button type="button" class="btn btn-outline-primary" :disabled="excelLoading"
+      <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="excelLoading"
               title="Liste aller Verkäufer mit Adresse, Bankverbindung, Anzahl der Spiele, Erlös, Gebühren und Auszahlungsbetrag als Excel-Datei"
               @click="downloadExcel">
-        <span v-if="excelLoading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Excel-Export
+        <span v-if="excelLoading" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <AppIcon v-else name="table" :size="18" />
+        Excel-Export (XLSX)
       </button>
-      <button type="button" class="btn btn-outline-primary" title="Auszahlungen an die Verkäufer als SEPA-XML exportieren"
-              @click="sepaOpen = true">SEPA-Export</button>
-      <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">aktualisieren</button>
+      <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 text-nowrap"
+              title="Auszahlungen an die Verkäufer als SEPA-XML exportieren" @click="sepaOpen = true">
+        <AppIcon name="bank" :size="18" />
+        SEPA-Export (XML)
+      </button>
+      <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="loading"
+              @click="load">
+        <AppIcon name="refresh" :size="18" />
+        aktualisieren
+      </button>
     </div>
   </div>
 

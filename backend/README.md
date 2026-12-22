@@ -247,7 +247,7 @@ the settlement report and the SEPA payouts.
 ### SEPA credit transfer of the payouts
 
 On the page *Verkaufslog* the admin exports the payouts to the sellers as one SEPA credit transfer file
-(*SEPA-Export*), which is uploaded in the online banking as a batch transfer:
+(*SEPA-Export (XML)*), which is uploaded in the online banking as a batch transfer:
 
 - every seller gets the profit of the page *Abrechnung* (revenue + donations − fees), if it is positive and the
   seller has entered name and IBAN (page *Daten*); the dialog lists the transfers and the sellers without
@@ -282,7 +282,7 @@ the page *Abrechnung* and in the SEPA export (`SettlementReportService`); the te
 
 ### Excel list of the sellers
 
-The button *Excel-Export* on the page *Verkaufslog* creates an Excel file (xlsx) with one row per seller with items:
+The button *Excel-Export (XLSX)* on the page *Verkaufslog* creates an Excel file (xlsx) with one row per seller with items:
 seller number, first name, last name, address (one line, comma separated), mail, account holder (else first and
 last name), IBAN, number of handed over items (as for the listing fee: handed over, or sold without acceptance),
 number of sold items (every sale, an item sold more than once counts more than once), gross revenue (prices and
