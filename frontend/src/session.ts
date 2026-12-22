@@ -70,10 +70,10 @@ function setPermissions(auth: AuthState): void {
   session.adminAsSeller = !!auth.admin_as_seller
 }
 
-/** start page for a role: a seller without name, address and IBAN starts on the page "Meine Daten" */
+/** start page for a role: a seller starts on the page "Checkliste" (what is done and what is still to do) */
 export function homeOf(role: Role): string {
   if (role === 'seller') {
-    return session.profileComplete ? '/items' : '/profile'
+    return '/checklist'
   }
   return role === 'admin' ? '/sellers' : '/'
 }
