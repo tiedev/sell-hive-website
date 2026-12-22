@@ -113,7 +113,7 @@ async function save(): Promise<void> {
       <div class="d-flex flex-column gap-3 flex-grow-1" style="max-width: 48rem">
         <!-- boxes like on the page "Etiketten" -->
         <fieldset class="card border-success">
-          <legend class="card-header border-success h4 mb-0">Persönliche Angaben</legend>
+          <legend class="card-header border-success h4 mb-0">Kontaktdaten</legend>
           <div class="card-body"><div class="row g-3">
             <div class="col-12">
               <label class="form-label" for="profileMail">E-Mail-Adresse</label>
@@ -121,7 +121,12 @@ async function save(): Promise<void> {
                      autocomplete="section-seller email" readonly disabled>
               <div class="form-text">Die E-Mail-Adresse ist dein Login und kann nicht geändert werden.</div>
             </div>
+          </div></div>
+        </fieldset>
 
+        <fieldset class="card border-warning">
+          <legend class="card-header border-warning h4 mb-0">Anschrift</legend>
+          <div class="card-body"><div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="profileFirstName">Vorname</label>
               <input id="profileFirstName" v-model="form.first_name" type="text" class="form-control"
@@ -136,12 +141,6 @@ async function save(): Promise<void> {
                      autocomplete="section-seller family-name" :disabled="profile.locked">
               <div class="invalid-feedback">{{ invalidTexts.last_name }}</div>
             </div>
-          </div></div>
-        </fieldset>
-
-        <fieldset class="card border-warning">
-          <legend class="card-header border-warning h4 mb-0">Anschrift</legend>
-          <div class="card-body"><div class="row g-3">
 
             <div class="col-md-9">
               <label class="form-label" for="profileStreet">Straße</label>
