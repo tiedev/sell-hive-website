@@ -122,6 +122,21 @@ export const icons = {
     color: undefined,
     svg: '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/>',
   },
+  // exports of the page "Verkaufslog" (text color of the button): settlements (PDF), Excel list, SEPA transfers
+  document: {
+    color: undefined,
+    svg: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>'
+      + '<path d="M9 13h6"/><path d="M9 17h6"/>',
+  },
+  table: {
+    color: undefined,
+    svg: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18"/><path d="M3 14.5h18"/><path d="M9 4v16"/>',
+  },
+  bank: {
+    color: undefined,
+    svg: '<path d="M3 10 12 4l9 6z"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/>'
+      + '<path d="M3 21h18"/>',
+  },
   // QR code for the setup of the cashpoint app (page "Kassen")
   qr: {
     color: undefined,

@@ -84,7 +84,11 @@ onMounted(load)
 <template>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <h1 class="mb-0">Spiele suchen</h1>
-    <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">Aktualisieren</button>
+    <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="loading"
+            @click="load">
+      <AppIcon name="refresh" :size="18" />
+      aktualisieren
+    </button>
   </div>
 
   <div class="mb-2">

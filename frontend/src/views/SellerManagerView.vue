@@ -79,7 +79,11 @@ onMounted(load)
 <template>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
     <h1 class="mb-0">Verkäufer verwalten</h1>
-    <button type="button" class="btn btn-outline-secondary" :disabled="loading" @click="load">Aktualisieren</button>
+    <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="loading"
+            @click="load">
+      <AppIcon name="refresh" :size="18" />
+      aktualisieren
+    </button>
   </div>
 
   <div class="table-responsive">
@@ -91,14 +95,15 @@ onMounted(load)
           <th>Vorname</th>
           <th>E-Mail</th>
           <th title="Spenden / Mehrfachverkauf erlaubt, abweichende Einstellgebühren">Eigenschaften</th>
-          <th class="text-center"><AppIcon name="house" title="eingetragen / gelabelt" /></th>
-          <th class="text-center"><AppIcon name="shop" title="abgegeben" /></th>
-          <th class="text-center"><AppIcon name="coins" title="verkauft" /></th>
-          <th class="text-center">
+          <th class="text-center count-col"><AppIcon name="house" title="eingetragen / gelabelt" /></th>
+          <th class="text-center count-col"><AppIcon name="shop" title="abgegeben" /></th>
+          <th class="text-center count-col"><AppIcon name="coins" title="verkauft" /></th>
+          <!-- the number columns all of the same width -->
+          <th class="text-center count-col">
             <AppIcon name="sum" title="eingetragen / gelabelt / abgegeben / verkauft" />
           </th>
-          <th class="text-center"><AppIcon name="limit" title="Limit" /></th>
-          <th class="text-center"><AppIcon name="signpost" title="Limitwunsch" /></th>
+          <th class="text-center count-col"><AppIcon name="limit" title="Limit" /></th>
+          <th class="text-center count-col"><AppIcon name="signpost" title="Limitwunsch" /></th>
           <th></th>
         </tr>
       </thead>
@@ -132,18 +137,19 @@ onMounted(load)
             </span>
           </td>
           <td class="text-center text-nowrap">
-            <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Als Verkäufer ${seller.id} anmelden`"
-                    :aria-label="`Als Verkäufer ${seller.id} anmelden`" @click="loginAsSeller(seller.id)">
-              <AppIcon name="login" :size="18" />
-            </button>
             <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Abrechnung von Verkäufer ${seller.id} (PDF)`"
                     :aria-label="`Abrechnung von Verkäufer ${seller.id} (PDF)`" :disabled="pdfSellerId !== null"
                     @click="downloadSettlement(seller.id)">
               <AppIcon name="receipt" :size="18" />
             </button>
-            <button type="button" class="btn btn-link btn-sm p-0" :title="`Verkäufer ${seller.id} bearbeiten`"
+            <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Verkäufer ${seller.id} bearbeiten`"
                     :aria-label="`Verkäufer ${seller.id} bearbeiten`" @click="editSellerId = seller.id">
               <AppIcon name="pencil" :size="18" />
+            </button>
+            <!-- last: leaves the admin view -->
+            <button type="button" class="btn btn-link btn-sm p-0" :title="`Als Verkäufer ${seller.id} anmelden`"
+                    :aria-label="`Als Verkäufer ${seller.id} anmelden`" @click="loginAsSeller(seller.id)">
+              <AppIcon name="login" :size="18" />
             </button>
           </td>
         </tr>
@@ -164,3 +170,9 @@ onMounted(load)
   <SellerEditorModal v-if="editSellerId !== null" :seller-id="editSellerId"
                      @close="editSellerId = null" @saved="onSaved" />
 </template>
+
+<style scoped>
+.count-col {
+  width: 4rem;
+}
+</style>

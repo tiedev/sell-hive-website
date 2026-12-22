@@ -25,7 +25,7 @@ const navItems = computed(() => {
     case 'admin':
       return [
         { to: '/sellers', text: 'Verkäufer' },
-        { to: '/search', text: 'Suche' },
+        { to: '/search', text: 'Spiele' },
         { to: '/fees', text: 'Gebühren' },
         { to: '/sales', text: 'Verkaufslog' },
         { to: '/cashpoints', text: 'Kassen' },
@@ -92,7 +92,8 @@ async function logout(): Promise<void> {
     </div>
   </nav>
 
-  <main class="container">
+  <!-- space between the content and the footer -->
+  <main class="container pb-4">
     <!-- offline: only a notice and the login for the admin, who can still use all pages (also logged in as a seller) -->
     <RouterView v-if="session.config.online || session.role === 'admin' || session.adminAsSeller" />
     <OfflineNotice v-else />

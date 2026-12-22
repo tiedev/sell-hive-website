@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import CredentialInput from '../components/CredentialInput.vue'
 import RichTextEditor from '../components/RichTextEditor.vue'
+import SaveBar from '../components/SaveBar.vue'
 import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
@@ -47,6 +48,9 @@ const form = reactive({
 const result = ref<SettingsSaveResult | null>(null)
 const saving = ref(false)
 const saved = ref(false)
+/** the form as loaded or saved last: the save button stands out as soon as the form differs */
+const savedForm = ref('')
+const dirty = computed(() => JSON.stringify(form) !== savedForm.value)
 
 const invalidTexts: Partial<Record<SettingField, string>> = {
   start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
@@ -116,6 +120,7 @@ function fill(settings: Settings): void {
   form.sumup_merchant_code = settings.sumup_merchant_code
   form.sumup_affiliate_app_id = settings.sumup_affiliate_app_id
   form.sumup_affiliate_key = settings.sumup_affiliate_key
+  savedForm.value = JSON.stringify(form)
 }
 
 onMounted(async () => {
@@ -240,265 +245,261 @@ async function reset(): Promise<void> {
 <template>
   <h1 class="mb-3">Einstellungen</h1>
 
-  <form v-if="loaded" style="max-width: 48rem" novalidate @submit.prevent="save">
-    <h2 class="h5 mb-3">Website</h2>
+  <form v-if="loaded" class="d-flex flex-column flex-lg-row gap-3" novalidate @submit.prevent="save">
+    <div class="flex-grow-1" style="max-width: 48rem">
+      <h2 class="h5 mb-3">Website</h2>
 
-    <div class="mb-3 form-check form-switch">
-      <input id="settingOnline" v-model="form.online" type="checkbox" role="switch" class="form-check-input">
-      <label class="form-check-label" for="settingOnline">Website online</label>
-      <div class="form-text">
-        Offline zeigt die Website nur einen Hinweis. Die Administration kann sich weiterhin anmelden.
-      </div>
-    </div>
-
-    <div class="mb-4 form-check form-switch">
-      <input id="settingRegistration" v-model="form.registration_enabled" type="checkbox" role="switch"
-             class="form-check-input">
-      <label class="form-check-label" for="settingRegistration">Registrierung möglich</label>
-    </div>
-
-    <h2 class="h5 mb-3">Startseite</h2>
-
-    <div class="mb-3">
-      <label class="form-label" for="settingStartTitle">Titel</label>
-      <input id="settingStartTitle" v-model="form.start_title" type="text" class="form-control"
-             :class="state('start_title')" maxlength="150">
-      <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
-    </div>
-
-    <template v-for="notice in notices" :key="notice.show">
-      <div class="mb-1 form-check form-switch">
-        <input :id="notice.show" v-model="form[notice.show]" type="checkbox" role="switch" class="form-check-input">
-        <label class="form-check-label" :for="notice.show">{{ notice.label }}</label>
-      </div>
-      <div class="mb-3">
-        <RichTextEditor v-model="form[notice.text]" :label="`Text: ${notice.label}`"
-                        :invalid="!!result?.[notice.text]" min-height="5rem" />
-        <div class="invalid-feedback">{{ invalidTexts[notice.text] }}</div>
-        <div class="form-text">Erscheint auf der Startseite als {{ notice.box }} Kasten unter dem Titel.</div>
-      </div>
-    </template>
-
-    <div class="mb-4">
-      <div class="form-label">Text</div>
-      <RichTextEditor v-model="form.start_text" label="Text der Startseite" :invalid="!!result?.start_text"
-                      min-height="16rem" />
-      <div class="invalid-feedback">{{ invalidTexts.start_text }}</div>
-      <div class="form-text">
-        <code>{sofortfreigabe}</code> wird auf der Startseite durch das automatisch gewährte Kontingent ersetzt
-        (Einstellung unten, zurzeit {{ form.seller_limit_auto_accept || '–' }}). Links öffnen sich in einem neuen Tab.
-      </div>
-    </div>
-
-    <h2 class="h5 mb-3">Kontingent der Verkäufer</h2>
-
-    <div class="mb-3">
-      <label class="form-label" for="settingMaxStep">Maximales Wunschkontingent</label>
-      <input id="settingMaxStep" v-model="form.seller_limit_max_step" type="text" inputmode="numeric"
-             class="form-control" :class="state('seller_limit_max_step')" style="max-width: 10rem">
-      <div class="invalid-feedback">{{ invalidTexts.seller_limit_max_step }}</div>
-      <div class="form-text">
-        So viele Spiele darf ein Verkäufer bei der Registrierung höchstens wünschen. Bei einer späteren Anfrage
-        darf er höchstens so viele Spiele mehr wünschen, als er schon eingetragen hat.
-      </div>
-    </div>
-
-    <div class="mb-3">
-      <label class="form-label" for="settingAutoAccept">Automatisch gewährtes Kontingent</label>
-      <input id="settingAutoAccept" v-model="form.seller_limit_auto_accept" type="text" inputmode="numeric"
-             class="form-control" :class="state('seller_limit_auto_accept')" style="max-width: 10rem">
-      <div class="invalid-feedback">{{ invalidTexts.seller_limit_auto_accept }}</div>
-      <div class="form-text">
-        Ein Wunschkontingent bis zu diesem Wert wird bei der Registrierung sofort gewährt. Wünscht sich jemand mehr,
-        erhält er zunächst diesen Wert, und die Anfrage geht per Mail an die Administration (0: jede Anfrage).
-      </div>
-    </div>
-
-    <div class="mb-3">
-      <label class="form-label" for="settingInitTill">Kontingent neuer Verkäufer gilt bis</label>
-      <input id="settingInitTill" v-model="form.seller_limit_init_till" type="date" class="form-control"
-             :class="state('seller_limit_init_till')" style="max-width: 12rem">
-      <div class="invalid-feedback">{{ invalidTexts.seller_limit_init_till }}</div>
-      <div class="form-text">
-        Nach diesem Tag setzt der geplante Job das Kontingent auf die Zahl der eingetragenen Spiele zurück.
-        Gilt für Verkäufer, die sich ab jetzt registrieren. Leer: kein Zurücksetzen.
-      </div>
-    </div>
-
-    <h2 class="h5 mb-3">Preise der Spiele</h2>
-    <p class="small text-muted">
-      Optionaler Mindest- und Höchstpreis für die Eingabe der Verkäufer (in Schritten von 50 Cent). Leer: keine Grenze.
-      Bereits erfasste Preise bleiben unverändert, bis das Spiel bearbeitet wird; dann muss der Preis passen.
-    </p>
-    <div class="row g-3 mb-4">
-      <div class="col-sm-6 col-md-4">
-        <label for="settingPriceMin" class="form-label">Mindestpreis</label>
-        <div class="input-group has-validation">
-          <input id="settingPriceMin" v-model="form.item_price_min" type="text" inputmode="decimal" maxlength="6"
-                 class="form-control" :class="state('item_price_min')" placeholder="keine Grenze" :title="priceStepTitle"
-                 @keydown.up.prevent="form.item_price_min = stepEuroText(form.item_price_min, 1, 50, 32750)"
-                 @keydown.down.prevent="form.item_price_min = stepEuroText(form.item_price_min, -1, 50, 32750)">
-          <span class="input-group-text">€</span>
-          <div class="invalid-feedback">{{ invalidTexts.item_price_min }}</div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-md-4">
-        <label for="settingPriceMax" class="form-label">Höchstpreis</label>
-        <div class="input-group has-validation">
-          <input id="settingPriceMax" v-model="form.item_price_max" type="text" inputmode="decimal" maxlength="6"
-                 class="form-control" :class="state('item_price_max')" placeholder="keine Grenze" :title="priceStepTitle"
-                 @keydown.up.prevent="form.item_price_max = stepEuroText(form.item_price_max, 1, 50, 32750)"
-                 @keydown.down.prevent="form.item_price_max = stepEuroText(form.item_price_max, -1, 50, 32750)">
-          <span class="input-group-text">€</span>
-          <div class="invalid-feedback">{{ invalidTexts.item_price_max }}</div>
-        </div>
-      </div>
-    </div>
-
-    <h2 class="h5 mb-3">SEPA-Sammelüberweisung der Auszahlungen</h2>
-    <p class="small text-muted">
-      Konto des Veranstalters für den SEPA-Export auf der Seite „Verkaufslog“. Name und IBAN werden für den Export
-      benötigt.
-    </p>
-
-    <div class="mb-3">
-      <label class="form-label" for="settingSepaName">Kontoinhaber</label>
-      <input id="settingSepaName" v-model="form.sepa_debtor_name" type="text" class="form-control"
-             :class="state('sepa_debtor_name')" maxlength="70" autocomplete="off">
-      <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_name }}</div>
-    </div>
-
-    <div class="row g-3 mb-3">
-      <div class="col-md-8">
-        <label class="form-label" for="settingSepaIban">IBAN</label>
-        <input id="settingSepaIban" v-model="form.sepa_debtor_iban" type="text" class="form-control font-monospace"
-               :class="state('sepa_debtor_iban')" autocomplete="off" spellcheck="false">
-        <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_iban }}</div>
-      </div>
-      <div class="col-md-4">
-        <label class="form-label" for="settingSepaBic">BIC (optional)</label>
-        <input id="settingSepaBic" v-model="form.sepa_debtor_bic" type="text" class="form-control font-monospace"
-               :class="state('sepa_debtor_bic')" autocomplete="off" spellcheck="false">
-        <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_bic }}</div>
-      </div>
-    </div>
-
-    <div class="mb-4">
-      <label class="form-label" for="settingSepaRemittance">Verwendungszweck</label>
-      <input id="settingSepaRemittance" v-model="form.sepa_remittance" type="text" class="form-control"
-             :class="state('sepa_remittance')" maxlength="100">
-      <div class="invalid-feedback">{{ invalidTexts.sepa_remittance }}</div>
-      <div class="form-text">
-        Die Verkäufernummer wird angehängt, z. B. „{{ form.sepa_remittance.trim() }} Verkäufer-Nr. 13“. Umlaute werden
-        in der Datei umgeschrieben (ä → ae).
-      </div>
-    </div>
-
-    <h2 class="h5 mb-3">Abrechnung der Verkäufer (PDF)</h2>
-    <p class="small text-muted">
-      Texte der Abrechnungen, die auf den Seiten „Verkaufslog“ (alle Verkäufer) und „Verkäufer“ (ein Verkäufer) als PDF
-      erzeugt werden. Leere Felder werden weggelassen.
-    </p>
-
-    <div class="mb-3">
-      <label for="settingSettlementOrganizer" class="form-label">Veranstalter mit Anschrift</label>
-      <input id="settingSettlementOrganizer" v-model="form.settlement_organizer" type="text" class="form-control"
-             :class="state('settlement_organizer')" maxlength="150">
-      <div class="invalid-feedback">{{ invalidTexts.settlement_organizer }}</div>
-    </div>
-
-    <div class="mb-3">
-      <label for="settingSettlementTitle" class="form-label">Titel</label>
-      <input id="settingSettlementTitle" v-model="form.settlement_title" type="text" class="form-control"
-             :class="state('settlement_title')" maxlength="150">
-      <div class="invalid-feedback">{{ invalidTexts.settlement_title }}</div>
-      <div class="form-text">Darunter folgen Verkäufernummer, Name und Datum.</div>
-    </div>
-
-    <div class="mb-3">
-      <label for="settingSettlementNotice" class="form-label">Hinweis unter den Spielen</label>
-      <input id="settingSettlementNotice" v-model="form.settlement_notice" type="text" class="form-control"
-             :class="state('settlement_notice')" maxlength="250">
-      <div class="invalid-feedback">{{ invalidTexts.settlement_notice }}</div>
-    </div>
-
-    <div class="row g-3 mb-4">
-      <div class="col-sm-5 col-md-4">
-        <label for="settingSettlementVat" class="form-label">MwSt.-Satz (%)</label>
-        <input id="settingSettlementVat" v-model="form.settlement_vat_percent" type="text" inputmode="numeric"
-               class="form-control" :class="state('settlement_vat_percent')">
-        <div class="invalid-feedback">{{ invalidTexts.settlement_vat_percent }}</div>
+      <div class="mb-3 form-check form-switch">
+        <input id="settingOnline" v-model="form.online" type="checkbox" role="switch" class="form-check-input">
+        <label class="form-check-label" for="settingOnline">Website online</label>
         <div class="form-text">
-          In den Gebühren enthalten: „(inkl. {{ form.settlement_vat_percent.trim() || '…' }} % MwSt.)“, eigene Spalte in der Übersicht; 0: ohne.
+          Offline zeigt die Website nur einen Hinweis. Die Administration kann sich weiterhin anmelden.
         </div>
       </div>
-      <div class="col-sm-7 col-md-5">
-        <label for="settingSettlementTransferUntil" class="form-label">Überweisung bis</label>
-        <input id="settingSettlementTransferUntil" v-model="form.settlement_transfer_until" type="date"
-               class="form-control" :class="state('settlement_transfer_until')">
-        <div class="invalid-feedback">{{ invalidTexts.settlement_transfer_until }}</div>
-        <div class="form-text">„Wir überweisen den Betrag bis … auf Ihr Konto“; leer: ohne Datum.</div>
+
+      <div class="mb-4 form-check form-switch">
+        <input id="settingRegistration" v-model="form.registration_enabled" type="checkbox" role="switch"
+               class="form-check-input">
+        <label class="form-check-label" for="settingRegistration">Registrierung möglich</label>
+      </div>
+
+      <h2 class="h5 mb-3">Startseite</h2>
+
+      <div class="mb-3">
+        <label class="form-label" for="settingStartTitle">Titel</label>
+        <input id="settingStartTitle" v-model="form.start_title" type="text" class="form-control"
+               :class="state('start_title')" maxlength="150">
+        <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
+      </div>
+
+      <template v-for="notice in notices" :key="notice.show">
+        <div class="mb-1 form-check form-switch">
+          <input :id="notice.show" v-model="form[notice.show]" type="checkbox" role="switch" class="form-check-input">
+          <label class="form-check-label" :for="notice.show">{{ notice.label }}</label>
+        </div>
+        <div class="mb-3">
+          <RichTextEditor v-model="form[notice.text]" :label="`Text: ${notice.label}`"
+                          :invalid="!!result?.[notice.text]" min-height="5rem" />
+          <div class="invalid-feedback">{{ invalidTexts[notice.text] }}</div>
+          <div class="form-text">Erscheint auf der Startseite als {{ notice.box }} Kasten unter dem Titel.</div>
+        </div>
+      </template>
+
+      <div class="mb-4">
+        <div class="form-label">Text</div>
+        <RichTextEditor v-model="form.start_text" label="Text der Startseite" :invalid="!!result?.start_text"
+                        min-height="16rem" />
+        <div class="invalid-feedback">{{ invalidTexts.start_text }}</div>
+        <div class="form-text">
+          <code>{sofortfreigabe}</code> wird auf der Startseite durch das automatisch gewährte Kontingent ersetzt
+          (Einstellung unten, zurzeit {{ form.seller_limit_auto_accept || '–' }}). Links öffnen sich in einem neuen Tab.
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Kontingent der Verkäufer</h2>
+
+      <div class="mb-3">
+        <label class="form-label" for="settingMaxStep">Maximales Wunschkontingent</label>
+        <input id="settingMaxStep" v-model="form.seller_limit_max_step" type="text" inputmode="numeric"
+               class="form-control" :class="state('seller_limit_max_step')" style="max-width: 10rem">
+        <div class="invalid-feedback">{{ invalidTexts.seller_limit_max_step }}</div>
+        <div class="form-text">
+          So viele Spiele darf ein Verkäufer bei der Registrierung höchstens wünschen. Bei einer späteren Anfrage
+          darf er höchstens so viele Spiele mehr wünschen, als er schon eingetragen hat.
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="settingAutoAccept">Automatisch gewährtes Kontingent</label>
+        <input id="settingAutoAccept" v-model="form.seller_limit_auto_accept" type="text" inputmode="numeric"
+               class="form-control" :class="state('seller_limit_auto_accept')" style="max-width: 10rem">
+        <div class="invalid-feedback">{{ invalidTexts.seller_limit_auto_accept }}</div>
+        <div class="form-text">
+          Ein Wunschkontingent bis zu diesem Wert wird bei der Registrierung sofort gewährt. Wünscht sich jemand mehr,
+          erhält er zunächst diesen Wert, und die Anfrage geht per Mail an die Administration (0: jede Anfrage).
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="settingInitTill">Kontingent neuer Verkäufer gilt bis</label>
+        <input id="settingInitTill" v-model="form.seller_limit_init_till" type="date" class="form-control"
+               :class="state('seller_limit_init_till')" style="max-width: 12rem">
+        <div class="invalid-feedback">{{ invalidTexts.seller_limit_init_till }}</div>
+        <div class="form-text">
+          Nach diesem Tag setzt der geplante Job das Kontingent auf die Zahl der eingetragenen Spiele zurück.
+          Gilt für Verkäufer, die sich ab jetzt registrieren. Leer: kein Zurücksetzen.
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Preise der Spiele</h2>
+      <p class="small text-muted">
+        Optionaler Mindest- und Höchstpreis für die Eingabe der Verkäufer (in Schritten von 50 Cent). Leer: keine Grenze.
+        Bereits erfasste Preise bleiben unverändert, bis das Spiel bearbeitet wird; dann muss der Preis passen.
+      </p>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-md-4">
+          <label for="settingPriceMin" class="form-label">Mindestpreis</label>
+          <div class="input-group has-validation">
+            <input id="settingPriceMin" v-model="form.item_price_min" type="text" inputmode="decimal" maxlength="6"
+                   class="form-control" :class="state('item_price_min')" placeholder="keine Grenze" :title="priceStepTitle"
+                   @keydown.up.prevent="form.item_price_min = stepEuroText(form.item_price_min, 1, 50, 32750)"
+                   @keydown.down.prevent="form.item_price_min = stepEuroText(form.item_price_min, -1, 50, 32750)">
+            <span class="input-group-text">€</span>
+            <div class="invalid-feedback">{{ invalidTexts.item_price_min }}</div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-md-4">
+          <label for="settingPriceMax" class="form-label">Höchstpreis</label>
+          <div class="input-group has-validation">
+            <input id="settingPriceMax" v-model="form.item_price_max" type="text" inputmode="decimal" maxlength="6"
+                   class="form-control" :class="state('item_price_max')" placeholder="keine Grenze" :title="priceStepTitle"
+                   @keydown.up.prevent="form.item_price_max = stepEuroText(form.item_price_max, 1, 50, 32750)"
+                   @keydown.down.prevent="form.item_price_max = stepEuroText(form.item_price_max, -1, 50, 32750)">
+            <span class="input-group-text">€</span>
+            <div class="invalid-feedback">{{ invalidTexts.item_price_max }}</div>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">SEPA-Sammelüberweisung der Auszahlungen</h2>
+      <p class="small text-muted">
+        Konto des Veranstalters für den SEPA-Export auf der Seite „Verkaufslog“. Name und IBAN werden für den Export
+        benötigt.
+      </p>
+
+      <div class="mb-3">
+        <label class="form-label" for="settingSepaName">Kontoinhaber</label>
+        <input id="settingSepaName" v-model="form.sepa_debtor_name" type="text" class="form-control"
+               :class="state('sepa_debtor_name')" maxlength="70" autocomplete="off">
+        <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_name }}</div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-8">
+          <label class="form-label" for="settingSepaIban">IBAN</label>
+          <input id="settingSepaIban" v-model="form.sepa_debtor_iban" type="text" class="form-control font-monospace"
+                 :class="state('sepa_debtor_iban')" autocomplete="off" spellcheck="false">
+          <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_iban }}</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="settingSepaBic">BIC (optional)</label>
+          <input id="settingSepaBic" v-model="form.sepa_debtor_bic" type="text" class="form-control font-monospace"
+                 :class="state('sepa_debtor_bic')" autocomplete="off" spellcheck="false">
+          <div class="invalid-feedback">{{ invalidTexts.sepa_debtor_bic }}</div>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="form-label" for="settingSepaRemittance">Verwendungszweck</label>
+        <input id="settingSepaRemittance" v-model="form.sepa_remittance" type="text" class="form-control"
+               :class="state('sepa_remittance')" maxlength="100">
+        <div class="invalid-feedback">{{ invalidTexts.sepa_remittance }}</div>
+        <div class="form-text">
+          Die Verkäufernummer wird angehängt, z. B. „{{ form.sepa_remittance.trim() }} Verkäufer-Nr. 13“. Umlaute werden
+          in der Datei umgeschrieben (ä → ae).
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Abrechnung der Verkäufer (PDF)</h2>
+      <p class="small text-muted">
+        Texte der Abrechnungen, die auf den Seiten „Verkaufslog“ (alle Verkäufer) und „Verkäufer“ (ein Verkäufer) als PDF
+        erzeugt werden. Leere Felder werden weggelassen.
+      </p>
+
+      <div class="mb-3">
+        <label for="settingSettlementOrganizer" class="form-label">Veranstalter mit Anschrift</label>
+        <input id="settingSettlementOrganizer" v-model="form.settlement_organizer" type="text" class="form-control"
+               :class="state('settlement_organizer')" maxlength="150">
+        <div class="invalid-feedback">{{ invalidTexts.settlement_organizer }}</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="settingSettlementTitle" class="form-label">Titel</label>
+        <input id="settingSettlementTitle" v-model="form.settlement_title" type="text" class="form-control"
+               :class="state('settlement_title')" maxlength="150">
+        <div class="invalid-feedback">{{ invalidTexts.settlement_title }}</div>
+        <div class="form-text">Darunter folgen Verkäufernummer, Name und Datum.</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="settingSettlementNotice" class="form-label">Hinweis unter den Spielen</label>
+        <input id="settingSettlementNotice" v-model="form.settlement_notice" type="text" class="form-control"
+               :class="state('settlement_notice')" maxlength="250">
+        <div class="invalid-feedback">{{ invalidTexts.settlement_notice }}</div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-sm-5 col-md-4">
+          <label for="settingSettlementVat" class="form-label">MwSt.-Satz (%)</label>
+          <input id="settingSettlementVat" v-model="form.settlement_vat_percent" type="text" inputmode="numeric"
+                 class="form-control" :class="state('settlement_vat_percent')">
+          <div class="invalid-feedback">{{ invalidTexts.settlement_vat_percent }}</div>
+          <div class="form-text">
+            In den Gebühren enthalten: „(inkl. {{ form.settlement_vat_percent.trim() || '…' }} % MwSt.)“, eigene Spalte in der Übersicht; 0: ohne.
+          </div>
+        </div>
+        <div class="col-sm-7 col-md-5">
+          <label for="settingSettlementTransferUntil" class="form-label">Überweisung bis</label>
+          <input id="settingSettlementTransferUntil" v-model="form.settlement_transfer_until" type="date"
+                 class="form-control" :class="state('settlement_transfer_until')">
+          <div class="invalid-feedback">{{ invalidTexts.settlement_transfer_until }}</div>
+          <div class="form-text">„Wir überweisen den Betrag bis … auf Ihr Konto“; leer: ohne Datum.</div>
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Kartenzahlung mit SumUp (optional)</h2>
+      <p class="small text-muted">
+        Zugang zum SumUp-Konto für Kartenzahlungen an den Kassen mit einem SumUp Solo. Sind alle vier Felder ausgefüllt,
+        können auf der Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink> Terminals gekoppelt und den Kassen
+        zugeordnet werden. API-Key und Affiliate-Key (mit App-ID) werden im SumUp-Entwicklerportal erzeugt. Leer: keine
+        Kartenzahlungen.
+      </p>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-8">
+          <CredentialInput id="settingSumUpApiKey" v-model="form.sumup_api_key" label="API-Key"
+                           :invalid="!!result?.sumup_api_key" :invalid-text="invalidTexts.sumup_api_key ?? ''" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="settingSumUpMerchant">Merchant-Code</label>
+          <input id="settingSumUpMerchant" v-model="form.sumup_merchant_code" type="text"
+                 class="form-control font-monospace" :class="state('sumup_merchant_code')" maxlength="32"
+                 autocomplete="off" spellcheck="false" placeholder="z. B. M1234567">
+          <div class="invalid-feedback">{{ invalidTexts.sumup_merchant_code }}</div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-5">
+          <label class="form-label" for="settingSumUpAppId">App-ID des Affiliate-Keys</label>
+          <input id="settingSumUpAppId" v-model="form.sumup_affiliate_app_id" type="text"
+                 class="form-control font-monospace" :class="state('sumup_affiliate_app_id')" maxlength="200"
+                 autocomplete="off" spellcheck="false">
+          <div class="invalid-feedback">{{ invalidTexts.sumup_affiliate_app_id }}</div>
+        </div>
+        <div class="col-md-7">
+          <CredentialInput id="settingSumUpAffiliateKey" v-model="form.sumup_affiliate_key" label="Affiliate-Key"
+                           :invalid="!!result?.sumup_affiliate_key"
+                           :invalid-text="invalidTexts.sumup_affiliate_key ?? ''" />
+        </div>
+      </div>
+
+      <h2 class="h5 mb-3">Zugangsschlüssel</h2>
+      <p class="small text-muted">
+        Der geplante Job meldet sich mit diesem Schlüssel an (HTTP-Header <code>X-Job-Secret</code>). Wer den Schlüssel kennt, kann
+        die Schnittstelle nutzen. Nach einer Änderung muss der Job angepasst werden. Die Kassen haben eigene Schlüssel
+        (Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink>).
+      </p>
+
+      <div class="mb-4">
+        <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"
+                     label="Schlüssel des Jobs „Kontingente zurücksetzen“" :invalid="!!result?.seller_limit_secret"
+                     :invalid-text="invalidTexts.seller_limit_secret ?? ''" url-path="backend/seller/limit"
+                     url-prefix="DELETE" header="X-Job-Secret" />
       </div>
     </div>
 
-    <h2 class="h5 mb-3">Kartenzahlung mit SumUp (optional)</h2>
-    <p class="small text-muted">
-      Zugang zum SumUp-Konto für Kartenzahlungen an den Kassen mit einem SumUp Solo. Sind alle vier Felder ausgefüllt,
-      können auf der Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink> Terminals gekoppelt und den Kassen
-      zugeordnet werden. API-Key und Affiliate-Key (mit App-ID) werden im SumUp-Entwicklerportal erzeugt. Leer: keine
-      Kartenzahlungen.
-    </p>
-
-    <div class="row g-3 mb-3">
-      <div class="col-md-8">
-        <CredentialInput id="settingSumUpApiKey" v-model="form.sumup_api_key" label="API-Key"
-                         :invalid="!!result?.sumup_api_key" :invalid-text="invalidTexts.sumup_api_key ?? ''" />
-      </div>
-      <div class="col-md-4">
-        <label class="form-label" for="settingSumUpMerchant">Merchant-Code</label>
-        <input id="settingSumUpMerchant" v-model="form.sumup_merchant_code" type="text"
-               class="form-control font-monospace" :class="state('sumup_merchant_code')" maxlength="32"
-               autocomplete="off" spellcheck="false" placeholder="z. B. M1234567">
-        <div class="invalid-feedback">{{ invalidTexts.sumup_merchant_code }}</div>
-      </div>
-    </div>
-
-    <div class="row g-3 mb-4">
-      <div class="col-md-5">
-        <label class="form-label" for="settingSumUpAppId">App-ID des Affiliate-Keys</label>
-        <input id="settingSumUpAppId" v-model="form.sumup_affiliate_app_id" type="text"
-               class="form-control font-monospace" :class="state('sumup_affiliate_app_id')" maxlength="200"
-               autocomplete="off" spellcheck="false">
-        <div class="invalid-feedback">{{ invalidTexts.sumup_affiliate_app_id }}</div>
-      </div>
-      <div class="col-md-7">
-        <CredentialInput id="settingSumUpAffiliateKey" v-model="form.sumup_affiliate_key" label="Affiliate-Key"
-                         :invalid="!!result?.sumup_affiliate_key"
-                         :invalid-text="invalidTexts.sumup_affiliate_key ?? ''" />
-      </div>
-    </div>
-
-    <h2 class="h5 mb-3">Zugangsschlüssel</h2>
-    <p class="small text-muted">
-      Der geplante Job meldet sich mit diesem Schlüssel an (HTTP-Header <code>X-Job-Secret</code>). Wer den Schlüssel kennt, kann
-      die Schnittstelle nutzen. Nach einer Änderung muss der Job angepasst werden. Die Kassen haben eigene Schlüssel
-      (Seite <RouterLink to="/cashpoints">„Kassen“</RouterLink>).
-    </p>
-
-    <div class="mb-4">
-      <SecretInput id="settingSellerLimitSecret" v-model="form.seller_limit_secret"
-                   label="Schlüssel des Jobs „Kontingente zurücksetzen“" :invalid="!!result?.seller_limit_secret"
-                   :invalid-text="invalidTexts.seller_limit_secret ?? ''" url-path="backend/seller/limit"
-                   url-prefix="DELETE" header="X-Job-Secret" />
-    </div>
-
-    <div class="d-flex align-items-center gap-3">
-      <button type="submit" class="btn btn-primary" :disabled="saving">speichern</button>
-      <span v-if="saved" class="text-success">Gespeichert.</span>
-      <span v-else-if="result && !result.valid" class="text-danger">
-        Rot markierte Felder sind ungültig, es wurde nichts gespeichert.
-      </span>
-    </div>
+    <SaveBar :dirty="dirty" :saving="saving" :saved="saved" :invalid="!!result && !result.valid" />
   </form>
 
   <section v-if="loaded" class="mt-5 border border-danger rounded p-3" style="max-width: 48rem">

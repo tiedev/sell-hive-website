@@ -3,6 +3,17 @@ body {
   padding-top: 4.5rem;
 }
 
+/* footer always at the bottom of the screen, also below a short page; the content grows */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 4.5rem);
+}
+
+#app > main {
+  flex-grow: 1;
+}
+
 .cursor-pointer {
   cursor: pointer;
 }
