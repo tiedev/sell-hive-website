@@ -153,6 +153,33 @@ class PdfController
     }
 
     /**
+     * @OA\Get(
+     *     path="/backend/pdf/label/settings/default",
+     *     tags={"pdf"},
+     *     summary="default print settings of the labels (button zurücksetzen in the dialog Ausrichtung anpassen)",
+     *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/PrintSettings")),
+     *     @OA\Response(response="403", description="no user session")
+     * )
+     */
+    public function getLabelSettingsDefault(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== PdfController:getLabelSettingsDefault(...) ===');
+
+        if (!isset($_SESSION['user'])) {
+            $this->logger->debug('no user session');
+            return $response->withStatus(403);
+        }
+
+        $out = SellerPrintSettings::initWithDefaults($_SESSION['user'])->toFlatArray();
+
+        $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
+
+        return $response
+            ->withHeader('Content-Type', 'application/json')
+            ->withStatus(200);
+    }
+
+    /**
      * @OA\Post(
      *     path="/backend/pdf/label/settings",
      *     tags={"pdf"},

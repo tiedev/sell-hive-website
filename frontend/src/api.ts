@@ -118,6 +118,7 @@ export const api = {
   testPdf: () => post<PdfResult>('backend/pdf/label/test'),
   itemListPdf: () => get<PdfResult>('backend/pdf/list/item'),
   printSettings: () => get<PrintSettings>('backend/pdf/label/settings'),
+  printSettingsDefault: () => get<PrintSettings>('backend/pdf/label/settings/default'),
   savePrintSettings: (settings: PrintSettings) => post<PrintSettingsResult>('backend/pdf/label/settings', settings),
 
   // settlement (fees, revenue and profit) of the logged in seller
