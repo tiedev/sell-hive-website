@@ -22,6 +22,8 @@
         <!-- set by the admin: the seller may mark items that accept a donation / can be sold more than once -->
         <column name="donation_enabled" type="boolean" required="true" defaultValue="false"/>
         <column name="multi_sale_enabled" type="boolean" required="true" defaultValue="false"/>
+        <!-- set by the admin: listing fees (Einstellgebühren) of the seller in percent of the fee rules, 100 = normal -->
+        <column name="listing_fee_percent" type="smallint" required="true" defaultValue="100"/>
         <behavior name="timestampable"/>
         <unique name="unique_seller_mail">
             <unique-column name="mail" />

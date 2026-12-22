@@ -238,10 +238,12 @@ class FeeController
 
         // the listing fee is due for every item of the seller accepted at the handover (transfered or sold),
         // the sale fee for every sale, on the price plus the donation
+        // listing fee of the seller in percent of the rules (set by the admin)
+        $percent = SellerQuery::create()->findPk($_SESSION['user'])?->getListingFeePercent() ?? 100;
         $rules = $this->fees->getRules();
         $items = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->orderById()->find();
         foreach ($items as $item) {
-            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules, $item->isTransfered());
+            $settled = FeeService::settleItem($item->getPrice(), $salesByItem[$item->getId()] ?? [], $rules, $item->isTransfered(), $percent);
 
             $out['items'][] = [
                 'id' => $item->getId(),

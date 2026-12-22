@@ -8,6 +8,7 @@ use Propel\Runtime\ActiveQuery\Criteria;
  * fee (Verkaufsgebühr) only for sold items.
  * The fee of a type is the sum of all rules of this type whose price range contains the price of the item,
  * rounded to full cent.
+ * The listing fee of a seller can be changed in percent (seller.listing_fee_percent, page "Verkäufer" of the admin).
  */
 class FeeService
 {
@@ -34,9 +35,9 @@ class FeeService
     /**
      * fee of a type (FeeRule::TYPE_*) for an item with this price (in cent), using the rules of the database
      */
-    public function feeFor(int $price, string $type): int
+    public function feeFor(int $price, string $type, int $percent = 100): int
     {
-        return self::calculate($price, $this->getRules(), $type);
+        return self::calculate($price, $this->getRules(), $type, $percent);
     }
 
     /**
@@ -52,12 +53,13 @@ class FeeService
      * @param FeeRule[] $rules
      * @param bool $transfered the item was accepted at the handover (page "Annahme" of the cashpoint app); a sold item
      *                         counts as accepted anyway (it was there), so a forgotten acceptance costs nothing
+     * @param int $listingFeePercent listing fee of the seller in percent of the rules (seller.listing_fee_percent)
      * @return array{sales: int, listing_fee: int, sale_fee: int, fee: int, revenue: int, donation: int}
      */
-    public static function settleItem(int $price, array $sales, array $rules, bool $transfered): array
+    public static function settleItem(int $price, array $sales, array $rules, bool $transfered, int $listingFeePercent = 100): array
     {
         $accepted = $transfered || count($sales) > 0;
-        $listingFee = $accepted ? self::calculate($price, $rules, FeeRule::TYPE_LISTING) : 0;
+        $listingFee = $accepted ? self::calculate($price, $rules, FeeRule::TYPE_LISTING, $listingFeePercent) : 0;
         $saleFee = 0;
         $revenue = 0;
         $donation = 0;
@@ -76,13 +78,16 @@ class FeeService
         ];
     }
 
-    public static function calculate(int $price, array $rules, string $type): int
+    /**
+     * @param int $percent the fee in percent of the rules (100 = as the rules say), applied before rounding
+     */
+    public static function calculate(int $price, array $rules, string $type, int $percent = 100): int
     {
         $fee = 0.0;
         foreach (self::applyingRules($price, $rules, $type) as $rule) {
             $fee += $rule->feeFor($price);
         }
-        return (int)round($fee);
+        return (int)round($fee * $percent / 100);
     }
 
     /**

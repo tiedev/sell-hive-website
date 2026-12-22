@@ -25,10 +25,12 @@ class InputValidationService
         // optional: the seller may mark items that accept a donation / can be sold more than once
         $donationValidator = v::key('donationEnabled', v::boolVal(), false);
         $multiSaleValidator = v::key('multiSaleEnabled', v::boolVal(), false);
+        // optional: listing fees of the seller in percent of the fee rules (100 = normal)
+        $feePercentValidator = v::key('listingFeePercent', v::intVal()->between(0, 500), false);
 
         // TODO : require validation that limit is not lower than item count
 
-        $validator = v::allOf($limitRequestValidator, $limitValidator, $limitTillValidator, $donationValidator, $multiSaleValidator);
+        $validator = v::allOf($limitRequestValidator, $limitValidator, $limitTillValidator, $donationValidator, $multiSaleValidator, $feePercentValidator);
 
         try {
             $validator->assert($inputArray);

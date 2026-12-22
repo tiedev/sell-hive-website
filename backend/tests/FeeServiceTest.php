@@ -179,4 +179,26 @@ class FeeServiceTest extends TestCase
         $this->assertEquals(12, $settled['listing_fee']);
         $this->assertEquals(40, $settled['sale_fee']);
     }
+
+    public function testListingFeeInPercentOfTheSeller(): void
+    {
+        // 20 € -> 50 ct by the rules; 50 % -> 25 ct, 0 % -> nothing, 150 % -> 75 ct
+        $this->assertEquals(25, FeeService::calculate(2000, self::exampleRules(), self::LISTING, 50));
+        $this->assertEquals(0, FeeService::calculate(2000, self::exampleRules(), self::LISTING, 0));
+        $this->assertEquals(75, FeeService::calculate(2000, self::exampleRules(), self::LISTING, 150));
+        // rounded once, after the percent: 3 % of 4,50 € = 13,5 ct, 50 % = 6,75 -> 7 ct (not 14 / 2)
+        $this->assertEquals(7, FeeService::calculate(450, self::exampleRules(), self::LISTING, 50));
+    }
+
+    public function testPercentOfTheSellerChangesOnlyTheListingFee(): void
+    {
+        $rules = array_merge(self::exampleRules(), [self::rule(0, null, 0, 10, self::SALE)]);
+        // 20 € sold: listing fee 50 ct -> 25 ct at 50 %, sale fee 2 € unchanged
+        $settled = FeeService::settleItem(2000, [[2000, 0]], $rules, true, 50);
+        $this->assertEquals(25, $settled['listing_fee']);
+        $this->assertEquals(200, $settled['sale_fee']);
+        $this->assertEquals(225, $settled['fee']);
+        // default: as the rules say
+        $this->assertEquals(50, FeeService::settleItem(2000, [], $rules, true)['listing_fee']);
+    }
 }

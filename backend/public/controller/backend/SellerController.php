@@ -139,6 +139,7 @@ class SellerController
      *             @OA\Property(property="limit_request", type="integer", description="requested number of items, 0 = none"),
      *             @OA\Property(property="donation_enabled", type="boolean", description="the seller may mark items that accept a donation"),
      *             @OA\Property(property="multi_sale_enabled", type="boolean", description="the seller may mark items that can be sold more than once"),
+     *             @OA\Property(property="listing_fee_percent", type="integer", description="listing fees of the seller in percent of the fee rules, 100 = normal"),
      *             @OA\Property(property="street", type="string", nullable=true),
      *             @OA\Property(property="house_number", type="string", nullable=true),
      *             @OA\Property(property="zip", type="string", nullable=true),
@@ -177,6 +178,7 @@ class SellerController
         $out['limit_request'] = $seller->getLimitRequest() ?: 0;
         $out['donation_enabled'] = $seller->getDonationEnabled();
         $out['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
+        $out['listing_fee_percent'] = $seller->getListingFeePercent();
         // name, address and IBAN entered by the seller (page "Daten"), e.g. for the payout
         $profile = $seller->toProfileArray();
         foreach (['street', 'house_number', 'zip', 'city', 'iban'] as $field) {
@@ -204,7 +206,8 @@ class SellerController
      *         @OA\Property(property="limit", type="integer", minimum=0, description="granted number of items"),
      *         @OA\Property(property="limitTill", type="string", format="date", nullable=true, description="from tomorrow on, null = no end"),
      *         @OA\Property(property="donationEnabled", type="boolean", description="optional: the seller may mark items that accept a donation (the marks stay when disabled, but have no effect then)"),
-     *         @OA\Property(property="multiSaleEnabled", type="boolean", description="optional: the seller may mark items that can be sold more than once (the marks stay when disabled, but have no effect then)")
+     *         @OA\Property(property="multiSaleEnabled", type="boolean", description="optional: the seller may mark items that can be sold more than once (the marks stay when disabled, but have no effect then)"),
+     *         @OA\Property(property="listingFeePercent", type="integer", minimum=0, maximum=500, description="optional: listing fees of the seller in percent of the fee rules, 100 = normal")
      *     )),
      *     @OA\Response(response="200", description="successful operation",
      *         @OA\JsonContent(
@@ -216,7 +219,8 @@ class SellerController
      *                 @OA\Property(property="limit", type="integer"),
      *                 @OA\Property(property="limit_till", ref="#/components/schemas/PhpDateTime", nullable=true),
      *                 @OA\Property(property="donation_enabled", type="boolean"),
-     *                 @OA\Property(property="multi_sale_enabled", type="boolean")
+     *                 @OA\Property(property="multi_sale_enabled", type="boolean"),
+     *                 @OA\Property(property="listing_fee_percent", type="integer")
      *             )
      *         )
      *     ),
@@ -266,6 +270,9 @@ class SellerController
         if (array_key_exists('multiSaleEnabled', $in)) {
             $seller->setMultiSaleEnabled(filter_var($in['multiSaleEnabled'], FILTER_VALIDATE_BOOLEAN));
         }
+        if (array_key_exists('listingFeePercent', $in)) {
+            $seller->setListingFeePercent((int)$in['listingFeePercent']);
+        }
         $seller->save();
 
         if ($out['limit_changed']) {
@@ -278,6 +285,7 @@ class SellerController
         $out['seller']['limit_till'] = $seller->getLimitTill();
         $out['seller']['donation_enabled'] = $seller->getDonationEnabled();
         $out['seller']['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
+        $out['seller']['listing_fee_percent'] = $seller->getListingFeePercent();
 
         $response->getBody()->write(json_encode($out, JSON_PRETTY_PRINT));
 
@@ -303,6 +311,7 @@ class SellerController
      *                     @OA\Property(property="limit_request", type="integer", description="0 = none"),
      *                     @OA\Property(property="donation_enabled", type="boolean"),
      *                     @OA\Property(property="multi_sale_enabled", type="boolean"),
+     *                     @OA\Property(property="listing_fee_percent", type="integer", description="100 = normal"),
      *                     @OA\Property(property="count_items", ref="#/components/schemas/ItemStateCounts")
      *                 )
      *             ),
@@ -347,6 +356,7 @@ class SellerController
             $box['limit_request'] = $seller->getLimitRequest() ?: 0;
             $box['donation_enabled'] = $seller->getDonationEnabled();
             $box['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
+            $box['listing_fee_percent'] = $seller->getListingFeePercent();
 
             $countBox = array();
             $countBox['created'] = ItemQuery::create()->filterBySeller($seller)->filterByLabeled(null, c::ISNULL)->count();

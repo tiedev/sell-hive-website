@@ -140,6 +140,7 @@ export interface SellerDetails {
   limit_request: number
   donation_enabled: boolean
   multi_sale_enabled: boolean
+  listing_fee_percent: number // 100 = normal
   count_items: ItemCounts
 }
 
@@ -161,6 +162,7 @@ export interface Seller {
   limit_request: number
   donation_enabled: boolean
   multi_sale_enabled: boolean
+  listing_fee_percent: number // listing fees in percent of the fee rules, 100 = normal
   street: string | null
   house_number: string | null
   zip: string | null
@@ -175,6 +177,7 @@ export interface SellerEditInput {
   limitTill: string | null // yyyy-mm-dd
   donationEnabled: boolean
   multiSaleEnabled: boolean
+  listingFeePercent: number // 0 to 500
 }
 
 export interface SellerEditResult {
@@ -187,6 +190,7 @@ export interface SellerEditResult {
     limit_till: PhpDateTime | null
     donation_enabled: boolean
     multi_sale_enabled: boolean
+    listing_fee_percent: number
   }
 }
 

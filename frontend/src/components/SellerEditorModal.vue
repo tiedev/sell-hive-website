@@ -10,7 +10,9 @@ import type { Seller, SellerEditResult } from '../types'
 const props = defineProps<{ sellerId: number }>()
 const emit = defineEmits<{ close: []; saved: [seller: SellerEditResult['seller']] }>()
 
-const form = reactive({ limitRequest: 0, limit: 0, limitTill: '', donationEnabled: false, multiSaleEnabled: false })
+const form = reactive({
+  limitRequest: 0, limit: 0, limitTill: '', donationEnabled: false, multiSaleEnabled: false, listingFeePercent: 100,
+})
 const invalid = ref(false)
 /** name, address and IBAN as entered by the seller (read only) */
 const profile = ref<Seller | null>(null)
@@ -24,6 +26,7 @@ onMounted(async () => {
     form.limitTill = phpDateToIso(seller.limit_till)
     form.donationEnabled = seller.donation_enabled
     form.multiSaleEnabled = seller.multi_sale_enabled
+    form.listingFeePercent = seller.listing_fee_percent
   } catch {
     emit('close')
     errorDialog()
@@ -38,6 +41,7 @@ async function save(): Promise<void> {
       limitTill: form.limitTill || null,
       donationEnabled: form.donationEnabled,
       multiSaleEnabled: form.multiSaleEnabled,
+      listingFeePercent: form.listingFeePercent,
     })
     emit('saved', result.seller)
   } catch (error) {
@@ -67,7 +71,7 @@ async function save(): Promise<void> {
     </div>
     <div v-if="invalid" class="alert alert-danger" role="alert">
       Bitte die Eingaben prüfen: Limitwunsch und Limit müssen Zahlen ab 0 sein, „gültig bis" muss leer sein oder in
-      der Zukunft liegen.
+      der Zukunft liegen, die Einstellgebühren eine ganze Zahl von 0 bis 500 %.
     </div>
     <div class="mb-3">
       <label class="form-label" for="sellerLimitRequest">Limitwunsch</label>
@@ -80,6 +84,18 @@ async function save(): Promise<void> {
     <div class="mb-3">
       <label class="form-label" for="sellerLimitTill">gültig bis</label>
       <input id="sellerLimitTill" v-model="form.limitTill" type="date" :min="tomorrowIso()" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="sellerListingFeePercent">Einstellgebühren</label>
+      <div class="input-group">
+        <input id="sellerListingFeePercent" v-model.number="form.listingFeePercent" type="number" min="0" max="500"
+               step="1" class="form-control text-end">
+        <span class="input-group-text">%</span>
+      </div>
+      <div class="form-text">
+        Anteil der Einstellgebühren laut Seite „Gebühren“: 100 % = normal, z. B. 50 % = halbe Gebühr, 0 % = keine.
+        Die Verkaufsgebühren bleiben unverändert.
+      </div>
     </div>
     <div class="form-check mb-2">
       <input id="sellerDonationEnabled" v-model="form.donationEnabled" type="checkbox" class="form-check-input">
