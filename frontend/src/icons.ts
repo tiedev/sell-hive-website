@@ -26,11 +26,7 @@ export const icons = {
     color: '#0aa2c0',
     svg: '<circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
   },
-  // item: original packaging (OVP), progress label / handed over / sold
-  cube: {
-    color: '#0dcaf0',
-    svg: '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/>',
-  },
+  // item: progress label / handed over / sold
   tag: {
     color: '#0d6efd',
     svg: '<path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1.5"/>',

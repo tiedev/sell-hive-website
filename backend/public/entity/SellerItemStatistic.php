@@ -17,12 +17,6 @@ class SellerItemStatistic
      * @OA\Property()
      * @var int
      */
-    public $boxed_as_new;
-
-    /**
-     * @OA\Property()
-     * @var int
-     */
     public $labeled;
 
     /**

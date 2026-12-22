@@ -24,7 +24,6 @@ class Item extends BaseItem
         $array['name'] = $this->getName();
         $array['publisher'] = $this->getPublisher();
         $array['price'] = $this->getPrice();
-        $array['boxed_as_new'] = $this->getBoxedAsNew();
         $array['labeled'] = $this->isLabeled();
         $array['transfered'] = $this->isTransfered();
         $array['sold'] = $this->isSold();
@@ -89,7 +88,7 @@ class Item extends BaseItem
     }
 
     /** fields of POST /backend/item/{id} */
-    public const EDIT_FIELDS = ['name', 'publisher', 'price', 'boxed_as_new', 'donation', 'multi_sale', 'unlabel'];
+    public const EDIT_FIELDS = ['name', 'publisher', 'price', 'donation', 'multi_sale', 'unlabel'];
 
     /**
      * Whether the given fields of an item in this state may be changed: everything as long as it is not labeled

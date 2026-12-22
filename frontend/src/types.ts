@@ -9,7 +9,6 @@ export interface Item {
   name: string
   publisher: string | null
   price: number // in cent
-  boxed_as_new: boolean
   labeled: boolean
   transfered: boolean
   sold: boolean // sold at least once
@@ -22,7 +21,6 @@ export interface ItemInput {
   name: string
   publisher: string
   price: number // in cent
-  boxed_as_new: boolean
   donation?: boolean // only if enabled for the seller
   multi_sale?: boolean // only if enabled for the seller
 }
@@ -34,7 +32,6 @@ export interface ItemSaveResult {
   name?: 'invalid'
   publisher?: 'invalid'
   price?: 'invalid'
-  boxed_as_new?: 'invalid'
   donation?: 'invalid'
   multi_sale?: 'invalid'
   limit?: 'invalid'
@@ -42,7 +39,6 @@ export interface ItemSaveResult {
 
 export interface ItemCount {
   all: number
-  boxed_as_new: number
   labeled: number
   transfered: number
   sold: number

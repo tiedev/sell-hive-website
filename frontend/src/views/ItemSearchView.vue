@@ -42,7 +42,7 @@ const rows = computed(() => {
   const term = search.value.trim().toLowerCase()
   const filtered = term
     ? items.value.filter((item) =>
-      [item.seller, item.id, item.name, item.publisher, formatPrice(item.price), item.boxed_as_new ? 'ja' : 'nein']
+      [item.seller, item.id, item.name, item.publisher, formatPrice(item.price)]
         .some((value) => String(value ?? '').toLowerCase().includes(term)))
     : items.value
   const direction = ascending.value ? 1 : -1
@@ -101,7 +101,6 @@ onMounted(load)
             {{ column.title }}
             <span v-if="sortBy === column.key">{{ ascending ? '▲' : '▼' }}</span>
           </th>
-          <th class="text-center">Neu</th>
           <th class="cursor-pointer user-select-none text-nowrap" @click="sort('state')">
             Status
             <span v-if="sortBy === 'state'">{{ ascending ? '▲' : '▼' }}</span>
@@ -115,7 +114,6 @@ onMounted(load)
           <td>{{ item.name }}</td>
           <td>{{ item.publisher }}</td>
           <td class="text-end">{{ formatPrice(item.price) }}</td>
-          <td class="text-center">{{ item.boxed_as_new ? 'ja' : 'nein' }}</td>
           <td class="text-nowrap">
             <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" class="me-1"
                      :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />

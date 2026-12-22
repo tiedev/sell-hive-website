@@ -129,9 +129,7 @@ onMounted(load)
           <span v-if="session.permissions.multiSale && item.multi_sale" class="badge text-bg-info"
                 title="Das Spiel kann mehrfach verkauft werden.">mehrfach</span>
         </div>
-        <div class="card-footer bg-white border-top-0 d-flex justify-content-between">
-          <AppIcon name="cube" :size="28" :inactive="!item.boxed_as_new"
-                   :title="item.boxed_as_new ? 'Spiel ist ungeöffnet. (OVP)' : 'Spiel ist geöffnet.'" />
+        <div class="card-footer bg-white border-top-0 d-flex justify-content-end">
           <span>
             <AppIcon v-for="icon in stateIcons" :key="icon.state" :name="icon.icon" :size="28" class="ms-1"
                      :inactive="!itemStateReached(item.state, icon.state)" :title="stateIconTitle(item.state, icon)" />

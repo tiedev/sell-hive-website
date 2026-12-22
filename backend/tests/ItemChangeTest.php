@@ -23,7 +23,7 @@ class ItemChangeTest extends TestCase
             'transfered: price' => ['transfered', ['price'], false],
             'transfered: unlabel' => ['transfered', ['unlabel'], false],
             'transfered: nothing' => ['transfered', [], true],
-            'sold: boxed_as_new' => ['sold', ['boxed_as_new'], false],
+            'sold: donation' => ['sold', ['donation'], false],
             'sold: unlabel' => ['sold', ['unlabel'], false],
             // fields the endpoint ignores do not count
             'labeled: unknown field' => ['labeled', ['unlabel', 'comment'], true],

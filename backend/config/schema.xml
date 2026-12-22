@@ -50,7 +50,6 @@
         <column name="name" type="varchar" size="128" required="true"/>
         <column name="publisher" type="varchar" size="128" required="true"/>
         <column name="price" type="smallint" required="true"/>
-        <column name="boxed_as_new" type="boolean" required="true"/>
         <column name="labeled" type="timestamp"/>
         <column name="transfered" type="timestamp"/>
         <!-- time of the first sale (every sale: item_sale) -->

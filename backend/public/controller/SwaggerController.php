@@ -81,7 +81,6 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="name", type="string", enum={"invalid"}),
  *     @OA\Property(property="publisher", type="string", enum={"invalid"}),
  *     @OA\Property(property="price", type="string", enum={"invalid"}),
- *     @OA\Property(property="boxed_as_new", type="string", enum={"invalid"}),
  *     @OA\Property(property="unlabel", type="string", enum={"invalid"}),
  *     @OA\Property(property="donation", type="string", enum={"invalid"}, description="no boolean, or true but not enabled for the seller"),
  *     @OA\Property(property="multi_sale", type="string", enum={"invalid"}, description="no boolean, or true but not enabled for the seller"),

@@ -20,7 +20,6 @@ const form = reactive({
   name: '',
   publisher: '',
   price: '', // euro as text, e.g. "12,50"
-  boxed_as_new: false,
   donation: false,
   multi_sale: false,
 })
@@ -44,7 +43,6 @@ onMounted(async () => {
     form.publisher = item.publisher ?? ''
     form.price = centToEuroText(item.price)
     savedPriceOutOfRange.value = !isPriceInRange(item.price, priceRange.value)
-    form.boxed_as_new = item.boxed_as_new
     form.donation = item.donation
     form.multi_sale = item.multi_sale
   } catch {
@@ -69,7 +67,6 @@ async function save(): Promise<void> {
     name: form.name,
     publisher: form.publisher,
     price: euroToCent(form.price),
-    boxed_as_new: form.boxed_as_new,
     // only if enabled for the seller, otherwise the backend refuses true
     ...(session.permissions.donation ? { donation: form.donation } : {}),
     ...(session.permissions.multiSale ? { multi_sale: form.multi_sale } : {}),
@@ -129,13 +126,6 @@ async function save(): Promise<void> {
         Der gespeicherte Preis liegt außerhalb der aktuellen Preisgrenzen ({{ priceRangeText(priceRange) }}). Bitte
         anpassen, um das Spiel zu speichern.
       </div>
-    </div>
-    <div class="mb-3">
-      <label class="form-label" for="itemBoxedAsNew">Ist das Spiel Originalverpackt (OVP)?</label>
-      <select id="itemBoxedAsNew" v-model="form.boxed_as_new" class="form-select">
-        <option :value="false">Nein, das Spiel ist nicht mehr eingeschweißt.</option>
-        <option :value="true">Ja, das Spiel ist noch eingeschweißt.</option>
-      </select>
     </div>
     <div v-if="session.permissions.donation" class="form-check mb-2">
       <input id="itemDonation" v-model="form.donation" type="checkbox" class="form-check-input"
