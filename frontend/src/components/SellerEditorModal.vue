@@ -14,7 +14,7 @@ const form = reactive({
   limitRequest: 0, limit: 0, limitTill: '', donationEnabled: false, multiSaleEnabled: false, listingFeePercent: 100,
 })
 const invalid = ref(false)
-/** name, address and IBAN as entered by the seller (read only) */
+/** name, address, IBAN and account holder as entered by the seller (read only) */
 const profile = ref<Seller | null>(null)
 
 onMounted(async () => {
@@ -65,6 +65,7 @@ async function save(): Promise<void> {
         <div>{{ [profile.street, profile.house_number].filter(Boolean).join(' ') || '–' }}</div>
         <div>{{ [profile.zip, profile.city].filter(Boolean).join(' ') || '–' }}</div>
         <div class="font-monospace">IBAN {{ formatIban(profile.iban) || '–' }}</div>
+        <div v-if="profile.account_holder">Kontoinhaber {{ profile.account_holder }}</div>
       </template>
       <div v-else class="text-body-secondary">noch keine Angaben</div>
       <div v-if="!profile.profile_complete" class="text-warning-emphasis">Angaben unvollständig</div>

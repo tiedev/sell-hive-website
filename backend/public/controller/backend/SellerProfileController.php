@@ -48,7 +48,7 @@ class SellerProfileController
      * @OA\Post(
      *     path="/backend/seller/profile",
      *     tags={"seller"},
-     *     summary="save name, address and IBAN of the logged in seller",
+     *     summary="save name, address, IBAN and account holder of the logged in seller",
      *     description="Possible until the first item of the seller is marked as handed over (transfered). The mail address can not be changed. Every field may be empty (null or empty text, the seller can complete it later); a field that is not given is not changed. Nothing is saved if a field is invalid.",
      *     @OA\RequestBody(required=true, @OA\JsonContent(
      *         @OA\Property(property="first_name", type="string", nullable=true, description="1 to 64 letters of any alphabet (also with accents), spaces, apostrophes and the characters of validation.sellerName; at least one letter", example="Ada"),
@@ -57,7 +57,8 @@ class SellerProfileController
      *         @OA\Property(property="house_number", type="string", nullable=true, description="1 to 16 letters, digits, spaces and - /", example="12a"),
      *         @OA\Property(property="zip", type="string", nullable=true, description="3 to 10 letters, digits, spaces and -", example="28195"),
      *         @OA\Property(property="city", type="string", nullable=true, description="1 to 64 letters of any alphabet, spaces, apostrophes, the characters of validation.sellerName and . ( ) /; at least one letter", example="Bremen"),
-     *         @OA\Property(property="iban", type="string", nullable=true, description="valid IBAN (check digits), spaces allowed; stored without spaces in upper case", example="DE89 3704 0044 0532 0130 00")
+     *         @OA\Property(property="iban", type="string", nullable=true, description="valid IBAN (check digits), spaces allowed; stored without spaces in upper case", example="DE89 3704 0044 0532 0130 00"),
+     *         @OA\Property(property="account_holder", type="string", nullable=true, description="optional, if the account is not the seller's: 1 to 70 letters of any alphabet, spaces, apostrophes, the characters of validation.sellerName and . &; at least one letter", example="Bernd Schmidt")
      *     )),
      *     @OA\Response(response="200", description="valid and the saved profile (profile, only if valid), or for each invalid field the field name with 'invalid'",
      *         @OA\JsonContent(
@@ -69,7 +70,8 @@ class SellerProfileController
      *             @OA\Property(property="house_number", type="string", enum={"invalid"}),
      *             @OA\Property(property="zip", type="string", enum={"invalid"}),
      *             @OA\Property(property="city", type="string", enum={"invalid"}),
-     *             @OA\Property(property="iban", type="string", enum={"invalid"})
+     *             @OA\Property(property="iban", type="string", enum={"invalid"}),
+     *             @OA\Property(property="account_holder", type="string", enum={"invalid"})
      *         )
      *     ),
      *     @OA\Response(response="400", description="no JSON object"),

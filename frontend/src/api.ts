@@ -147,6 +147,8 @@ export const api = {
     getBlob(`backend/sales/sepa/xml?execution_date=${encodeURIComponent(executionDate)}`),
   /** settlement PDF: overview of all sellers, then one settlement per seller */
   settlementsPdf: () => getBlob('backend/sales/settlements/pdf'),
+  /** Excel list of all sellers with items for the payout (xlsx) */
+  sellerListExcel: () => getBlob('backend/sales/excel'),
   /** settlement PDF of one seller */
   sellerSettlementPdf: (sellerId: number) => getBlob(`backend/seller/${sellerId}/settlement/pdf`),
 

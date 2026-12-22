@@ -31,6 +31,7 @@ const loading = ref(false)
 /** dialog of the SEPA credit transfer of the payouts */
 const sepaOpen = ref(false)
 const pdfLoading = ref(false)
+const excelLoading = ref(false)
 
 /** settlement PDF of all sellers: overview (landscape), then one settlement per seller */
 async function downloadSettlements(): Promise<void> {
@@ -44,6 +45,19 @@ async function downloadSettlements(): Promise<void> {
     errorDialog()
   } finally {
     pdfLoading.value = false
+  }
+}
+async function downloadExcel(): Promise<void> {
+  if (excelLoading.value) {
+    return
+  }
+  excelLoading.value = true
+  try {
+    saveBlob(await api.sellerListExcel(), `verkaeufer-${new Date().toISOString().slice(0, 10)}.xlsx`)
+  } catch {
+    errorDialog()
+  } finally {
+    excelLoading.value = false
   }
 }
 const search = ref('')
@@ -121,6 +135,11 @@ function countText(report: SaleReport): string {
               title="Übersicht aller Verkäufer und die Abrechnung jedes Verkäufers (je eine Seite zum Ausgeben) als PDF"
               @click="downloadSettlements">
         <span v-if="pdfLoading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Abrechnungen (PDF)
+      </button>
+      <button type="button" class="btn btn-outline-primary" :disabled="excelLoading"
+              title="Liste aller Verkäufer mit Adresse, Bankverbindung, Anzahl der Spiele, Erlös, Gebühren und Auszahlungsbetrag als Excel-Datei"
+              @click="downloadExcel">
+        <span v-if="excelLoading" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Excel-Export
       </button>
       <button type="button" class="btn btn-outline-primary" title="Auszahlungen an die Verkäufer als SEPA-XML exportieren"
               @click="sepaOpen = true">SEPA-Export</button>

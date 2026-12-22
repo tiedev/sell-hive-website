@@ -5,7 +5,7 @@ use Psr\Log\LoggerInterface as Logger;
 /**
  * Payouts to the sellers as SEPA credit transfer (pain.001.001.09, one batch booking): every seller gets the profit
  * of the settlement (revenue + donations - fees, as on the page "Abrechnung"), if it is positive and the seller has
- * entered name and IBAN (page "Daten").
+ * entered name and IBAN (page "Daten"). The name of the transfer is the account holder, if the seller has entered one.
  */
 class SepaService
 {
@@ -35,9 +35,19 @@ class SepaService
         // balance per seller, calculated as on the page "Abrechnung" (the same as in the settlement PDF)
         $sellers = array();
         foreach ($this->settlements->settlements() as $settlement) {
-            $sellers[] = array_intersect_key($settlement, array_flip(['seller_id', 'name', 'mail', 'iban', 'amount']));
+            $sellers[] = self::payee($settlement);
         }
         return self::classify($sellers);
+    }
+
+    /**
+     * @param array $settlement from SettlementReportService::settlements()
+     * @return array seller_id, name (the account holder, else first and last name), mail, iban, amount
+     */
+    public static function payee(array $settlement): array
+    {
+        return ['name' => $settlement['payee']]
+            + array_intersect_key($settlement, array_flip(['seller_id', 'mail', 'iban', 'amount']));
     }
 
     /**

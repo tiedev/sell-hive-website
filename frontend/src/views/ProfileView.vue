@@ -9,7 +9,7 @@ import type { SellerProfile, SellerProfileField, SellerProfileInput, SellerProfi
 
 const profile = ref<SellerProfile | null>(null)
 const form = reactive<Record<SellerProfileField, string>>({
-  first_name: '', last_name: '', street: '', house_number: '', zip: '', city: '', iban: '',
+  first_name: '', last_name: '', street: '', house_number: '', zip: '', city: '', iban: '', account_holder: '',
 })
 const result = ref<SellerProfileSaveResult | null>(null)
 const saving = ref(false)
@@ -26,6 +26,7 @@ const invalidTexts: Record<SellerProfileField, string> = {
   zip: '3 bis 10 Zeichen: Ziffern, Buchstaben, Leerzeichen und Bindestrich.',
   city: 'Nur Buchstaben (auch mit Akzent), Leerzeichen und . - \' ( ) /, max. 64 Zeichen.',
   iban: 'Die IBAN ist nicht gültig (bitte Tippfehler prüfen).',
+  account_holder: 'Nur Buchstaben (auch mit Akzent), Leerzeichen und . - & \', max. 70 Zeichen.',
 }
 
 /**
@@ -48,6 +49,7 @@ function fill(loaded: SellerProfile): void {
   form.zip = loaded.zip ?? ''
   form.city = loaded.city ?? ''
   form.iban = formatIban(loaded.iban)
+  form.account_holder = loaded.account_holder ?? ''
   savedForm.value = JSON.stringify(form)
   session.profileComplete = loaded.complete
 }
@@ -185,6 +187,17 @@ async function save(): Promise<void> {
                      :disabled="profile.locked">
               <div class="invalid-feedback">{{ invalidTexts.iban }}</div>
               <div class="form-text">Auf dieses Konto wird dein Verkaufserlös überwiesen.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="profileAccountHolder">
+                Kontoinhaber <span class="text-body-secondary">(falls abweichend)</span>
+              </label>
+              <!-- no autocomplete: the browser would fill in the own name -->
+              <input id="profileAccountHolder" v-model="form.account_holder" type="text" class="form-control"
+                     :class="state('account_holder')" maxlength="70" name="account_holder" autocomplete="off"
+                     :placeholder="[form.first_name, form.last_name].join(' ').trim()" :disabled="profile.locked">
+              <div class="invalid-feedback">{{ invalidTexts.account_holder }}</div>
+              <div class="form-text">Nur ausfüllen, wenn das Konto nicht auf deinen Namen läuft.</div>
             </div>
           </div></div>
         </fieldset>

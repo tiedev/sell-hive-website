@@ -38,6 +38,14 @@ class Seller extends BaseSeller
         return $this->getName() !== '' ? $this->getName() : $this->getMail();
     }
 
+    /**
+     * holder of the account of the IBAN: the account holder entered by the seller, else first and last name
+     */
+    public function getPayee(): string
+    {
+        return (string)$this->getAccountHolder() !== '' ? $this->getAccountHolder() : $this->getName();
+    }
+
     /** fields of the profile (page "Daten"): name in the API => getter */
     public const PROFILE_FIELDS = [
         'first_name' => 'getFirstName',
@@ -79,6 +87,8 @@ class Seller extends BaseSeller
         foreach (self::PROFILE_FIELDS as $field => $getter) {
             $array[$field] = $this->$getter();
         }
+        // optional, not part of the completeness
+        $array['account_holder'] = $this->getAccountHolder();
         $array['complete'] = $this->isProfileComplete();
         $array['locked'] = $this->isProfileLocked();
         return $array;

@@ -16,8 +16,9 @@ class SettlementReportService
 
     /**
      * @param int|null $sellerId only this seller (also without items), null: every seller with items
-     * @return array[] by seller id ascending: seller_id, name, mail, iban, street, house_number, zip, city, items (name, publisher, price, status,
-     *     sales, revenue), revenue, donation, listing_fee, sale_fee, fee, amount (cent)
+     * @return array[] by seller id ascending: seller_id, name, first_name, last_name, payee (account holder,
+     *     else name), mail, iban, street, house_number, zip, city, items (name, publisher, price, status, accepted (handed
+     *     over or sold), sales, revenue), revenue, donation, listing_fee, sale_fee, fee, amount (cent)
      */
     public function settlements(?int $sellerId = null): array
     {
@@ -45,6 +46,8 @@ class SettlementReportService
                 'publisher' => $item->getPublisher(),
                 'price' => $item->getPrice(),
                 'status' => self::status($item->getState(), $settled['sales']),
+                // handed over, or sold without acceptance at the cashpoint (as for the listing fee)
+                'accepted' => $item->isTransfered() || $settled['sales'] > 0,
                 'sales' => $settled['sales'],
             ] + $settled;
         }
@@ -55,6 +58,9 @@ class SettlementReportService
             $out[] = self::summarize([
                 'seller_id' => $seller->getId(),
                 'name' => $seller->getName(),
+                'first_name' => (string)$seller->getFirstName(),
+                'last_name' => (string)$seller->getLastName(),
+                'payee' => $seller->getPayee(),
                 'mail' => $seller->getMail(),
                 'iban' => $seller->getIban(),
                 'street' => (string)$seller->getStreet(),

@@ -207,6 +207,10 @@ $app->get('/backend/sales/sepa/xml', SepaController::class . ':xml');
 $app->get('/backend/sales/settlements/pdf', SettlementPdfController::class . ':all');
 $app->get('/backend/seller/{id:[0-9]+}/settlement/pdf', SettlementPdfController::class . ':seller');
 
+/** SellerListExcelController **/
+// Excel list of the sellers for the payout (page "Verkaufslog")
+$app->get('/backend/sales/excel', SellerListExcelController::class . ':excel');
+
 
 /** CashpointAdminController **/
 // cashpoints with their own secret and SumUp Solo, the SumUp Solo terminals, the last card payments (page "Kassen")
