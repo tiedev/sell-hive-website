@@ -42,10 +42,19 @@ const allDone = computed(() => !!steps.value && next.value === -1)
         <div class="fw-semibold" :class="{ 'text-muted': step.done }">{{ index + 1 }}. {{ step.title }}</div>
         <div class="small text-muted">{{ step.detail }}</div>
       </div>
-      <RouterLink :to="step.to" class="btn btn-sm text-nowrap"
+      <!-- all buttons the same width, the arrow on the right -->
+      <RouterLink :to="step.to" class="btn btn-sm text-nowrap d-inline-flex align-items-center justify-content-between gap-2 step-button"
                   :class="index === next ? 'btn-primary' : 'btn-outline-secondary'">
         {{ step.page }}
+        <AppIcon name="chevron" :size="16" />
       </RouterLink>
     </li>
   </ol>
 </template>
+
+<style scoped>
+.step-button {
+  width: 7.5rem;
+  flex-shrink: 0;
+}
+</style>

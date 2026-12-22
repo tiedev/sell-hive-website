@@ -93,6 +93,11 @@ export const icons = {
     color: undefined,
     svg: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',
   },
+  // checklist: go to the page of a step (text color of the button)
+  chevron: {
+    color: undefined,
+    svg: '<path d="M9 6l6 6-6 6"/>',
+  },
   // save (floppy disk, text color of the button)
   save: {
     color: undefined,
