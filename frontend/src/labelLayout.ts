@@ -82,3 +82,17 @@ export function labelPlan(items: number, multiplier: number, start: number): Lab
   const sheets = labels === 0 ? 0 : Math.ceil((start + labels) / perSheet)
   return { texts, labels, sheets }
 }
+
+/** a length in mm as entered: digits with comma or point ("14,5", "14.5", ",5"); null if it is no number */
+export function parseMm(text: string): number | null {
+  const trimmed = text.trim()
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(trimmed)) {
+    return null
+  }
+  return Number(trimmed.replace(',', '.'))
+}
+
+/** a length in mm for the form: one decimal with comma, also ",0" ("8,0", "14,5") */
+export function formatMm(value: number): string {
+  return value.toFixed(1).replace('.', ',')
+}

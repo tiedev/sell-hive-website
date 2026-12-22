@@ -7,7 +7,7 @@ import BaseModal from './BaseModal.vue'
 import LabelSheetPreview from './LabelSheetPreview.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
-import { labelLayout, labelPlan, numericSettings } from '../labelLayout'
+import { formatMm, labelLayout, labelPlan, numericSettings, parseMm } from '../labelLayout'
 import { openPdf } from '../pdf'
 import type { PrintSettings, PrintSettingsResult } from '../types'
 
@@ -34,9 +34,38 @@ const fields: Field[] = [
   { key: 'label_width', label: 'Breite der Etiketten', min: 63, max: 64 },
 ]
 
-const settings = reactive<PrintSettings>({
-  page_init_x: 0, page_init_y: 0, label_space_x: 0, label_space_y: 0, label_width: 0, label_height: 0,
+/** the alignment as shown in the fields: one decimal with comma ("8,0", "14,5") */
+const form = reactive<Record<keyof PrintSettings, string>>({
+  page_init_x: '', page_init_y: '', label_space_x: '', label_space_y: '', label_width: '', label_height: '',
 })
+/** the alignment to save: numbers, an entry that is no number as it is (the backend marks it invalid) */
+const settings = computed(() => Object.fromEntries(fields.map((field) => {
+  const value = parseMm(form[field.key])
+  return [field.key, value ?? form[field.key]]
+})) as unknown as PrintSettings)
+
+/** numbers into the fields */
+function fill(values: PrintSettings): void {
+  for (const field of fields) {
+    form[field.key] = formatMm(values[field.key])
+  }
+}
+
+/** leaving a field: a number is shown with one decimal and comma */
+function normalize(key: keyof PrintSettings): void {
+  const value = parseMm(form[key])
+  if (value !== null) {
+    form[key] = formatMm(value)
+  }
+}
+
+/** arrow up / down: +/- 0,1 mm, as in a number field */
+function step(key: keyof PrintSettings, delta: number): void {
+  const value = parseMm(form[key])
+  if (value !== null) {
+    form[key] = formatMm(Math.max(0, Math.round((value + delta) * 10) / 10))
+  }
+}
 /** defaults of the backend (button "zurücksetzen") */
 const defaults = ref<PrintSettings | null>(null)
 const loaded = ref(false)
@@ -51,8 +80,8 @@ const multiplier = ref(1)
 const start = ref(0)
 const busy = ref(false)
 
-/** the values as numbers for the sheet (an empty field counts as 0) */
-const preview = computed(() => numericSettings(settings))
+/** the values as numbers for the sheet (an empty field or no number counts as 0) */
+const preview = computed(() => numericSettings(settings.value))
 const overflow = computed(() => labelLayout(preview.value).overflow)
 const isDefault = computed(() => !!defaults.value
   && fields.every((field) => preview.value[field.key] === defaults.value![field.key]))
@@ -61,8 +90,8 @@ const plan = computed(() => labelPlan(props.items, multiplier.value, start.value
 onMounted(async () => {
   try {
     const [current, defaultSettings] = await Promise.all([api.printSettings(), api.printSettingsDefault()])
-    Object.assign(settings, numericSettings(current))
-    savedJson.value = JSON.stringify(settings)
+    fill(numericSettings(current))
+    savedJson.value = JSON.stringify(settings.value)
     defaults.value = numericSettings(defaultSettings)
     loaded.value = true
   } catch {
@@ -81,7 +110,7 @@ function state(key: keyof PrintSettings): string {
 /** default values into the form, saved at once */
 function reset(): void {
   if (defaults.value) {
-    Object.assign(settings, defaults.value)
+    fill(defaults.value)
     void autoSave()
   }
 }
@@ -92,11 +121,11 @@ let queue: Promise<unknown> = Promise.resolve()
 /** saves the alignment if it changed (the PDFs use the saved one); false: invalid fields are marked, nothing saved */
 function saveSettings(): Promise<boolean> {
   const next = queue.then(async () => {
-    const json = JSON.stringify(settings)
+    const json = JSON.stringify(settings.value)
     if (json === savedJson.value) {
       return true
     }
-    const answer = await api.savePrintSettings({ ...settings })
+    const answer = await api.savePrintSettings({ ...settings.value })
     result.value = answer.valid ? null : answer
     saveState.value = answer.valid ? 'saved' : 'invalid'
     if (answer.valid) {
@@ -110,6 +139,7 @@ function saveSettings(): Promise<boolean> {
 
 /** on leaving a field (and Enter): saves the alignment, an error closes the dialog with the error dialog */
 async function autoSave(): Promise<void> {
+  fields.forEach((field) => normalize(field.key))
   try {
     await saveSettings()
   } catch {
@@ -202,13 +232,15 @@ const generate = () => run(async () => {
         <div v-for="field in fields" :key="field.key" class="mb-3">
           <label class="form-label" :for="field.key">{{ field.label }}</label>
           <div class="input-group has-validation">
-            <input :id="field.key" v-model.number="settings[field.key]" type="number" step="0.1"
-                   :min="field.min" :max="field.max" class="form-control" :class="state(field.key)"
-                   :placeholder="`Wert zwischen ${field.min} mm und ${field.max} mm`"
+            <!-- text with inputmode instead of type="number": shows the comma and ",0" in every browser -->
+            <input :id="field.key" v-model="form[field.key]" type="text" inputmode="decimal" autocomplete="off"
+                   class="form-control" :class="state(field.key)"
+                   :placeholder="`Wert zwischen ${formatMm(field.min)} mm und ${formatMm(field.max)} mm`"
+                   @keydown.up.prevent="step(field.key, 0.1)" @keydown.down.prevent="step(field.key, -0.1)"
                    @focus="focused = field.key" @blur="focused = null" @change="autoSave">
             <span class="input-group-text">mm</span>
             <div class="invalid-feedback">
-              Der Wert muss zwischen {{ field.min }} mm und {{ field.max }} mm liegen.
+              Der Wert muss zwischen {{ formatMm(field.min) }} mm und {{ formatMm(field.max) }} mm liegen.
             </div>
           </div>
         </div>

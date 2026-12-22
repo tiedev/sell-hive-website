@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { labelLayout, labelPlan, numericSettings } from './labelLayout'
+import { formatMm, labelLayout, labelPlan, numericSettings, parseMm } from './labelLayout'
 
 // defaults of the backend (SellerPrintSettings)
 const defaults = {
@@ -49,5 +49,29 @@ describe('label plan', () => {
   it('no items: nothing on the sheet', () => {
     expect(labelPlan(0, 3, 4)).toMatchObject({ labels: 0, sheets: 0 })
     expect(labelPlan(0, 3, 4).texts.every((text) => text === '')).toBe(true)
+  })
+})
+
+describe('lengths in mm', () => {
+  it('comma or point', () => {
+    expect(parseMm('14,5')).toBe(14.5)
+    expect(parseMm(' 14.5 ')).toBe(14.5)
+    expect(parseMm('8')).toBe(8)
+    expect(parseMm(',3')).toBe(0.3)
+    expect(parseMm('8,')).toBe(8)
+  })
+
+  it('no number', () => {
+    expect(parseMm('')).toBeNull()
+    expect(parseMm('abc')).toBeNull()
+    expect(parseMm('1,2,3')).toBeNull()
+    expect(parseMm('-1')).toBeNull()
+  })
+
+  it('one decimal with comma, also ",0"', () => {
+    expect(formatMm(8)).toBe('8,0')
+    expect(formatMm(14.5)).toBe('14,5')
+    expect(formatMm(0.3)).toBe('0,3')
+    expect(formatMm(63.45)).toBe('63,5')
   })
 })
