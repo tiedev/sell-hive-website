@@ -272,7 +272,11 @@ function escapeHtml(text: string): string {
 <template>
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="mb-0">Kassen</h1>
-    <button type="button" class="btn btn-outline-secondary" :disabled="readersLoading" @click="refresh">aktualisieren</button>
+    <button type="button" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2 text-nowrap" :disabled="readersLoading"
+            @click="refresh">
+      <AppIcon name="refresh" :size="18" />
+      aktualisieren
+    </button>
   </div>
 
   <p class="text-body-secondary">
