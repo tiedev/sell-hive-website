@@ -88,7 +88,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <h1 class="mb-3">Meine Daten</h1>
+  <h1 class="mb-3">Daten</h1>
 
   <template v-if="profile">
     <div v-if="profile.locked" class="alert alert-secondary" role="alert">

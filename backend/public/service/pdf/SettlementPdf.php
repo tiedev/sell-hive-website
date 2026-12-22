@@ -155,7 +155,7 @@ class SettlementPdf
         $pdf->MultiCell($width, 6, self::enc(self::join(['Anbieter/in Nr. ' . self::sellerNumber($settlement['seller_id']),
             'Datum: ' . self::date($this->today)])), 0, 'L');
 
-        // address of the seller (page "Meine Daten"), the mail if there is no name
+        // address of the seller (page "Daten"), the mail if there is no name
         $pdf->Ln(4);
         foreach (self::address($settlement) as $line) {
             $pdf->MultiCell($width, 5.5, self::enc($line), 0, 'L');

@@ -4,7 +4,7 @@ use Respect\Validation\Validatable;
 use Respect\Validation\Validator as v;
 
 /**
- * Checks the name, address and IBAN a seller enters on the page "Meine Daten" (without HTTP and database, so that
+ * Checks the name, address and IBAN a seller enters on the page "Daten" (without HTTP and database, so that
  * it can be unit tested).
  */
 class SellerProfileValidator

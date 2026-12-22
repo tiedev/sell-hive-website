@@ -38,7 +38,7 @@ class AuthController
      *             @OA\Property(property="admin_as_seller", type="boolean", description="only for a seller: the admin is logged in as this seller (POST /backend/auth/seller/{id}) and can go back (DELETE /backend/auth/seller)"),
      *             @OA\Property(property="donation_enabled", type="boolean", description="only for a seller: may mark items that accept a donation"),
      *             @OA\Property(property="multi_sale_enabled", type="boolean", description="only for a seller: may mark items that can be sold more than once"),
-     *             @OA\Property(property="profile_complete", type="boolean", description="only for a seller: name, address and IBAN are entered (page Meine Daten)")
+     *             @OA\Property(property="profile_complete", type="boolean", description="only for a seller: name, address and IBAN are entered (page Daten)")
      *        )
      *     )
      * )

@@ -177,7 +177,7 @@ class SellerController
         $out['limit_request'] = $seller->getLimitRequest() ?: 0;
         $out['donation_enabled'] = $seller->getDonationEnabled();
         $out['multi_sale_enabled'] = $seller->getMultiSaleEnabled();
-        // name, address and IBAN entered by the seller (page "Meine Daten"), e.g. for the payout
+        // name, address and IBAN entered by the seller (page "Daten"), e.g. for the payout
         $profile = $seller->toProfileArray();
         foreach (['street', 'house_number', 'zip', 'city', 'iban'] as $field) {
             $out[$field] = $profile[$field];

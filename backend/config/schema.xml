@@ -4,7 +4,7 @@
 
     <table name="seller" identifierQuoting="true">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
-        <!-- name, address and IBAN are entered by the seller after the registration (page "Meine Daten") -->
+        <!-- name, address and IBAN are entered by the seller after the registration (page "Daten") -->
         <column name="last_name" type="varchar" size="64"/>
         <column name="first_name" type="varchar" size="64"/>
         <column name="street" type="varchar" size="128"/>

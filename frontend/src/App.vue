@@ -16,7 +16,7 @@ const navItems = computed(() => {
     case 'seller':
       return [
         { to: '/checklist', text: 'Checkliste' },
-        { to: '/profile', text: 'Meine Daten' },
+        { to: '/profile', text: 'Daten' },
         { to: '/items', text: 'Spiele' },
         { to: '/labels', text: 'Etiketten' },
         { to: '/handover', text: 'Abgabe' },

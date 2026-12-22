@@ -1,4 +1,4 @@
-// formatting of the seller profile (page "Meine Daten"), without Vue so that it can be unit tested
+// formatting of the seller profile (page "Daten"), without Vue so that it can be unit tested
 
 /**
  * Splits a trailing house number off a street line, as browsers store and fill street and house number as one line
