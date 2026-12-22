@@ -110,9 +110,10 @@ async function doRegister(): Promise<void> {
       <h2>{{ session.config.startTitle }}</h2>
 
       <!-- texts of the admin (page "Einstellungen"): HTML cleaned by the backend with a whitelist (HtmlSanitizer) -->
-      <div v-for="notice in notices" :key="notice.box" class="alert mt-4" :class="notice.box" role="alert">
-        <AppIcon :name="notice.icon" :size="32" class="float-end ms-2" />
-        <div class="rich-text" v-html="notice.html" />
+      <!-- icon on the left, the text in its own column next to it -->
+      <div v-for="notice in notices" :key="notice.box" class="alert d-flex gap-3 mt-4" :class="notice.box" role="alert">
+        <AppIcon :name="notice.icon" :size="32" />
+        <div class="rich-text flex-grow-1" v-html="notice.html" />
       </div>
       <div class="rich-text" v-html="session.config.startText" />
 
