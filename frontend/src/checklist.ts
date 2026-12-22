@@ -44,7 +44,7 @@ export function checklistSteps(profileComplete: boolean, items: Pick<Item, 'stat
         ? 'Name, Adresse und IBAN sind eingetragen.'
         : 'Trage Deinen Namen, Deine Adresse und Deine IBAN für die Auszahlung ein.',
       to: '/profile',
-      page: 'Meine Daten',
+      page: 'Daten',
     },
     {
       title: 'Spiele eintragen',

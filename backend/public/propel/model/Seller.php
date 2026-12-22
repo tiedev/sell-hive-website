@@ -23,7 +23,7 @@ class Seller extends BaseSeller
     }
 
     /**
-     * first and last name, empty until the seller has entered them (page "Meine Daten")
+     * first and last name, empty until the seller has entered them (page "Daten")
      */
     public function getName(): string
     {
@@ -38,7 +38,7 @@ class Seller extends BaseSeller
         return $this->getName() !== '' ? $this->getName() : $this->getMail();
     }
 
-    /** fields of the profile (page "Meine Daten"): name in the API => getter */
+    /** fields of the profile (page "Daten"): name in the API => getter */
     public const PROFILE_FIELDS = [
         'first_name' => 'getFirstName',
         'last_name' => 'getLastName',

@@ -5,7 +5,7 @@ use Psr\Log\LoggerInterface as Logger;
 /**
  * Payouts to the sellers as SEPA credit transfer (pain.001.001.09, one batch booking): every seller gets the profit
  * of the settlement (revenue + donations - fees, as on the page "Abrechnung"), if it is positive and the seller has
- * entered name and IBAN (page "Meine Daten").
+ * entered name and IBAN (page "Daten").
  */
 class SepaService
 {

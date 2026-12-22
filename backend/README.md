@@ -115,7 +115,7 @@ address and IBAN are entered), *Spiele eintragen* (at least one item), *Etiketti
 ### Seller profile
 
 Sellers register with mail address, desired number of items and the contract only. After the login they enter first
-name, name, street, house number, postal code, city and IBAN on the page *Meine Daten*. The mail address can not be changed there; the other fields can be changed until the
+name, name, street, house number, postal code, city and IBAN on the page *Daten*. The mail address can not be changed there; the other fields can be changed until the
 first item of the seller is marked as handed over (`transfered`). Every field may be left empty and completed later.
 The IBAN is checked with its check digits and stored without spaces. The admin sees the data in the dialog
 *Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales
@@ -242,7 +242,7 @@ On the page *Verkaufslog* the admin exports the payouts to the sellers as one SE
 (*SEPA-Export*), which is uploaded in the online banking as a batch transfer:
 
 - every seller gets the profit of the page *Abrechnung* (revenue + donations − fees), if it is positive and the
-  seller has entered name and IBAN (page *Meine Daten*); the dialog lists the transfers and the sellers without
+  seller has entered name and IBAN (page *Daten*); the dialog lists the transfers and the sellers without
   one with the reason (no balance, name or IBAN missing), IBANs shortened
 - format ISO 20022 `pain.001.001.09` (current standard of the German banks), one payment with batch booking,
   execution date chosen in the dialog (today up to one year ahead); the account of the organizer (settings) is
@@ -264,7 +264,7 @@ The button *Abrechnungen (PDF)* on the page *Verkaufslog* creates one PDF with
   and the transfer amount (a dash without transfer), with sums; a missing name or IBAN is shown in a line below
   the seller
 - then the settlement of every seller (portrait), each starting on a new page, so it can be handed out: address of
-  the seller (page *Meine Daten*), items with
+  the seller (page *Daten*), items with
   price and status (sold, sold n times, returned, not handed over), revenue, donations, listing fees, sale fees and
   payout amount, and the sentence of the transfer with the IBAN – or why there is none
 

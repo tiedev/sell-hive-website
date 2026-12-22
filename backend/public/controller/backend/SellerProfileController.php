@@ -6,7 +6,7 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Log\LoggerInterface as Logger;
 
 /**
- * Profile of the logged in seller (page "Meine Daten"): name, address and IBAN. The mail address can not be changed,
+ * Profile of the logged in seller (page "Daten"): name, address and IBAN. The mail address can not be changed,
  * the other fields only until the first item of the seller is marked as handed over (transfered).
  */
 class SellerProfileController

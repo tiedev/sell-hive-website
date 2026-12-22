@@ -9,7 +9,7 @@ interface Session {
   role: Role
   /** enabled for the logged in seller by the admin: may mark items */
   permissions: { donation: boolean; multiSale: boolean }
-  /** the logged in seller has entered name, address and IBAN (page "Meine Daten") */
+  /** the logged in seller has entered name, address and IBAN (page "Daten") */
   profileComplete: boolean
   /** the admin is logged in as the seller (navbar: "Admin" goes back to the administration) */
   adminAsSeller: boolean

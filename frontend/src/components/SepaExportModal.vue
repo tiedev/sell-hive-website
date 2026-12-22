@@ -18,8 +18,8 @@ const skippedOpen = ref(false)
 
 const reasons: Record<SepaSkipReason, string> = {
   no_balance: 'kein Guthaben (Gebühren mindestens so hoch wie Erlös und Spenden)',
-  no_name: 'Name fehlt (Seite „Meine Daten“)',
-  no_iban: 'IBAN fehlt oder ist ungültig (Seite „Meine Daten“)',
+  no_name: 'Name fehlt (Seite „Daten“)',
+  no_iban: 'IBAN fehlt oder ist ungültig (Seite „Daten“)',
 }
 
 const today = new Date().toLocaleDateString('sv-SE') // YYYY-MM-DD in local time

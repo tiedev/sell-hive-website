@@ -272,7 +272,7 @@ export interface SaleReport {
   items: SaleReportItem[]
 }
 
-/** name, address and IBAN of the logged in seller (page "Meine Daten"), empty fields are null */
+/** name, address and IBAN of the logged in seller (page "Daten"), empty fields are null */
 export interface SellerProfile {
   mail: string // can not be changed
   first_name: string | null

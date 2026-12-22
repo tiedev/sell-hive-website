@@ -88,7 +88,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="SellerProfile",
- *     description="name, address and IBAN of a seller, entered by the seller on the page Meine Daten (empty fields are null)",
+ *     description="name, address and IBAN of a seller, entered by the seller on the page Daten (empty fields are null)",
  *     @OA\Property(property="mail", type="string", description="can not be changed"),
  *     @OA\Property(property="first_name", type="string", nullable=true),
  *     @OA\Property(property="last_name", type="string", nullable=true),
