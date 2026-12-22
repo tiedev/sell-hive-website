@@ -34,8 +34,8 @@ onMounted(loadCount)
   <div class="row row-cols-1 row-cols-lg-3 g-3">
 
     <div class="col">
-      <div class="card border-warning h-100">
-        <h4 class="card-header border-warning">Labels</h4>
+      <div class="card h-100">
+        <h4 class="card-header">Labels</h4>
         <div class="card-body">
           <p class="card-text">
             Die Druckvorlage ist auf die Etiketten
@@ -66,8 +66,8 @@ onMounted(loadCount)
     </div>
 
     <div class="col">
-      <div class="card border-success h-100">
-        <h4 class="card-header border-success">Erstellen</h4>
+      <div class="card h-100">
+        <h4 class="card-header">Erstellen</h4>
         <div class="card-body">
 
           <p class="card-text">
@@ -95,8 +95,8 @@ onMounted(loadCount)
     </div>
 
     <div class="col">
-      <div class="card border-info h-100">
-        <h4 class="card-header border-info">Kleben</h4>
+      <div class="card h-100">
+        <h4 class="card-header">Kleben</h4>
         <div class="card-body">
           <p class="card-text">
             Ein Aufkleber kommt von oben auf den <span class="badge text-bg-success">Deckel</span> und der Andere auf
