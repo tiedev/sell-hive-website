@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import BaseModal from '../components/BaseModal.vue'
 import CredentialInput from '../components/CredentialInput.vue'
+import RichTextEditor from '../components/RichTextEditor.vue'
 import SecretInput from '../components/SecretInput.vue'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
@@ -12,10 +13,17 @@ import type { SettingField, Settings, SettingsSaveResult } from '../types'
 const loaded = ref(false)
 const form = reactive({
   online: true,
-  test_mode_until: '',
   registration_enabled: false,
-  many_items_message: false,
-  too_much_items_message: false,
+  start_title: '',
+  notice_error: false,
+  notice_error_text: '',
+  notice_warning: false,
+  notice_warning_text: '',
+  notice_success: false,
+  notice_success_text: '',
+  notice_info: false,
+  notice_info_text: '',
+  start_text: '',
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
   seller_limit_init_till: '',
@@ -41,7 +49,12 @@ const saving = ref(false)
 const saved = ref(false)
 
 const invalidTexts: Partial<Record<SettingField, string>> = {
-  test_mode_until: 'Gültiges Datum oder leer.',
+  start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
+  notice_error_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_warning_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_success_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_info_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  start_text: 'Höchstens 15.000 Zeichen (mit Formatierung).',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
   seller_limit_init_till: 'Gültiges Datum oder leer.',
@@ -63,12 +76,27 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   sumup_affiliate_key: 'Höchstens 200 Zeichen, ohne Zeilenumbruch.',
 }
 
+/** notices on the start page below the title, in this order (switch and text in the editor) */
+const notices = [
+  { show: 'notice_error', text: 'notice_error_text', label: 'Fehler anzeigen', box: 'roter' },
+  { show: 'notice_warning', text: 'notice_warning_text', label: 'Warnung anzeigen', box: 'gelber' },
+  { show: 'notice_success', text: 'notice_success_text', label: 'Erfolg anzeigen', box: 'grüner' },
+  { show: 'notice_info', text: 'notice_info_text', label: 'Info anzeigen', box: 'blauer' },
+] as const
+
 function fill(settings: Settings): void {
   form.online = settings.online
-  form.test_mode_until = settings.test_mode_until ?? ''
   form.registration_enabled = settings.registration_enabled
-  form.many_items_message = settings.many_items_message
-  form.too_much_items_message = settings.too_much_items_message
+  form.start_title = settings.start_title
+  form.notice_error = settings.notice_error
+  form.notice_error_text = settings.notice_error_text
+  form.notice_warning = settings.notice_warning
+  form.notice_warning_text = settings.notice_warning_text
+  form.notice_success = settings.notice_success
+  form.notice_success_text = settings.notice_success_text
+  form.notice_info = settings.notice_info
+  form.notice_info_text = settings.notice_info_text
+  form.start_text = settings.start_text
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
   form.seller_limit_init_till = settings.seller_limit_init_till ?? ''
@@ -112,10 +140,17 @@ async function save(): Promise<void> {
   try {
     const answer = await api.saveSettings({
       online: form.online,
-      test_mode_until: form.test_mode_until || null,
       registration_enabled: form.registration_enabled,
-      many_items_message: form.many_items_message,
-      too_much_items_message: form.too_much_items_message,
+      start_title: form.start_title.trim(),
+      notice_error: form.notice_error,
+      notice_error_text: form.notice_error_text,
+      notice_warning: form.notice_warning,
+      notice_warning_text: form.notice_warning_text,
+      notice_success: form.notice_success,
+      notice_success_text: form.notice_success_text,
+      notice_info: form.notice_info,
+      notice_info_text: form.notice_info_text,
+      start_text: form.start_text,
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
       seller_limit_init_till: form.seller_limit_init_till || null,
@@ -216,37 +251,43 @@ async function reset(): Promise<void> {
       </div>
     </div>
 
-    <div class="mb-3 form-check form-switch">
+    <div class="mb-4 form-check form-switch">
       <input id="settingRegistration" v-model="form.registration_enabled" type="checkbox" role="switch"
              class="form-check-input">
       <label class="form-check-label" for="settingRegistration">Registrierung möglich</label>
     </div>
 
-    <div class="mb-4">
-      <label class="form-label" for="settingTestModeUntil">Testbetrieb bis voraussichtlich</label>
-      <input id="settingTestModeUntil" v-model="form.test_mode_until" type="date" class="form-control"
-             :class="state('test_mode_until')" style="max-width: 12rem">
-      <div class="invalid-feedback">{{ invalidTexts.test_mode_until }}</div>
-      <div class="form-text">
-        Die Startseite weist bis einschließlich zu diesem Tag auf den Testbetrieb hin und nennt das Datum.
-        Danach verschwindet der Hinweis von selbst. Leer: kein Testbetrieb.
+    <h2 class="h5 mb-3">Startseite</h2>
+
+    <div class="mb-3">
+      <label class="form-label" for="settingStartTitle">Titel</label>
+      <input id="settingStartTitle" v-model="form.start_title" type="text" class="form-control"
+             :class="state('start_title')" maxlength="150">
+      <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
+    </div>
+
+    <template v-for="notice in notices" :key="notice.show">
+      <div class="mb-1 form-check form-switch">
+        <input :id="notice.show" v-model="form[notice.show]" type="checkbox" role="switch" class="form-check-input">
+        <label class="form-check-label" :for="notice.show">{{ notice.label }}</label>
       </div>
-    </div>
+      <div class="mb-3">
+        <RichTextEditor v-model="form[notice.text]" :label="`Text: ${notice.label}`"
+                        :invalid="!!result?.[notice.text]" min-height="5rem" />
+        <div class="invalid-feedback">{{ invalidTexts[notice.text] }}</div>
+        <div class="form-text">Erscheint auf der Startseite als {{ notice.box }} Kasten unter dem Titel.</div>
+      </div>
+    </template>
 
-    <h2 class="h5 mb-3">Hinweise auf der Startseite</h2>
-
-    <div class="mb-2 form-check form-switch">
-      <input id="settingManyItems" v-model="form.many_items_message" type="checkbox" role="switch"
-             class="form-check-input">
-      <label class="form-check-label" for="settingManyItems">
-        Viele Anmeldungen: Kontingente nur noch in kleinen Schritten
-      </label>
-    </div>
-
-    <div class="mb-4 form-check form-switch">
-      <input id="settingTooMuchItems" v-model="form.too_much_items_message" type="checkbox" role="switch"
-             class="form-check-input">
-      <label class="form-check-label" for="settingTooMuchItems">Keine weitere Erhöhung der Kontingente</label>
+    <div class="mb-4">
+      <div class="form-label">Text</div>
+      <RichTextEditor v-model="form.start_text" label="Text der Startseite" :invalid="!!result?.start_text"
+                      min-height="16rem" />
+      <div class="invalid-feedback">{{ invalidTexts.start_text }}</div>
+      <div class="form-text">
+        <code>{sofortfreigabe}</code> wird auf der Startseite durch das automatisch gewährte Kontingent ersetzt
+        (Einstellung unten, zurzeit {{ form.seller_limit_auto_accept || '–' }}). Links öffnen sich in einem neuen Tab.
+      </div>
     </div>
 
     <h2 class="h5 mb-3">Kontingent der Verkäufer</h2>

@@ -13,17 +13,25 @@ class SettingService
      * API field => [key in the table config, type, default, (int: minimum, maximum; text: minimum, maximum length)]
      * types: int, bool, date (Y-m-d or null), secret (see SECRET_PATTERN; a missing one is generated), text,
      * iban (null or a valid IBAN, stored without spaces), bic (null or 8 / 11 characters),
-     * credential (text like text, but masked in the log, e.g. an API key)
+     * credential (text like text, but masked in the log, e.g. an API key), html (cleaned by HtmlSanitizer, length of the
+     * cleaned HTML; '' if empty)
      */
     public const FIELDS = [
         // website: offline shows only a notice (the admin can still log in)
         'online' => ['context.online', 'bool', true],
-        // the start page shows the test mode notice up to and including this day; null: no test mode
-        'test_mode_until' => ['context.testModeUntil', 'date', null],
         'registration_enabled' => ['context.enableRegistration', 'bool', false],
-        // notices on the start page
-        'many_items_message' => ['context.manyItemsMessage', 'bool', false],
-        'too_much_items_message' => ['context.tooMuchItemsMessage', 'bool', false],
+        // start page: title and text (PLACEHOLDER_AUTO_ACCEPT is replaced by seller_limit_auto_accept)
+        'start_title' => ['start.title', 'text', '15. Bremer Spiele-Tage – Flohmarkt', 1, 150],
+        // notices on the start page below the title (red, yellow, green, blue box): each shown or not, with its text
+        'notice_error' => ['start.noticeError', 'bool', false],
+        'notice_error_text' => ['start.noticeErrorText', 'html', '', 0, 5000],
+        'notice_warning' => ['start.noticeWarning', 'bool', false],
+        'notice_warning_text' => ['start.noticeWarningText', 'html', self::WARNING_TEXT, 0, 5000],
+        'notice_success' => ['start.noticeSuccess', 'bool', false],
+        'notice_success_text' => ['start.noticeSuccessText', 'html', '', 0, 5000],
+        'notice_info' => ['start.noticeInfo', 'bool', false],
+        'notice_info_text' => ['start.noticeInfoText', 'html', '', 0, 5000],
+        'start_text' => ['start.text', 'html', self::START_TEXT, 0, 15000],
         // a seller may ask for at most this many items (registration), or this many more than he has (limit request)
         'seller_limit_max_step' => ['seller.limit.maxStep', 'int', 300, 1, 1000],
         // a requested limit up to this value is granted at once on the registration, a higher one goes to the admin
@@ -58,6 +66,19 @@ class SettingService
         'sumup_affiliate_app_id' => ['sumup.affiliateAppId', 'text', '', 0, 200],
         'sumup_affiliate_key' => ['sumup.affiliateKey', 'credential', '', 0, 200],
     ];
+
+    /** in the texts of the start page: replaced by the limit granted at once on the registration */
+    public const PLACEHOLDER_AUTO_ACCEPT = '{sofortfreigabe}';
+
+    /** default text of the warning (yellow box) on the start page: the notice of the test mode (HTML of the editor) */
+    public const WARNING_TEXT = '<h4>Testbetrieb</h4><p>Wir befinden uns aktuell im Testbetrieb, <strong>bis voraussichtlich '
+        . '17.01.2027</strong>.<br>Nach Beendigung des Testbetriebs werden <strong>alle</strong> eingetragenen <strong>Daten und '
+        . 'Accounts gelöscht</strong>!</p>';
+
+    /** default text of the start page (HTML of the editor, see HtmlSanitizer) */
+    public const START_TEXT = <<<'HTML'
+        <p>Um Spiele auf dem Flohmarkt der 15. Bremer Spiele-Tage am 08. und 09. März 2025 zum Verkauf anzugeben sind folgende Schritte notwendig:</p><ol><li><p>Sich auf dieser Website <strong>registrieren</strong>.</p></li><li><p>Alle <strong>Spiele eintragen</strong>.</p></li><li><p><strong>Label drucken</strong> und auf die Spiele aufkleben.</p></li><li><p>Dokumente zur Abgabe generieren.</p></li><li><p><strong>Spiele</strong> am 07. März 2025 zwischen 16 und 18 Uhr <strong>abgeben</strong>.</p></li><li><p>Die Bremer Spiele-Tage genießen.</p></li><li><p>Erlös und nicht verkaufte Spiele am 09. März 2025 zwischen 18 und 19 Uhr abholen.</p></li></ol><p>Details:</p><p>Die Daten werden nur im Zusammenhang mit dem Verkauf auf dem Flohmarkt der 15. Bremer Spiele-Tage genutzt. Alle Eingaben und Konten werden drei Monate nach der Veranstaltung gelöscht. Daher ist jedes Jahr eine neue Registrierung erforderlich.</p><p>Im ersten Schritt musst Du Dich registrieren und dabei ein Wunschkontingent angeben. Es wird ein Passwort an die von Dir angegebene Mailadresse gesendet. Melde Dich dann mit der Mailadresse und dem Passwort an.</p><p>Nach der ersten Anmeldung wird für Dich sofort ein Kontingent von {sofortfreigabe} Spielen freigegeben. Möchtest Du später mehr Spiele abgeben, kannst Du ein neues Wunschkontingent anfragen. Je nach Verfügbarkeit erhältst Du eine Freigabe für weitere Spiele.<br>Für alle Freigaben gilt: Die Eingabe muss bis zum mitgeteilten Zeitpunkt erfolgen, anschließend sinkt die Freigabe auf die bis zu dem vorgegebenen Zeitpunkt eingegebene Anzahl an Spielen. Ein neues Kontingent kann dann erneut angefragt werden.</p><p>Dieses Verfahren ist verbindlich für alle Verkäufer*innen. Die richtig gekennzeichneten Spiele und weiteren Unterlagen sind am 07. März 2025 (Fr.) zwischen 16 und 18 Uhr in der Bremer VHS (Raum 103) abzugeben.<br>Am Samstag oder Sonntag ist eine Annahme nur nach Auslastung der Helfer möglich und somit eventuell mit Wartezeit verbunden.</p><p>Bei Fragen kannst Du Dich an flohmarkt.de wenden.</p><p>Weitere Informationen zum Flohmarkt und den Bremer Spiele-Tagen findest Du <a href="http://www.bremerspieletage.de/index.php/flohmarkt" target="_blank" rel="noopener noreferrer">hier</a>.</p>
+        HTML;
 
     /** technical limits of an item price in cent (the column item.price is a SMALLINT: at most 32767), prices in steps of PRICE_STEP_CENT */
     public const PRICE_MIN_CENT = 50;
@@ -149,32 +170,41 @@ class SettingService
 
     /**
      * Settings for the frontend (GET /backend/configuration/context).
-     *
-     * @param string $today Y-m-d: the test mode notice is shown up to and including test_mode_until
      */
-    public function context(string $today): array
+    public function context(): array
     {
-        return self::toContext($this->all(), $today);
+        return self::toContext($this->all());
     }
 
     /**
      * @param array<string, int|bool|string|null> $settings all settings by API field
-     * @param string $today Y-m-d
      */
-    public static function toContext(array $settings, string $today): array
+    public static function toContext(array $settings): array
     {
-        $testModeUntil = $settings['test_mode_until'];
         return [
             'online' => $settings['online'],
-            'testModeUntil' => $testModeUntil !== null && $testModeUntil >= $today ? $testModeUntil : null,
+            'noticeError' => $settings['notice_error'],
+            'noticeErrorText' => self::withAutoAccept($settings['notice_error_text'], $settings),
+            'noticeWarning' => $settings['notice_warning'],
+            'noticeWarningText' => self::withAutoAccept($settings['notice_warning_text'], $settings),
+            'noticeSuccess' => $settings['notice_success'],
+            'noticeSuccessText' => self::withAutoAccept($settings['notice_success_text'], $settings),
+            'noticeInfo' => $settings['notice_info'],
+            'noticeInfoText' => self::withAutoAccept($settings['notice_info_text'], $settings),
             'enableRegistration' => $settings['registration_enabled'],
-            'manyItemsMessage' => $settings['many_items_message'],
-            'tooMuchItemsMessage' => $settings['too_much_items_message'],
+            'startTitle' => $settings['start_title'],
+            'startText' => self::withAutoAccept($settings['start_text'], $settings),
             'sellerLimitMaxStep' => $settings['seller_limit_max_step'],
             'sellerLimitAutoAccept' => $settings['seller_limit_auto_accept'],
             'itemPriceMin' => $settings['item_price_min'],
             'itemPriceMax' => $settings['item_price_max'],
         ];
+    }
+
+    /** the HTML with PLACEHOLDER_AUTO_ACCEPT replaced by the limit granted at once */
+    private static function withAutoAccept(string $html, array $settings): string
+    {
+        return str_replace(self::PLACEHOLDER_AUTO_ACCEPT, (string)$settings['seller_limit_auto_accept'], $html);
     }
 
     /** @return array<string, int|bool|string|null> all settings by API field */
@@ -266,7 +296,8 @@ class SettingService
 
     /**
      * Checks and normalizes the input: integers as int, booleans as bool (also 1 / 0, '1' / '0', 'true' / 'false'),
-     * dates as Y-m-d, an empty date as null. Secrets: see SECRET_PATTERN. Texts trimmed (no control characters), IBAN and BIC
+     * dates as Y-m-d, an empty date as null. Secrets: see SECRET_PATTERN. Texts trimmed (no control characters), HTML
+     * cleaned (HtmlSanitizer), IBAN and BIC
      * without spaces in upper case, empty as null.
      *
      * @param array $input API field => value
@@ -308,6 +339,12 @@ class SettingService
                 case 'credential':
                     $valid = is_string($value) && !preg_match('/[\x00-\x1F\x7F]/', $value)
                         && mb_strlen($value) >= $definition[3] && mb_strlen($value) <= $definition[4];
+                    break;
+                case 'html':
+                    if (is_string($value)) {
+                        $value = HtmlSanitizer::sanitize($value);
+                        $valid = mb_strlen($value) >= $definition[3] && mb_strlen($value) <= $definition[4];
+                    }
                     break;
                 case 'iban':
                 case 'bic':

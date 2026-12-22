@@ -68,7 +68,8 @@
     <table name="config" identifierQuoting="true">
         <column name="id" type="integer" required="true" primaryKey="true" autoIncrement="true"/>
         <column name="key" type="varchar" size="64" required="true"/>
-        <column name="value" type="varchar" size="256" required="true"/>
+        <!-- LONGVARCHAR (TEXT): the texts of the start page are longer -->
+        <column name="value" type="LONGVARCHAR" required="true"/>
         <behavior name="timestampable"/>
         <unique name="config_key_unique">
             <unique-column name="key" />

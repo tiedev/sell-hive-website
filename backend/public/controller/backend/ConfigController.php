@@ -26,10 +26,17 @@ class ConfigController
      *         description="successful operation",
      *         @OA\JsonContent(
      *             @OA\Property(property="online", type="boolean", description="false: the frontend shows only a notice and the login for the admin"),
-     *             @OA\Property(property="testModeUntil", type="string", format="date", nullable=true, description="test mode notice on the start page up to and including this day; null: none (also after the day)"),
+     *             @OA\Property(property="noticeError", type="boolean", description="show the error notice (noticeErrorText, red box) below the title of the start page"),
+     *             @OA\Property(property="noticeErrorText", type="string", description="cleaned HTML ({sofortfreigabe} replaced)"),
+     *             @OA\Property(property="noticeWarning", type="boolean", description="show the warning (noticeWarningText, yellow box) below the error notice"),
+     *             @OA\Property(property="noticeWarningText", type="string", description="cleaned HTML ({sofortfreigabe} replaced)"),
+     *             @OA\Property(property="noticeSuccess", type="boolean", description="show the success notice (noticeSuccessText, green box) below the warning"),
+     *             @OA\Property(property="noticeSuccessText", type="string", description="cleaned HTML ({sofortfreigabe} replaced)"),
+     *             @OA\Property(property="noticeInfo", type="boolean", description="show the info notice (noticeInfoText, blue box) below the success notice"),
+     *             @OA\Property(property="noticeInfoText", type="string", description="cleaned HTML ({sofortfreigabe} replaced)"),
      *             @OA\Property(property="enableRegistration", type="boolean"),
-     *             @OA\Property(property="manyItemsMessage", type="boolean"),
-     *             @OA\Property(property="tooMuchItemsMessage", type="boolean"),
+     *             @OA\Property(property="startTitle", type="string", description="title of the start page"),
+     *             @OA\Property(property="startText", type="string", description="text of the start page, cleaned HTML ({sofortfreigabe} replaced)"),
      *             @OA\Property(property="sellerLimitMaxStep", type="integer", description="maximum desired number of items on the registration"),
      *             @OA\Property(property="sellerLimitAutoAccept", type="integer", description="limit granted at once on the registration"),
      *             @OA\Property(property="itemPriceMin", type="integer", nullable=true, description="minimum item price in cent, null: no limit"),
@@ -42,7 +49,7 @@ class ConfigController
     {
         $this->logger->debug('=== ConfigController:getContext(...) ===');
 
-        $out = $this->settings->context((new DateTime('today'))->format('Y-m-d'));
+        $out = $this->settings->context();
 
         $this->logger->debug('output', $out);
 

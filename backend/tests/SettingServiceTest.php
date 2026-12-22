@@ -7,10 +7,17 @@ class SettingServiceTest extends TestCase
 {
     private const VALID = [
         'online' => true,
-        'test_mode_until' => '2027-01-15',
         'registration_enabled' => true,
-        'many_items_message' => false,
-        'too_much_items_message' => false,
+        'start_title' => 'Flohmarkt 2027',
+        'notice_error' => false,
+        'notice_error_text' => '',
+        'notice_warning' => true,
+        'notice_warning_text' => '<h4>Testbetrieb</h4><p>bis Januar</p>',
+        'notice_success' => false,
+        'notice_success_text' => '',
+        'notice_info' => false,
+        'notice_info_text' => '',
+        'start_text' => '<p>Text mit <strong>fett</strong></p>',
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
         'seller_limit_init_till' => '2027-02-14',
@@ -34,10 +41,17 @@ class SettingServiceTest extends TestCase
 
     private const DEFAULTS = [
         'online' => true,
-        'test_mode_until' => null,
         'registration_enabled' => false,
-        'many_items_message' => false,
-        'too_much_items_message' => false,
+        'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+        'notice_error' => false,
+        'notice_error_text' => '',
+        'notice_warning' => false,
+        'notice_warning_text' => SettingService::WARNING_TEXT,
+        'notice_success' => false,
+        'notice_success_text' => '',
+        'notice_info' => false,
+        'notice_info_text' => '',
+        'start_text' => SettingService::START_TEXT,
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
         'seller_limit_init_till' => null,
@@ -70,10 +84,17 @@ class SettingServiceTest extends TestCase
     {
         $result = SettingService::validate([
             'online' => 'false',
-            'test_mode_until' => '',
             'registration_enabled' => 1,
-            'many_items_message' => '1',
-            'too_much_items_message' => 0,
+            'start_title' => ' Flohmarkt ',
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => 'true',
+            'notice_warning_text' => '<h4 style="color:red">Test</h4>',
+            'notice_success' => false,
+            'notice_success_text' => '',
+            'notice_info' => false,
+            'notice_info_text' => '',
+            'start_text' => '<p onclick="x()">Hallo<script>alert(1)</script></p>',
             'seller_limit_max_step' => '50',
             'seller_limit_auto_accept' => ' 0 ',
             'seller_limit_init_till' => null,
@@ -97,10 +118,17 @@ class SettingServiceTest extends TestCase
         $this->assertSame([], $result['invalid']);
         $this->assertSame([
             'online' => false,
-            'test_mode_until' => null, // no test mode
             'registration_enabled' => true,
-            'many_items_message' => true,
-            'too_much_items_message' => false,
+            'start_title' => 'Flohmarkt',
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => true,
+            'notice_warning_text' => '<h4>Test</h4>', // cleaned,
+            'notice_success' => false,
+            'notice_success_text' => '',
+            'notice_info' => false,
+            'notice_info_text' => '',
+            'start_text' => '<p>Hallo</p>', // cleaned
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 0, // every request goes to the admin
             'seller_limit_init_till' => null, // no reset
@@ -130,7 +158,11 @@ class SettingServiceTest extends TestCase
             'online null' => ['online', null],
             'online 2' => ['online', 2],
             'online empty' => ['registration_enabled', ''],
-            'test mode German date' => ['test_mode_until', '15.01.2027'],
+            'test mode as text' => ['notice_warning', 'ja'],
+            'error notice as text' => ['notice_error', 'ja'],
+            'success notice text too long' => ['notice_success_text', '<p>' . str_repeat('a', 5001) . '</p>'],
+            'info notice text no string' => ['notice_info_text', 5],
+            'test mode text too long' => ['notice_warning_text', '<p>' . str_repeat('a', 5001) . '</p>'],
             'max step 0' => ['seller_limit_max_step', 0],
             'max step negative' => ['seller_limit_max_step', -5],
             'max step too high' => ['seller_limit_max_step', 1001],
@@ -173,6 +205,11 @@ class SettingServiceTest extends TestCase
             'VAT rate over 100' => ['settlement_vat_percent', 101],
             'VAT rate negative' => ['settlement_vat_percent', -1],
             'VAT rate decimal' => ['settlement_vat_percent', '7.5'],
+            'start title empty' => ['start_title', ' '],
+            'start title too long' => ['start_title', str_repeat('a', 151)],
+            'start text no string' => ['start_text', ['<p>x</p>']],
+            'start text null' => ['start_text', null],
+            'start text too long' => ['start_text', '<p>' . str_repeat('a', 15001) . '</p>'],
         ];
     }
 
@@ -205,7 +242,7 @@ class SettingServiceTest extends TestCase
     {
         $values = SettingService::fromStored([
             'context.online' => '0',
-            'context.testModeUntil' => '2027-01-15',
+            'start.noticeWarning' => '1',
             'context.enableRegistration' => '1',
             'seller.limit.maxStep' => '50',
             'seller.limit.autoAccept' => '5',
@@ -215,10 +252,17 @@ class SettingServiceTest extends TestCase
         ]);
         $this->assertSame([
             'online' => false,
-            'test_mode_until' => '2027-01-15',
             'registration_enabled' => true,
-            'many_items_message' => false,
-            'too_much_items_message' => false,
+            'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => true,
+            'notice_warning_text' => SettingService::WARNING_TEXT,
+            'notice_success' => false,
+            'notice_success_text' => '',
+            'notice_info' => false,
+            'notice_info_text' => '',
+            'start_text' => SettingService::START_TEXT,
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 5,
             'seller_limit_init_till' => '2027-02-14',
@@ -262,14 +306,16 @@ class SettingServiceTest extends TestCase
         ]));
     }
 
-    public function testTestModeNoticeUpToAndIncludingTheDay(): void
+    public function testNotices(): void
     {
-        $settings = ['test_mode_until' => '2027-01-15'] + self::DEFAULTS;
-        $this->assertSame('2027-01-15', SettingService::toContext($settings, '2027-01-14')['testModeUntil']);
-        $this->assertSame('2027-01-15', SettingService::toContext($settings, '2027-01-15')['testModeUntil'], 'on the day');
-        $this->assertNull(SettingService::toContext($settings, '2027-01-16')['testModeUntil'], 'after the day');
-        $this->assertNull(SettingService::toContext(self::DEFAULTS, '2027-01-14')['testModeUntil'], 'no test mode');
+        $this->assertFalse(SettingService::toContext(self::DEFAULTS)['noticeWarning'], 'off by default');
+        $context = SettingService::toContext(['notice_warning' => true, 'notice_warning_text' => '<p>Test</p>'] + self::DEFAULTS);
+        $this->assertTrue($context['noticeWarning']);
+        $this->assertSame('<p>Test</p>', $context['noticeWarningText']);
+        $this->assertFalse($context['noticeError']);
+        $this->assertSame('', $context['noticeInfoText'], 'empty by default');
     }
+
     public function testSecrets(): void
     {
         $this->assertTrue(SettingService::secretMatches('kasse-2027_geheim', 'kasse-2027_geheim'));
@@ -293,7 +339,7 @@ class SettingServiceTest extends TestCase
 
     public function testTheFrontendGetsNoSecrets(): void
     {
-        $context = json_encode(SettingService::toContext(self::VALID, '2027-01-14'));
+        $context = json_encode(SettingService::toContext(self::VALID));
         $this->assertStringNotContainsString('kasse-2027_geheim', $context);
         $this->assertStringNotContainsString('a1b2c3d4e5f6a7b8c9d0', $context);
     }
@@ -303,15 +349,37 @@ class SettingServiceTest extends TestCase
     {
         $this->assertSame([
             'online' => true,
-            'testModeUntil' => null,
+            'noticeError' => false,
+            'noticeErrorText' => '',
+            'noticeWarning' => false,
+            'noticeWarningText' => SettingService::WARNING_TEXT,
+            'noticeSuccess' => false,
+            'noticeSuccessText' => '',
+            'noticeInfo' => false,
+            'noticeInfoText' => '',
             'enableRegistration' => false,
-            'manyItemsMessage' => false,
-            'tooMuchItemsMessage' => false,
+            'startTitle' => '15. Bremer Spiele-Tage – Flohmarkt',
+            'startText' => str_replace('{sofortfreigabe}', '10', SettingService::START_TEXT),
             'sellerLimitMaxStep' => 300,
             'sellerLimitAutoAccept' => 10,
             'itemPriceMin' => null,
             'itemPriceMax' => null,
-        ], SettingService::toContext(self::DEFAULTS, '2027-01-14'));
+        ], SettingService::toContext(self::DEFAULTS));
+    }
+
+    public function testPlaceholderOfTheLimitGrantedAtOnce(): void
+    {
+        $settings = ['start_text' => '<p>sofort {sofortfreigabe} Spiele</p>', 'seller_limit_auto_accept' => 7] + self::DEFAULTS;
+        $context = SettingService::toContext($settings);
+        $this->assertSame('<p>sofort 7 Spiele</p>', $context['startText']);
+        $this->assertStringContainsString('ein Kontingent von 10 Spielen', SettingService::toContext(self::DEFAULTS)['startText']);
+    }
+
+    public function testDefaultTextsAreCleanHtml(): void
+    {
+        foreach ([SettingService::START_TEXT, SettingService::WARNING_TEXT] as $html) {
+            $this->assertSame($html, HtmlSanitizer::sanitize($html));
+        }
     }
 
     public function testMinimumPriceNotAboveMaximumPrice(): void

@@ -6,3 +6,28 @@ body {
 .cursor-pointer {
   cursor: pointer;
 }
+
+/* texts of the start page (editor on the page "Einstellungen"): the editor puts list items into paragraphs */
+.rich-text li > p {
+  margin-bottom: 0;
+}
+
+.rich-text blockquote {
+  border-left: 0.25rem solid var(--bs-border-color);
+  padding-left: 1rem;
+  color: var(--bs-secondary-color);
+}
+
+/* the text area of the editor: no focus frame of its own, the field has a border */
+.rich-text.ProseMirror:focus {
+  box-shadow: none;
+}
+
+/* headings in the notice of the test mode (alert) in the colour of the alert, like .alert-heading */
+.alert .rich-text :is(h3, h4, h5) {
+  color: inherit;
+}
+
+.alert .rich-text > :last-child {
+  margin-bottom: 0;
+}
