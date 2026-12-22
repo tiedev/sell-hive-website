@@ -82,6 +82,12 @@ export const icons = {
     svg: '<path d="M12 22v-9"/><path d="M12 13 5 6"/><path d="M12 13l7-7"/><path d="M5 11V6h5"/>'
       + '<path d="M14 6h5v5"/>',
   },
+  // save (floppy disk, text color of the button)
+  save: {
+    color: undefined,
+    svg: '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>'
+      + '<path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="8"/>',
+  },
   // access keys: show / hide, copy, generate anew (text color of the button)
   eye: {
     color: undefined,
