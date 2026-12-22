@@ -47,12 +47,6 @@ class Item
      * @OA\Property(default=false)
      * @var bool
      */
-    public $boxed_as_new;
-
-    /**
-     * @OA\Property(default=false)
-     * @var bool
-     */
     public $labeled;
 
     /**
@@ -97,7 +91,6 @@ class Item
         $this->name = $item->getName();
         $this->publisher = $item->getPublisher();
         $this->price = $item->getPrice();
-        $this->boxed_as_new = $item->getBoxedAsNew();
         $this->labeled = $item->isLabeled();
         $this->transfered = $item->isTransfered();
         $this->sold = $item->isSold();

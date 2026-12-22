@@ -103,8 +103,8 @@ $plan = [
     'neu.registriert' => [0, 0, 0, 0],
 ];
 
-$insertItem = $pdo->prepare('INSERT INTO item (fk_seller_id, name, publisher, price, boxed_as_new, labeled, transfered,
-    sold, donation, multi_sale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NOW())');
+$insertItem = $pdo->prepare('INSERT INTO item (fk_seller_id, name, publisher, price, labeled, transfered,
+    sold, donation, multi_sale, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, NOW())');
 $transferTime = date('Y-m-d H:i:s', strtotime('-1 day 09:30'));
 $toSell = []; // [item id, price, donation allowed, multi sale]
 foreach ($plan as $key => [$count, $labeled, $transfered, $sold]) {
@@ -118,7 +118,7 @@ foreach ($plan as $key => [$count, $labeled, $transfered, $sold]) {
         $created = date('Y-m-d H:i:s', strtotime('-' . mt_rand(5, 20) . ' days ' . mt_rand(8, 22) . ':' . mt_rand(10, 59)));
         $labeledAt = $n < $labeled ? date('Y-m-d H:i:s', strtotime('-' . mt_rand(2, 4) . ' days 20:15')) : null;
         $transferedAt = $n < $transfered ? $transferTime : null;
-        $insertItem->execute([$sellerId, $name, $publisher, $price, (int)(mt_rand(0, 3) === 0), $labeledAt,
+        $insertItem->execute([$sellerId, $name, $publisher, $price, $labeledAt,
             $transferedAt, (int)$donation, (int)$selfMade, $created]);
         if ($n < $sold) {
             $toSell[] = [(int)$pdo->lastInsertId(), $price, $donation, $selfMade, $sellerId, $name];

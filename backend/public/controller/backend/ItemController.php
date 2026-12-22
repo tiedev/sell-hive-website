@@ -11,7 +11,7 @@ use Slim\Routing\RouteContext;
 class ItemController
 {
     /** fields of an item changed by the seller (not the label) */
-    private const CONTENT_FIELDS = ['name', 'publisher', 'price', 'boxed_as_new', 'donation', 'multi_sale'];
+    private const CONTENT_FIELDS = ['name', 'publisher', 'price', 'donation', 'multi_sale'];
 
     private Logger $logger;
     private Config $config;
@@ -56,7 +56,6 @@ class ItemController
         $statistic = new Entity\SellerItemStatistic();
 
         $statistic->all = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->count();
-        $statistic->boxed_as_new = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByBoxedAsNew(true)->count();
         $statistic->labeled = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByLabeled(null, Criteria::ISNOTNULL)->count();
         $statistic->transfered = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterByTransfered(null, Criteria::ISNOTNULL)->count();
         $statistic->sold = ItemQuery::create()->filterByFkSellerId($_SESSION['user'])->filterBySold(null, Criteria::ISNOTNULL)->count();
@@ -218,11 +217,10 @@ class ItemController
      *     path="/backend/item",
      *     tags={"item"},
      *     summary="add an item for the logged in seller",
-     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"name", "price", "boxed_as_new"},
+     *     @OA\RequestBody(required=true, @OA\JsonContent(required={"name", "price"},
      *         @OA\Property(property="name", type="string", description="1 to 30 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="publisher", type="string", nullable=true, description="publisher or author, optional, 1 to 20 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="price", type="integer", minimum=50, maximum=32750, multipleOf=50, description="cent, between the minimum and maximum price of the settings (item_price_min / item_price_max) if set"),
-     *         @OA\Property(property="boxed_as_new", type="boolean"),
      *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
      *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)")
      *     )),
@@ -264,11 +262,6 @@ class ItemController
             $out['valid'] = false;
         }
 
-        if (!v::boolVal()->validate($in['boxed_as_new'])) {
-            $out['boxed_as_new'] = 'invalid';
-            $out['valid'] = false;
-        }
-
         $seller = SellerQuery::create()->findOneById($_SESSION['user']);
         if ($seller->countItems() >= $seller->getLimit()) {
             $out['limit'] = 'invalid';
@@ -293,7 +286,6 @@ class ItemController
             $item->setName($in['name']);
             $item->setPublisher($in['publisher']);
             $item->setPrice($in['price']);
-            $item->setBoxedAsNew($in['boxed_as_new']);
             $item->setDonation(filter_var($in['donation'] ?? false, FILTER_VALIDATE_BOOLEAN));
             $item->setMultiSale(filter_var($in['multi_sale'] ?? false, FILTER_VALIDATE_BOOLEAN));
             $item->save();
@@ -323,7 +315,6 @@ class ItemController
      *         @OA\Property(property="name", type="string", description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="publisher", type="string", nullable=true, description="1 to 128 letters, digits and the characters of validation.additionalAllowedChars"),
      *         @OA\Property(property="price", type="integer", minimum=50, maximum=32750, multipleOf=50, description="cent, between the minimum and maximum price of the settings (item_price_min / item_price_max) if set"),
-     *         @OA\Property(property="boxed_as_new", type="boolean"),
      *         @OA\Property(property="donation", type="boolean", default=false, description="the cashpoint may report a donation with a sale, true only if enabled for the seller (donation_enabled)"),
      *         @OA\Property(property="multi_sale", type="boolean", default=false, description="the item can be sold more than once, true only if enabled for the seller (multi_sale_enabled)"),
      *         @OA\Property(property="unlabel", type="boolean", description="true: remove the label, e.g. to print it again")
@@ -413,15 +404,6 @@ class ItemController
             $this->logger->debug('price of item ' . $itemId . ' is out of the limits, it has to be changed too');
             $out['price'] = 'invalid';
             $out['valid'] = false;
-        }
-
-        if (array_key_exists('boxed_as_new', $in)) {
-            if (v::boolVal()->validate($in['boxed_as_new'])) {
-                $item->setBoxedAsNew($in['boxed_as_new']);
-            } else {
-                $out['boxed_as_new'] = 'invalid';
-                $out['valid'] = false;
-            }
         }
 
         foreach (self::flagFields($item->getSeller()) as $field => $enabled) {

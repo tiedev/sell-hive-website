@@ -10,7 +10,6 @@ export const itemLimits = {
 export const itemInvalidTexts = {
   name: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
   publisher: 'Es sind ausschließlich kleine und große Buchstaben, Zahlen, einige Sonderzeichen und Leerzeichen zulässig.',
-  boxed_as_new: 'Ungültiger Wert.',
   limit: 'Du hast leider dein Limit an Spielen erreicht.',
 }
 
