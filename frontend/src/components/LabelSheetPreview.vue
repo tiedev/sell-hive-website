@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// A4 sheet with the labels to scale. Dialog "Ausrichtung anpassen": the value of the focused field is highlighted;
-// dialog "Etiketten generieren": the text of each label, a click on a label chooses the start position
+// A4 sheet with the labels to scale (dialog "Etiketten erzeugen"): the value of the focused field is highlighted,
+// the text of each label is shown, a click on a label chooses the start position
 import { computed } from 'vue'
 import { COLUMNS, labelLayout, PAGE_HEIGHT, PAGE_WIDTH, ROWS } from '../labelLayout'
 import type { PrintSettings } from '../types'

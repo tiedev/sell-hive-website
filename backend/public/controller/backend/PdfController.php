@@ -156,7 +156,7 @@ class PdfController
      * @OA\Get(
      *     path="/backend/pdf/label/settings/default",
      *     tags={"pdf"},
-     *     summary="default print settings of the labels (button zurücksetzen in the dialog Ausrichtung anpassen)",
+     *     summary="default print settings of the labels (button zurücksetzen in the dialog Etiketten erzeugen)",
      *     @OA\Response(response="200", description="successful operation", @OA\JsonContent(ref="#/components/schemas/PrintSettings")),
      *     @OA\Response(response="403", description="no user session")
      * )

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import LabelGenerateModal from '../components/LabelGenerateModal.vue'
-import PrintSettingsModal from '../components/PrintSettingsModal.vue'
+import LabelModal from '../components/LabelModal.vue'
 import { api } from '../api'
 import { errorDialog } from '../dialogs'
 import type { ItemCount } from '../types'
@@ -12,8 +11,7 @@ const amazonLabelLink2 = 'https://amzn.to/4aWAUdU'
 const amazonLabelImg2 = 'https://m.media-amazon.com/images/S/aplus-media-library-service-media/3c119ff8-c7d0-4558-85b6-afe95049c180.__CR0,0,300,400_PT0_SX300_V1___.jpg'
 
 const count = ref<ItemCount | null>(null)
-const printSettingsOpen = ref(false)
-const generateOpen = ref(false)
+const labelOpen = ref(false)
 
 /** items without label yet */
 const unlabeled = computed(() => (count.value ? count.value.all - count.value.labeled : 0))
@@ -30,50 +28,13 @@ onMounted(loadCount)
 </script>
 
 <template>
-  <h1 class="mb-4">Etiketten für den Druck erzeugen</h1>
+  <h1 class="mb-4">Etikettieren</h1>
 
   <div class="row row-cols-1 row-cols-lg-3 g-3">
 
     <div class="col">
-      <div class="card border-success h-100">
-        <h4 class="card-header border-success">Erstellen</h4>
-        <div class="card-body">
-
-          <p class="card-text">
-            Prüfe vor dem ersten Druck die Ausrichtung: dort kannst Du einen Testrahmen auf einen Etikettenbogen
-            drucken und die Abstände anpassen.
-          </p>
-          <p>
-            <button type="button" class="btn btn-outline-primary btn-sm" @click="printSettingsOpen = true">
-              Ausrichtung bearbeiten
-            </button>
-          </p>
-
-          <p class="card-text">
-            <template v-if="!count">&nbsp;</template>
-            <template v-else-if="count.all === 0">Du hast noch keine Spiele eingetragen.</template>
-            <template v-else-if="count.all === 1">
-              Für Dein Spiel {{ unlabeled === 0 ? 'wurden bereits Etiketten' : 'wurde noch kein Etikett' }} erstellt.
-            </template>
-            <template v-else-if="unlabeled === 0">Für alle {{ count.all }} Spiele wurden bereits Etiketten erstellt.</template>
-            <template v-else>
-              Für {{ unlabeled }} von {{ count.all }} Spielen wurden noch keine Etiketten erstellt.
-            </template>
-          </p>
-          <p>
-            <button type="button" class="btn btn-primary btn-sm" :disabled="unlabeled === 0"
-                    @click="generateOpen = true">
-              Etiketten generieren
-            </button>
-          </p>
-
-        </div>
-      </div>
-    </div>
-
-    <div class="col">
       <div class="card border-warning h-100">
-        <h4 class="card-header border-warning">Drucken</h4>
+        <h4 class="card-header border-warning">Labels besorgen</h4>
         <div class="card-body">
           <p class="card-text">
             Die Druckvorlage ist auf die Etiketten
@@ -104,6 +65,34 @@ onMounted(loadCount)
     </div>
 
     <div class="col">
+      <div class="card border-success h-100">
+        <h4 class="card-header border-success">Erstellen</h4>
+        <div class="card-body">
+
+          <p class="card-text">
+            <template v-if="!count">&nbsp;</template>
+            <template v-else-if="count.all === 0">Du hast noch keine Spiele eingetragen.</template>
+            <template v-else-if="count.all === 1">
+              Für Dein Spiel {{ unlabeled === 0 ? 'wurden bereits Etiketten' : 'wurde noch kein Etikett' }} erstellt.
+            </template>
+            <template v-else-if="unlabeled === 0">Für alle {{ count.all }} Spiele wurden bereits Etiketten erstellt.</template>
+            <template v-else>
+              Für {{ unlabeled }} von {{ count.all }} Spielen wurden noch keine Etiketten erstellt.
+            </template>
+          </p>
+          <p class="card-text">
+            Im Dialog wählst Du, wie viele Etiketten je Spiel Du brauchst und wo auf dem Bogen der Druck beginnt. Dort
+            kannst Du auch die Ausrichtung anpassen und einen Testrahmen drucken.
+          </p>
+          <p>
+            <button type="button" class="btn btn-primary btn-sm" @click="labelOpen = true">Etiketten erzeugen</button>
+          </p>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
       <div class="card border-info h-100">
         <h4 class="card-header border-info">Kleben</h4>
         <div class="card-body">
@@ -127,7 +116,6 @@ onMounted(loadCount)
 
   </div>
 
-  <PrintSettingsModal v-if="printSettingsOpen" @close="printSettingsOpen = false" />
-  <LabelGenerateModal v-if="generateOpen" :items="unlabeled" @close="generateOpen = false" @generated="loadCount" />
+  <LabelModal v-if="labelOpen" :items="unlabeled" @close="labelOpen = false" @generated="loadCount" />
 </template>
 
