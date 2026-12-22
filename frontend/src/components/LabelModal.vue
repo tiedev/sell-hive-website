@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // dialog "Etiketten erzeugen": labels per item and start position (left), the sheet to scale (middle) and the
-// alignment (right); test frame, labels and saving use the alignment in the form
+// alignment (right), saved automatically on leaving a field; test frame and labels use the saved alignment
 import { computed, onMounted, reactive, ref } from 'vue'
 import BaseModal from './BaseModal.vue'
 import LabelSheetPreview from './LabelSheetPreview.vue'
@@ -40,6 +40,10 @@ const settings = reactive<PrintSettings>({
 const defaults = ref<PrintSettings | null>(null)
 const loaded = ref(false)
 const result = ref<PrintSettingsResult | null>(null)
+/** the alignment as saved last (JSON): leaving a field without a change saves nothing */
+const savedJson = ref('')
+/** notice of the automatic saving */
+const saveState = ref<'saved' | 'invalid' | null>(null)
 /** field whose value is highlighted in the sheet */
 const focused = ref<keyof PrintSettings | null>(null)
 const multiplier = ref(1)
@@ -57,6 +61,7 @@ onMounted(async () => {
   try {
     const [current, defaultSettings] = await Promise.all([api.printSettings(), api.printSettingsDefault()])
     Object.assign(settings, numericSettings(current))
+    savedJson.value = JSON.stringify(settings)
     defaults.value = numericSettings(defaultSettings)
     loaded.value = true
   } catch {
@@ -69,22 +74,47 @@ function state(key: keyof PrintSettings): string {
   if (!result.value) {
     return ''
   }
-  return result.value[key] ? 'is-invalid' : 'is-valid'
+  return result.value[key] ? 'is-invalid' : ''
 }
 
-/** default values into the form; saved only with "speichern" (or a test frame / the labels) */
+/** default values into the form, saved at once */
 function reset(): void {
   if (defaults.value) {
     Object.assign(settings, defaults.value)
-    result.value = null
+    void autoSave()
   }
 }
 
-/** saves the alignment (the PDFs use the saved one); false: invalid fields are marked */
-async function saveSettings(): Promise<boolean> {
-  const answer = await api.savePrintSettings({ ...settings })
-  result.value = answer.valid ? null : answer
-  return answer.valid
+/** saves one after the other, so that a save on leaving a field and a click on a button do not overlap */
+let queue: Promise<unknown> = Promise.resolve()
+
+/** saves the alignment if it changed (the PDFs use the saved one); false: invalid fields are marked, nothing saved */
+function saveSettings(): Promise<boolean> {
+  const next = queue.then(async () => {
+    const json = JSON.stringify(settings)
+    if (json === savedJson.value) {
+      return true
+    }
+    const answer = await api.savePrintSettings({ ...settings })
+    result.value = answer.valid ? null : answer
+    saveState.value = answer.valid ? 'saved' : 'invalid'
+    if (answer.valid) {
+      savedJson.value = json
+    }
+    return answer.valid
+  })
+  queue = next.catch(() => undefined)
+  return next
+}
+
+/** on leaving a field (and Enter): saves the alignment, an error closes the dialog with the error dialog */
+async function autoSave(): Promise<void> {
+  try {
+    await saveSettings()
+  } catch {
+    emit('close')
+    errorDialog()
+  }
 }
 
 /** runs one action at a time; a failed request closes the dialog with the error dialog */
@@ -102,12 +132,6 @@ async function run(action: () => Promise<void>): Promise<void> {
     busy.value = false
   }
 }
-
-const save = () => run(async () => {
-  if (await saveSettings()) {
-    emit('close')
-  }
-})
 
 /** test frame with the alignment in the form; the dialog stays for corrections */
 const testFrame = () => run(async () => {
@@ -131,7 +155,7 @@ const generate = () => run(async () => {
 </script>
 
 <template>
-  <BaseModal title="Etiketten erzeugen" size="xl" @close="emit('close')" @enter="save">
+  <BaseModal title="Etiketten erzeugen" size="xl" @close="emit('close')" @enter="autoSave">
     <div v-if="loaded" class="row g-4">
       <!-- labels per item and start position -->
       <div class="col-lg-4">
@@ -188,19 +212,25 @@ const generate = () => run(async () => {
             <input :id="field.key" v-model.number="settings[field.key]" type="number" step="0.1"
                    :min="field.min" :max="field.max" class="form-control" :class="state(field.key)"
                    :placeholder="`Wert zwischen ${field.min} mm und ${field.max} mm`"
-                   @focus="focused = field.key" @blur="focused = null">
+                   @focus="focused = field.key" @blur="focused = null" @change="autoSave">
             <span class="input-group-text">mm</span>
             <div class="invalid-feedback">
               Der Wert muss zwischen {{ field.min }} mm und {{ field.max }} mm liegen.
             </div>
           </div>
         </div>
+        <p class="small mb-0" :class="saveState === 'invalid' ? 'text-danger' : 'text-body-secondary'"
+           aria-live="polite">
+          <template v-if="saveState === 'invalid'">Rot markierte Werte sind ungültig und werden nicht gespeichert.</template>
+          <template v-else-if="saveState === 'saved'">Ausrichtung gespeichert.</template>
+          <template v-else>Die Ausrichtung wird beim Verlassen eines Feldes gespeichert.</template>
+        </p>
       </div>
     </div>
     <template #footer>
       <!-- left: defaults of the alignment; right: the actions -->
       <button type="button" class="btn btn-outline-secondary btn-sm me-auto" :disabled="!defaults || isDefault"
-              title="Standardwerte der Ausrichtung in die Felder übernehmen" @click="reset">zurücksetzen</button>
+              title="Standardwerte der Ausrichtung übernehmen und speichern" @click="reset">zurücksetzen</button>
       <button type="button" class="btn btn-outline-primary btn-sm" :disabled="!loaded || busy"
               title="Speichert die Ausrichtung und erzeugt einen Testrahmen zum Drucken" @click="testFrame">
         Testrahmen erzeugen
@@ -209,9 +239,7 @@ const generate = () => run(async () => {
               title="Speichert die Ausrichtung und erzeugt die Etiketten" @click="generate">
         Etiketten erzeugen
       </button>
-      <button type="button" class="btn btn-outline-primary btn-sm" :disabled="!loaded || busy"
-              title="Speichert die Ausrichtung" @click="save">speichern</button>
-      <button type="button" class="btn btn-outline-secondary btn-sm" @click="emit('close')">abbrechen</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" @click="emit('close')">schließen</button>
     </template>
   </BaseModal>
 </template>
