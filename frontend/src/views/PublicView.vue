@@ -99,7 +99,7 @@ async function doRegister(): Promise<void> {
   <div class="row">
     <div class="col-md-8">
 
-      <h2>15. Bremer Spiele-Tage – Flohmarkt</h2>
+      <h2>{{ session.config.startTitle }}</h2>
 
       <div v-if="session.config.testModeUntil" class="alert alert-warning mt-4" role="alert">
         <h4 class="alert-heading">Testbetrieb<AppIcon name="warning" :size="32" class="float-end" /></h4>
@@ -111,71 +111,10 @@ async function doRegister(): Promise<void> {
         </p>
       </div>
 
-      <p>
-        Um Spiele auf dem Flohmarkt der 15. Bremer Spiele-Tage am 08. und 09. März 2025 zum Verkauf anzugeben
-        sind folgende Schritte notwendig:
-      </p>
-
-      <ol>
-        <li>Sich auf dieser Website <strong>registrieren</strong>.</li>
-        <li>Alle <strong>Spiele eintragen</strong>.</li>
-        <li><strong>Label drucken</strong> und auf die Spiele aufkleben.</li>
-        <li>Dokumente zur Abgabe generieren.</li>
-        <li><strong>Spiele</strong> am 07. März 2025 zwischen 16 und 18 Uhr <strong>abgeben</strong>.</li>
-        <li>Die Bremer Spiele-Tage genießen.</li>
-        <li>Erlös und nicht verkaufte Spiele am 09. März 2025 zwischen 18 und 19 Uhr abholen.</li>
-      </ol>
-
-      <p>Details:</p>
-
-      <p>
-        Die Daten werden nur im Zusammenhang mit dem Verkauf auf dem Flohmarkt der 15. Bremer Spiele-Tage
-        genutzt. Alle Eingaben und Konten werden drei Monate nach der Veranstaltung gelöscht. Daher ist jedes
-        Jahr eine neue Registrierung erforderlich.
-      </p>
-
-      <p>
-        Im ersten Schritt musst Du Dich registrieren und dabei ein Wunschkontingent angeben. Es wird ein
-        Passwort an die von Dir angegebene Mailadresse gesendet. Melde Dich dann mit der Mailadresse und dem
-        Passwort an.
-      </p>
-
-      <p>
-        <template v-if="session.config.sellerLimitAutoAccept > 0">
-          Nach der ersten Anmeldung wird für Dich sofort ein Kontingent von
-          {{ session.config.sellerLimitAutoAccept }} Spielen freigegeben.
-        </template>
-        Möchtest Du später mehr Spiele abgeben, kannst Du ein neues Wunschkontingent anfragen. Je nach Verfügbarkeit
-        erhältst Du eine Freigabe für weitere Spiele.<br>
-        Für alle Freigaben gilt: Die Eingabe muss bis zum mitgeteilten Zeitpunkt erfolgen, anschließend sinkt
-        die Freigabe auf die bis zu dem vorgegebenen Zeitpunkt eingegebene Anzahl an Spielen. Ein neues
-        Kontingent kann dann erneut angefragt werden.
-      </p>
-
-      <p v-if="session.config.manyItemsMessage">
-        <b>Da es bereits sehr viele Anmeldungen gibt, können wir gewünschte Kontingente leider nicht mehr
-          sofort oder nur in kleinen Schritten freigeben. Das absolute Maximum je Person sind 20 Spiele.</b>
-      </p>
-
-      <p v-if="session.config.tooMuchItemsMessage">
-        <b>Aufgrund der Vielzahl an Anmeldungen können wir leider keine weitere Erhöhung der Kontingente
-          vornehmen. Sorry.</b>
-      </p>
-
-      <p>
-        Dieses Verfahren ist verbindlich für alle Verkäufer*innen. Die richtig gekennzeichneten Spiele und
-        weiteren Unterlagen sind am 07. März 2025 (Fr.) zwischen 16 und 18 Uhr in der Bremer VHS (Raum 103)
-        abzugeben.<br>
-        Am Samstag oder Sonntag ist eine Annahme nur nach Auslastung der Helfer möglich und somit eventuell mit
-        Wartezeit verbunden.
-      </p>
-
-      <p>Bei Fragen kannst Du Dich an flohmarkt@bremerspieletage.de wenden.</p>
-
-      <p>
-        Weitere Informationen zum Flohmarkt und den Bremer Spiele-Tagen findest Du
-        <a href="http://www.bremerspieletage.de/index.php/flohmarkt" target="_blank">hier</a>.
-      </p>
+      <!-- texts of the admin (page "Einstellungen"): HTML cleaned by the backend with a whitelist (HtmlSanitizer) -->
+      <div class="rich-text" v-html="session.config.startText" />
+      <div v-if="session.config.manyItemsMessage" class="rich-text" v-html="session.config.manyItemsText" />
+      <div v-if="session.config.tooMuchItemsMessage" class="rich-text" v-html="session.config.tooMuchItemsText" />
 
     </div>
     <div class="col-md-4">

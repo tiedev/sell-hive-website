@@ -9,8 +9,12 @@ class SettingServiceTest extends TestCase
         'online' => true,
         'test_mode_until' => '2027-01-15',
         'registration_enabled' => true,
+        'start_title' => 'Flohmarkt 2027',
+        'start_text' => '<p>Text mit <strong>fett</strong></p>',
         'many_items_message' => false,
+        'many_items_text' => '<p>viele</p>',
         'too_much_items_message' => false,
+        'too_much_items_text' => '<p>keine</p>',
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
         'seller_limit_init_till' => '2027-02-14',
@@ -36,8 +40,12 @@ class SettingServiceTest extends TestCase
         'online' => true,
         'test_mode_until' => null,
         'registration_enabled' => false,
+        'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+        'start_text' => SettingService::START_TEXT,
         'many_items_message' => false,
+        'many_items_text' => SettingService::MANY_ITEMS_TEXT,
         'too_much_items_message' => false,
+        'too_much_items_text' => SettingService::TOO_MUCH_ITEMS_TEXT,
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
         'seller_limit_init_till' => null,
@@ -72,8 +80,12 @@ class SettingServiceTest extends TestCase
             'online' => 'false',
             'test_mode_until' => '',
             'registration_enabled' => 1,
+            'start_title' => ' Flohmarkt ',
+            'start_text' => '<p onclick="x()">Hallo<script>alert(1)</script></p>',
             'many_items_message' => '1',
+            'many_items_text' => '<p></p>',
             'too_much_items_message' => 0,
+            'too_much_items_text' => '<div>Sorry</div>',
             'seller_limit_max_step' => '50',
             'seller_limit_auto_accept' => ' 0 ',
             'seller_limit_init_till' => null,
@@ -99,8 +111,12 @@ class SettingServiceTest extends TestCase
             'online' => false,
             'test_mode_until' => null, // no test mode
             'registration_enabled' => true,
+            'start_title' => 'Flohmarkt',
+            'start_text' => '<p>Hallo</p>', // cleaned
             'many_items_message' => true,
+            'many_items_text' => '', // empty editor
             'too_much_items_message' => false,
+            'too_much_items_text' => 'Sorry',
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 0, // every request goes to the admin
             'seller_limit_init_till' => null, // no reset
@@ -173,6 +189,12 @@ class SettingServiceTest extends TestCase
             'VAT rate over 100' => ['settlement_vat_percent', 101],
             'VAT rate negative' => ['settlement_vat_percent', -1],
             'VAT rate decimal' => ['settlement_vat_percent', '7.5'],
+            'start title empty' => ['start_title', ' '],
+            'start title too long' => ['start_title', str_repeat('a', 151)],
+            'start text no string' => ['start_text', ['<p>x</p>']],
+            'start text null' => ['start_text', null],
+            'start text too long' => ['start_text', '<p>' . str_repeat('a', 15001) . '</p>'],
+            'many items text too long' => ['many_items_text', '<p>' . str_repeat('a', 2001) . '</p>'],
         ];
     }
 
@@ -217,8 +239,12 @@ class SettingServiceTest extends TestCase
             'online' => false,
             'test_mode_until' => '2027-01-15',
             'registration_enabled' => true,
+            'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
+            'start_text' => SettingService::START_TEXT,
             'many_items_message' => false,
+            'many_items_text' => SettingService::MANY_ITEMS_TEXT,
             'too_much_items_message' => false,
+            'too_much_items_text' => SettingService::TOO_MUCH_ITEMS_TEXT,
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 5,
             'seller_limit_init_till' => '2027-02-14',
@@ -305,13 +331,34 @@ class SettingServiceTest extends TestCase
             'online' => true,
             'testModeUntil' => null,
             'enableRegistration' => false,
+            'startTitle' => '15. Bremer Spiele-Tage – Flohmarkt',
+            'startText' => str_replace('{sofortfreigabe}', '10', SettingService::START_TEXT),
             'manyItemsMessage' => false,
+            'manyItemsText' => SettingService::MANY_ITEMS_TEXT,
             'tooMuchItemsMessage' => false,
+            'tooMuchItemsText' => SettingService::TOO_MUCH_ITEMS_TEXT,
             'sellerLimitMaxStep' => 300,
             'sellerLimitAutoAccept' => 10,
             'itemPriceMin' => null,
             'itemPriceMax' => null,
         ], SettingService::toContext(self::DEFAULTS, '2027-01-14'));
+    }
+
+    public function testPlaceholderOfTheLimitGrantedAtOnce(): void
+    {
+        $settings = ['start_text' => '<p>sofort {sofortfreigabe} Spiele</p>', 'many_items_text' => '<p>{sofortfreigabe}</p>',
+                'seller_limit_auto_accept' => 7] + self::DEFAULTS;
+        $context = SettingService::toContext($settings, '2027-01-14');
+        $this->assertSame('<p>sofort 7 Spiele</p>', $context['startText']);
+        $this->assertSame('<p>7</p>', $context['manyItemsText']);
+        $this->assertStringContainsString('ein Kontingent von 10 Spielen', SettingService::toContext(self::DEFAULTS, '2027-01-14')['startText']);
+    }
+
+    public function testDefaultTextsAreCleanHtml(): void
+    {
+        foreach ([SettingService::START_TEXT, SettingService::MANY_ITEMS_TEXT, SettingService::TOO_MUCH_ITEMS_TEXT] as $html) {
+            $this->assertSame($html, HtmlSanitizer::sanitize($html));
+        }
     }
 
     public function testMinimumPriceNotAboveMaximumPrice(): void
