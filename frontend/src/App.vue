@@ -25,7 +25,7 @@ const navItems = computed(() => {
     case 'admin':
       return [
         { to: '/sellers', text: 'Verkäufer' },
-        { to: '/search', text: 'Suche' },
+        { to: '/search', text: 'Spiele' },
         { to: '/fees', text: 'Gebühren' },
         { to: '/sales', text: 'Verkaufslog' },
         { to: '/cashpoints', text: 'Kassen' },
