@@ -9,7 +9,7 @@ export const icons = {
       + '<path fill="#ffe066" d="M7.67 10.75L12 13.25L12 18.25L7.67 20.75L3.34 18.25L3.34 13.25z"/>'
       + '<path fill="#fcc419" d="M16.33 10.75L20.66 13.25L20.66 18.25L16.33 20.75L12 18.25L12 13.25z"/>',
   },
-  // notices (start page: error, warning, info)
+  // notices (start page: error, warning, success, info)
   error: {
     color: '#dc3545',
     svg: '<path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z"/><path d="M9 9l6 6"/><path d="M15 9l-6 6"/>',
@@ -17,6 +17,10 @@ export const icons = {
   warning: {
     color: '#fd7e14',
     svg: '<path d="M12 3 22 20H2z"/><path d="M12 9v5"/><path d="M12 17.5h.01"/>',
+  },
+  success: {
+    color: '#198754',
+    svg: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>',
   },
   info: {
     color: '#0aa2c0',

@@ -22,11 +22,13 @@ class SettingService
         'registration_enabled' => ['context.enableRegistration', 'bool', false],
         // start page: title and text (PLACEHOLDER_AUTO_ACCEPT is replaced by seller_limit_auto_accept)
         'start_title' => ['start.title', 'text', '15. Bremer Spiele-Tage – Flohmarkt', 1, 150],
-        // notices on the start page below the title (red, yellow, blue box): each shown or not, with its text
+        // notices on the start page below the title (red, yellow, green, blue box): each shown or not, with its text
         'notice_error' => ['start.noticeError', 'bool', false],
         'notice_error_text' => ['start.noticeErrorText', 'html', '', 0, 5000],
         'notice_warning' => ['start.noticeWarning', 'bool', false],
         'notice_warning_text' => ['start.noticeWarningText', 'html', self::WARNING_TEXT, 0, 5000],
+        'notice_success' => ['start.noticeSuccess', 'bool', false],
+        'notice_success_text' => ['start.noticeSuccessText', 'html', '', 0, 5000],
         'notice_info' => ['start.noticeInfo', 'bool', false],
         'notice_info_text' => ['start.noticeInfoText', 'html', '', 0, 5000],
         'start_text' => ['start.text', 'html', self::START_TEXT, 0, 15000],
@@ -185,6 +187,8 @@ class SettingService
             'noticeErrorText' => self::withAutoAccept($settings['notice_error_text'], $settings),
             'noticeWarning' => $settings['notice_warning'],
             'noticeWarningText' => self::withAutoAccept($settings['notice_warning_text'], $settings),
+            'noticeSuccess' => $settings['notice_success'],
+            'noticeSuccessText' => self::withAutoAccept($settings['notice_success_text'], $settings),
             'noticeInfo' => $settings['notice_info'],
             'noticeInfoText' => self::withAutoAccept($settings['notice_info_text'], $settings),
             'enableRegistration' => $settings['registration_enabled'],

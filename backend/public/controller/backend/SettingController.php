@@ -60,6 +60,8 @@ class SettingController
      *             @OA\Property(property="notice_error_text", type="string", enum={"invalid"}),
      *             @OA\Property(property="notice_warning", type="string", enum={"invalid"}),
      *             @OA\Property(property="notice_warning_text", type="string", enum={"invalid"}),
+     *             @OA\Property(property="notice_success", type="string", enum={"invalid"}),
+     *             @OA\Property(property="notice_success_text", type="string", enum={"invalid"}),
      *             @OA\Property(property="notice_info", type="string", enum={"invalid"}),
      *             @OA\Property(property="notice_info_text", type="string", enum={"invalid"}),
      *             @OA\Property(property="start_text", type="string", enum={"invalid"}),

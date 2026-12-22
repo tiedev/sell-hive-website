@@ -19,6 +19,8 @@ const form = reactive({
   notice_error_text: '',
   notice_warning: false,
   notice_warning_text: '',
+  notice_success: false,
+  notice_success_text: '',
   notice_info: false,
   notice_info_text: '',
   start_text: '',
@@ -50,6 +52,7 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
   notice_error_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
   notice_warning_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_success_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
   notice_info_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
   start_text: 'Höchstens 15.000 Zeichen (mit Formatierung).',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
@@ -77,6 +80,7 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
 const notices = [
   { show: 'notice_error', text: 'notice_error_text', label: 'Fehler anzeigen', box: 'roter' },
   { show: 'notice_warning', text: 'notice_warning_text', label: 'Warnung anzeigen', box: 'gelber' },
+  { show: 'notice_success', text: 'notice_success_text', label: 'Erfolg anzeigen', box: 'grüner' },
   { show: 'notice_info', text: 'notice_info_text', label: 'Info anzeigen', box: 'blauer' },
 ] as const
 
@@ -88,6 +92,8 @@ function fill(settings: Settings): void {
   form.notice_error_text = settings.notice_error_text
   form.notice_warning = settings.notice_warning
   form.notice_warning_text = settings.notice_warning_text
+  form.notice_success = settings.notice_success
+  form.notice_success_text = settings.notice_success_text
   form.notice_info = settings.notice_info
   form.notice_info_text = settings.notice_info_text
   form.start_text = settings.start_text
@@ -140,6 +146,8 @@ async function save(): Promise<void> {
       notice_error_text: form.notice_error_text,
       notice_warning: form.notice_warning,
       notice_warning_text: form.notice_warning_text,
+      notice_success: form.notice_success,
+      notice_success_text: form.notice_success_text,
       notice_info: form.notice_info,
       notice_info_text: form.notice_info_text,
       start_text: form.start_text,

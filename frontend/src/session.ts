@@ -28,6 +28,8 @@ export const session = reactive<Session>({
     noticeErrorText: '',
     noticeWarning: false,
     noticeWarningText: '',
+    noticeSuccess: false,
+    noticeSuccessText: '',
     noticeInfo: false,
     noticeInfoText: '',
     startText: '',

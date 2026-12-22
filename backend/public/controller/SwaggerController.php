@@ -103,7 +103,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="Settings",
- *     required={"online", "registration_enabled", "start_title", "notice_error", "notice_error_text", "notice_warning", "notice_warning_text", "notice_info", "notice_info_text", "start_text", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_vat_percent", "settlement_transfer_until", "item_price_min", "item_price_max", "sumup_api_key", "sumup_merchant_code", "sumup_affiliate_app_id", "sumup_affiliate_key"},
+ *     required={"online", "registration_enabled", "start_title", "notice_error", "notice_error_text", "notice_warning", "notice_warning_text", "notice_success", "notice_success_text", "notice_info", "notice_info_text", "start_text", "seller_limit_max_step", "seller_limit_auto_accept", "seller_limit_init_till", "seller_limit_secret", "sepa_debtor_name", "sepa_debtor_iban", "sepa_debtor_bic", "sepa_remittance", "settlement_organizer", "settlement_title", "settlement_notice", "settlement_vat_percent", "settlement_transfer_until", "item_price_min", "item_price_max", "sumup_api_key", "sumup_merchant_code", "sumup_affiliate_app_id", "sumup_affiliate_key"},
  *     @OA\Property(property="online", type="boolean", description="false: the website shows only a notice, the admin can still log in (default true)"),
  *     @OA\Property(property="registration_enabled", type="boolean", description="sellers can register (default false)"),
  *     @OA\Property(property="start_title", type="string", minLength=1, maxLength=150, description="title of the start page"),
@@ -111,7 +111,9 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="notice_error_text", type="string", maxLength=5000, description="HTML of the error notice, cleaned like start_text (default empty)"),
  *     @OA\Property(property="notice_warning", type="boolean", description="the start page shows the warning (yellow box) below the error notice (default false)"),
  *     @OA\Property(property="notice_warning_text", type="string", maxLength=5000, description="HTML of the warning, cleaned like start_text (default: notice of the test mode)"),
- *     @OA\Property(property="notice_info", type="boolean", description="the start page shows the info notice (blue box) below the warning (default false)"),
+ *     @OA\Property(property="notice_success", type="boolean", description="the start page shows the success notice (green box) below the warning (default false)"),
+ *     @OA\Property(property="notice_success_text", type="string", maxLength=5000, description="HTML of the success notice, cleaned like start_text (default empty)"),
+ *     @OA\Property(property="notice_info", type="boolean", description="the start page shows the info notice (blue box) below the success notice (default false)"),
  *     @OA\Property(property="notice_info_text", type="string", maxLength=5000, description="HTML of the info notice, cleaned like start_text (default empty)"),
  *     @OA\Property(property="start_text", type="string", maxLength=15000, description="text of the start page as HTML (editor of the admin): cleaned with a whitelist (p, br, strong, b, em, i, u, s, ul, ol, li, h3, h4, h5, blockquote, hr, a with http / https / mailto), other elements and all other attributes are removed; {sofortfreigabe} is replaced by seller_limit_auto_accept on the start page"),
  *     @OA\Property(property="seller_limit_max_step", type="integer", minimum=1, maximum=1000, example=300, description="a seller may ask for at most this many items on the registration, or this many more than he has in a limit request (default 300)"),

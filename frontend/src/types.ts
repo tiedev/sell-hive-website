@@ -59,11 +59,13 @@ export interface AppConfig {
   online: boolean // false: only a notice and the login for the admin
   enableRegistration: boolean
   startTitle: string // title of the start page
-  // notices below the title (red, yellow, blue box): shown or not, HTML like startText
+  // notices below the title (red, yellow, green, blue box): shown or not, HTML like startText
   noticeError: boolean
   noticeErrorText: string
   noticeWarning: boolean
   noticeWarningText: string
+  noticeSuccess: boolean
+  noticeSuccessText: string
   noticeInfo: boolean
   noticeInfoText: string
   startText: string // text of the start page: HTML cleaned by the backend (whitelist), {sofortfreigabe} replaced
@@ -299,11 +301,13 @@ export interface Settings {
   online: boolean
   registration_enabled: boolean
   start_title: string // title of the start page
-  // notices on the start page below the title (red, yellow, blue box): shown or not, HTML of the editor
+  // notices on the start page below the title (red, yellow, green, blue box): shown or not, HTML of the editor
   notice_error: boolean
   notice_error_text: string
   notice_warning: boolean
   notice_warning_text: string
+  notice_success: boolean
+  notice_success_text: string
   notice_info: boolean
   notice_info_text: string
   start_text: string // text of the start page as HTML of the editor (cleaned by the backend), placeholder {sofortfreigabe}

@@ -14,6 +14,7 @@ const router = useRouter()
 const notices = computed(() => [
   { show: session.config.noticeError, html: session.config.noticeErrorText, box: 'alert-danger', icon: 'error' },
   { show: session.config.noticeWarning, html: session.config.noticeWarningText, box: 'alert-warning', icon: 'warning' },
+  { show: session.config.noticeSuccess, html: session.config.noticeSuccessText, box: 'alert-success', icon: 'success' },
   { show: session.config.noticeInfo, html: session.config.noticeInfoText, box: 'alert-info', icon: 'info' },
 ].filter((notice) => notice.show && notice.html !== '') as { html: string; box: string; icon: IconName }[])
 

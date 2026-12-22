@@ -133,7 +133,7 @@ value in brackets):
 - **start page**: title (input field) and text (WYSIWYG editor, Tiptap: bold, italic, underlined, struck through,
   headings, lists, quote, line, links; default: the text of the 15th Bremer Spiele-Tage); `{sofortfreigabe}` in the
   text is replaced by the limit granted at once. Below the title three notices: error (red box), warning (yellow
-  box, default text: the notice of the test mode) and info (blue box), each shown or not (switch, off) with its
+  box, default text: the notice of the test mode), success (green box) and info (blue box), each shown or not (switch, off) with its
   text in the editor (a notice without text is not shown). The backend cleans the HTML with a
   whitelist (`HtmlSanitizer`: `p br strong b em i u s ul ol li h3 h4 h5 blockquote hr` and `a` with `http`, `https`
   or `mailto`; all other attributes and elements are removed, `script`, `style`, `iframe` etc. with their content),
