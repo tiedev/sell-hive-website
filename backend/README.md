@@ -104,11 +104,18 @@ status request at the same time sell the items only once. Cash sales of a cashpo
 For tests against a mock server, the configuration `sumup.baseUrl` changes the base URL of the SumUp API; for tests
 with a virtual Solo see [SumUp test account](#sumup-test-account).
 
+### Checklist of a seller
+
+After the login a seller lands on the page *Checkliste* (first menu entry): what is done and what is still to do,
+each step with a link to its page, the first open step highlighted. Steps: *Daten vervollständigen* (done when name,
+address and IBAN are entered), *Spiele eintragen* (at least one item), *Etikettieren* (a label for every item) and
+*Abgabe* (every item handed over); the steps about the items are open without items. Computed in the frontend
+(`frontend/src/checklist.ts`) from `GET /backend/auth` and the items of the seller.
+
 ### Seller profile
 
 Sellers register with mail address, desired number of items and the contract only. After the login they enter first
-name, name, street, house number, postal code, city and IBAN on the page *Meine Daten* (first menu entry, start page
-as long as a field is missing). The mail address can not be changed there; the other fields can be changed until the
+name, name, street, house number, postal code, city and IBAN on the page *Meine Daten*. The mail address can not be changed there; the other fields can be changed until the
 first item of the seller is marked as handed over (`transfered`). Every field may be left empty and completed later.
 The IBAN is checked with its check digits and stored without spaces. The admin sees the data in the dialog
 *Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales

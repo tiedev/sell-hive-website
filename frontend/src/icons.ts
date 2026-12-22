@@ -22,6 +22,11 @@ export const icons = {
     color: '#198754',
     svg: '<circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/>',
   },
+  // checklist: a step not done yet (grey; done: success)
+  circle: {
+    color: '#6c757d',
+    svg: '<circle cx="12" cy="12" r="10"/>',
+  },
   info: {
     color: '#0aa2c0',
     svg: '<circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
