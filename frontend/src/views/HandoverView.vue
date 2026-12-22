@@ -18,8 +18,8 @@ async function generateItemList(): Promise<void> {
   <div class="row row-cols-1 row-cols-lg-2 g-3">
 
     <div class="col">
-      <div class="card border-danger h-100">
-        <h4 class="card-header border-danger">Erstellen</h4>
+      <div class="card h-100">
+        <h4 class="card-header">Erstellen</h4>
         <div class="card-body">
           <p class="card-text">Du benötigst zur Abgabe eine Übersicht der Spiele:</p>
           <p>
@@ -34,8 +34,8 @@ async function generateItemList(): Promise<void> {
     </div>
 
     <div class="col">
-      <div class="card border-dark h-100">
-        <h4 class="card-header border-dark">Abgeben</h4>
+      <div class="card h-100">
+        <h4 class="card-header">Abgeben</h4>
         <div class="card-body">
           <p class="card-text">
             <b>Abgabe</b> der Spiele samt vorausgefüllter Formulare<br>
