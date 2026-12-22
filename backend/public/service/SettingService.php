@@ -22,9 +22,13 @@ class SettingService
         'registration_enabled' => ['context.enableRegistration', 'bool', false],
         // start page: title and text (PLACEHOLDER_AUTO_ACCEPT is replaced by seller_limit_auto_accept)
         'start_title' => ['start.title', 'text', '15. Bremer Spiele-Tage – Flohmarkt', 1, 150],
-        // notice of the test mode on the start page below the title: shown or not, with its text
-        'test_mode' => ['context.testMode', 'bool', false],
-        'test_mode_text' => ['start.testModeText', 'html', self::TEST_MODE_TEXT, 0, 5000],
+        // notices on the start page below the title (red, yellow, blue box): each shown or not, with its text
+        'notice_error' => ['start.noticeError', 'bool', false],
+        'notice_error_text' => ['start.noticeErrorText', 'html', '', 0, 5000],
+        'notice_warning' => ['start.noticeWarning', 'bool', false],
+        'notice_warning_text' => ['start.noticeWarningText', 'html', self::WARNING_TEXT, 0, 5000],
+        'notice_info' => ['start.noticeInfo', 'bool', false],
+        'notice_info_text' => ['start.noticeInfoText', 'html', '', 0, 5000],
         'start_text' => ['start.text', 'html', self::START_TEXT, 0, 15000],
         // a seller may ask for at most this many items (registration), or this many more than he has (limit request)
         'seller_limit_max_step' => ['seller.limit.maxStep', 'int', 300, 1, 1000],
@@ -64,8 +68,8 @@ class SettingService
     /** in the texts of the start page: replaced by the limit granted at once on the registration */
     public const PLACEHOLDER_AUTO_ACCEPT = '{sofortfreigabe}';
 
-    /** default text of the notice of the test mode (HTML of the editor) */
-    public const TEST_MODE_TEXT = '<h4>Testbetrieb</h4><p>Wir befinden uns aktuell im Testbetrieb, <strong>bis voraussichtlich '
+    /** default text of the warning (yellow box) on the start page: the notice of the test mode (HTML of the editor) */
+    public const WARNING_TEXT = '<h4>Testbetrieb</h4><p>Wir befinden uns aktuell im Testbetrieb, <strong>bis voraussichtlich '
         . '17.01.2027</strong>.<br>Nach Beendigung des Testbetriebs werden <strong>alle</strong> eingetragenen <strong>Daten und '
         . 'Accounts gelöscht</strong>!</p>';
 
@@ -177,8 +181,12 @@ class SettingService
     {
         return [
             'online' => $settings['online'],
-            'testMode' => $settings['test_mode'],
-            'testModeText' => self::withAutoAccept($settings['test_mode_text'], $settings),
+            'noticeError' => $settings['notice_error'],
+            'noticeErrorText' => self::withAutoAccept($settings['notice_error_text'], $settings),
+            'noticeWarning' => $settings['notice_warning'],
+            'noticeWarningText' => self::withAutoAccept($settings['notice_warning_text'], $settings),
+            'noticeInfo' => $settings['notice_info'],
+            'noticeInfoText' => self::withAutoAccept($settings['notice_info_text'], $settings),
             'enableRegistration' => $settings['registration_enabled'],
             'startTitle' => $settings['start_title'],
             'startText' => self::withAutoAccept($settings['start_text'], $settings),

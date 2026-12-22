@@ -9,8 +9,12 @@ class SettingServiceTest extends TestCase
         'online' => true,
         'registration_enabled' => true,
         'start_title' => 'Flohmarkt 2027',
-        'test_mode' => true,
-        'test_mode_text' => '<h4>Testbetrieb</h4><p>bis Januar</p>',
+        'notice_error' => false,
+        'notice_error_text' => '',
+        'notice_warning' => true,
+        'notice_warning_text' => '<h4>Testbetrieb</h4><p>bis Januar</p>',
+        'notice_info' => false,
+        'notice_info_text' => '',
         'start_text' => '<p>Text mit <strong>fett</strong></p>',
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
@@ -37,8 +41,12 @@ class SettingServiceTest extends TestCase
         'online' => true,
         'registration_enabled' => false,
         'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
-        'test_mode' => false,
-        'test_mode_text' => SettingService::TEST_MODE_TEXT,
+        'notice_error' => false,
+        'notice_error_text' => '',
+        'notice_warning' => false,
+        'notice_warning_text' => SettingService::WARNING_TEXT,
+        'notice_info' => false,
+        'notice_info_text' => '',
         'start_text' => SettingService::START_TEXT,
         'seller_limit_max_step' => 300,
         'seller_limit_auto_accept' => 10,
@@ -74,8 +82,12 @@ class SettingServiceTest extends TestCase
             'online' => 'false',
             'registration_enabled' => 1,
             'start_title' => ' Flohmarkt ',
-            'test_mode' => 'true',
-            'test_mode_text' => '<h4 style="color:red">Test</h4>',
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => 'true',
+            'notice_warning_text' => '<h4 style="color:red">Test</h4>',
+            'notice_info' => false,
+            'notice_info_text' => '',
             'start_text' => '<p onclick="x()">Hallo<script>alert(1)</script></p>',
             'seller_limit_max_step' => '50',
             'seller_limit_auto_accept' => ' 0 ',
@@ -102,8 +114,12 @@ class SettingServiceTest extends TestCase
             'online' => false,
             'registration_enabled' => true,
             'start_title' => 'Flohmarkt',
-            'test_mode' => true,
-            'test_mode_text' => '<h4>Test</h4>', // cleaned,
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => true,
+            'notice_warning_text' => '<h4>Test</h4>', // cleaned,
+            'notice_info' => false,
+            'notice_info_text' => '',
             'start_text' => '<p>Hallo</p>', // cleaned
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 0, // every request goes to the admin
@@ -134,8 +150,10 @@ class SettingServiceTest extends TestCase
             'online null' => ['online', null],
             'online 2' => ['online', 2],
             'online empty' => ['registration_enabled', ''],
-            'test mode as text' => ['test_mode', 'ja'],
-            'test mode text too long' => ['test_mode_text', '<p>' . str_repeat('a', 5001) . '</p>'],
+            'test mode as text' => ['notice_warning', 'ja'],
+            'error notice as text' => ['notice_error', 'ja'],
+            'info notice text no string' => ['notice_info_text', 5],
+            'test mode text too long' => ['notice_warning_text', '<p>' . str_repeat('a', 5001) . '</p>'],
             'max step 0' => ['seller_limit_max_step', 0],
             'max step negative' => ['seller_limit_max_step', -5],
             'max step too high' => ['seller_limit_max_step', 1001],
@@ -215,7 +233,7 @@ class SettingServiceTest extends TestCase
     {
         $values = SettingService::fromStored([
             'context.online' => '0',
-            'context.testMode' => '1',
+            'start.noticeWarning' => '1',
             'context.enableRegistration' => '1',
             'seller.limit.maxStep' => '50',
             'seller.limit.autoAccept' => '5',
@@ -227,8 +245,12 @@ class SettingServiceTest extends TestCase
             'online' => false,
             'registration_enabled' => true,
             'start_title' => '15. Bremer Spiele-Tage – Flohmarkt',
-            'test_mode' => true,
-            'test_mode_text' => SettingService::TEST_MODE_TEXT,
+            'notice_error' => false,
+            'notice_error_text' => '',
+            'notice_warning' => true,
+            'notice_warning_text' => SettingService::WARNING_TEXT,
+            'notice_info' => false,
+            'notice_info_text' => '',
             'start_text' => SettingService::START_TEXT,
             'seller_limit_max_step' => 50,
             'seller_limit_auto_accept' => 5,
@@ -273,12 +295,14 @@ class SettingServiceTest extends TestCase
         ]));
     }
 
-    public function testTestModeNotice(): void
+    public function testNotices(): void
     {
-        $this->assertFalse(SettingService::toContext(self::DEFAULTS)['testMode'], 'off by default');
-        $context = SettingService::toContext(['test_mode' => true, 'test_mode_text' => '<p>Test</p>'] + self::DEFAULTS);
-        $this->assertTrue($context['testMode']);
-        $this->assertSame('<p>Test</p>', $context['testModeText']);
+        $this->assertFalse(SettingService::toContext(self::DEFAULTS)['noticeWarning'], 'off by default');
+        $context = SettingService::toContext(['notice_warning' => true, 'notice_warning_text' => '<p>Test</p>'] + self::DEFAULTS);
+        $this->assertTrue($context['noticeWarning']);
+        $this->assertSame('<p>Test</p>', $context['noticeWarningText']);
+        $this->assertFalse($context['noticeError']);
+        $this->assertSame('', $context['noticeInfoText'], 'empty by default');
     }
 
     public function testSecrets(): void
@@ -314,8 +338,12 @@ class SettingServiceTest extends TestCase
     {
         $this->assertSame([
             'online' => true,
-            'testMode' => false,
-            'testModeText' => SettingService::TEST_MODE_TEXT,
+            'noticeError' => false,
+            'noticeErrorText' => '',
+            'noticeWarning' => false,
+            'noticeWarningText' => SettingService::WARNING_TEXT,
+            'noticeInfo' => false,
+            'noticeInfoText' => '',
             'enableRegistration' => false,
             'startTitle' => '15. Bremer Spiele-Tage – Flohmarkt',
             'startText' => str_replace('{sofortfreigabe}', '10', SettingService::START_TEXT),
@@ -336,7 +364,7 @@ class SettingServiceTest extends TestCase
 
     public function testDefaultTextsAreCleanHtml(): void
     {
-        foreach ([SettingService::START_TEXT, SettingService::TEST_MODE_TEXT] as $html) {
+        foreach ([SettingService::START_TEXT, SettingService::WARNING_TEXT] as $html) {
             $this->assertSame($html, HtmlSanitizer::sanitize($html));
         }
     }

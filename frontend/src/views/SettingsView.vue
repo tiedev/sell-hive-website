@@ -15,8 +15,12 @@ const form = reactive({
   online: true,
   registration_enabled: false,
   start_title: '',
-  test_mode: false,
-  test_mode_text: '',
+  notice_error: false,
+  notice_error_text: '',
+  notice_warning: false,
+  notice_warning_text: '',
+  notice_info: false,
+  notice_info_text: '',
   start_text: '',
   seller_limit_max_step: '',
   seller_limit_auto_accept: '',
@@ -44,7 +48,9 @@ const saved = ref(false)
 
 const invalidTexts: Partial<Record<SettingField, string>> = {
   start_title: '1 bis 150 Zeichen, ohne Zeilenumbruch.',
-  test_mode_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_error_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_warning_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
+  notice_info_text: 'Höchstens 5.000 Zeichen (mit Formatierung).',
   start_text: 'Höchstens 15.000 Zeichen (mit Formatierung).',
   seller_limit_max_step: 'Ganze Zahl von 1 bis 1000.',
   seller_limit_auto_accept: 'Ganze Zahl von 0 bis 1000.',
@@ -67,12 +73,23 @@ const invalidTexts: Partial<Record<SettingField, string>> = {
   sumup_affiliate_key: 'Höchstens 200 Zeichen, ohne Zeilenumbruch.',
 }
 
+/** notices on the start page below the title, in this order (switch and text in the editor) */
+const notices = [
+  { show: 'notice_error', text: 'notice_error_text', label: 'Fehler anzeigen', box: 'roter' },
+  { show: 'notice_warning', text: 'notice_warning_text', label: 'Warnung anzeigen', box: 'gelber' },
+  { show: 'notice_info', text: 'notice_info_text', label: 'Info anzeigen', box: 'blauer' },
+] as const
+
 function fill(settings: Settings): void {
   form.online = settings.online
   form.registration_enabled = settings.registration_enabled
   form.start_title = settings.start_title
-  form.test_mode = settings.test_mode
-  form.test_mode_text = settings.test_mode_text
+  form.notice_error = settings.notice_error
+  form.notice_error_text = settings.notice_error_text
+  form.notice_warning = settings.notice_warning
+  form.notice_warning_text = settings.notice_warning_text
+  form.notice_info = settings.notice_info
+  form.notice_info_text = settings.notice_info_text
   form.start_text = settings.start_text
   form.seller_limit_max_step = String(settings.seller_limit_max_step)
   form.seller_limit_auto_accept = String(settings.seller_limit_auto_accept)
@@ -119,8 +136,12 @@ async function save(): Promise<void> {
       online: form.online,
       registration_enabled: form.registration_enabled,
       start_title: form.start_title.trim(),
-      test_mode: form.test_mode,
-      test_mode_text: form.test_mode_text,
+      notice_error: form.notice_error,
+      notice_error_text: form.notice_error_text,
+      notice_warning: form.notice_warning,
+      notice_warning_text: form.notice_warning_text,
+      notice_info: form.notice_info,
+      notice_info_text: form.notice_info_text,
       start_text: form.start_text,
       seller_limit_max_step: form.seller_limit_max_step.trim(),
       seller_limit_auto_accept: form.seller_limit_auto_accept.trim(),
@@ -237,16 +258,18 @@ async function reset(): Promise<void> {
       <div class="invalid-feedback">{{ invalidTexts.start_title }}</div>
     </div>
 
-    <div class="mb-1 form-check form-switch">
-      <input id="settingTestMode" v-model="form.test_mode" type="checkbox" role="switch" class="form-check-input">
-      <label class="form-check-label" for="settingTestMode">Hinweis auf den Testbetrieb anzeigen</label>
-    </div>
-    <div class="mb-3">
-      <RichTextEditor v-model="form.test_mode_text" label="Text des Hinweises auf den Testbetrieb"
-                      :invalid="!!result?.test_mode_text" min-height="5rem" />
-      <div class="invalid-feedback">{{ invalidTexts.test_mode_text }}</div>
-      <div class="form-text">Erscheint auf der Startseite als gelber Kasten unter dem Titel.</div>
-    </div>
+    <template v-for="notice in notices" :key="notice.show">
+      <div class="mb-1 form-check form-switch">
+        <input :id="notice.show" v-model="form[notice.show]" type="checkbox" role="switch" class="form-check-input">
+        <label class="form-check-label" :for="notice.show">{{ notice.label }}</label>
+      </div>
+      <div class="mb-3">
+        <RichTextEditor v-model="form[notice.text]" :label="`Text: ${notice.label}`"
+                        :invalid="!!result?.[notice.text]" min-height="5rem" />
+        <div class="invalid-feedback">{{ invalidTexts[notice.text] }}</div>
+        <div class="form-text">Erscheint auf der Startseite als {{ notice.box }} Kasten unter dem Titel.</div>
+      </div>
+    </template>
 
     <div class="mb-4">
       <div class="form-label">Text</div>

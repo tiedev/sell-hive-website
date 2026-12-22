@@ -5,9 +5,17 @@ import { useRouter } from 'vue-router'
 import { api } from '../api'
 import { errorDialog, infoDialog } from '../dialogs'
 import { homeOf, session, setRole } from '../session'
+import type { IconName } from '../icons'
 import type { RegisterInput, RegisterResult } from '../types'
 
 const router = useRouter()
+
+// notices of the admin below the title (page "Einstellungen"), shown when switched on and not empty
+const notices = computed(() => [
+  { show: session.config.noticeError, html: session.config.noticeErrorText, box: 'alert-danger', icon: 'error' },
+  { show: session.config.noticeWarning, html: session.config.noticeWarningText, box: 'alert-warning', icon: 'warning' },
+  { show: session.config.noticeInfo, html: session.config.noticeInfoText, box: 'alert-info', icon: 'info' },
+].filter((notice) => notice.show && notice.html !== '') as { html: string; box: string; icon: IconName }[])
 
 // --- login -------------------------------------------------------------------------
 const login = reactive({ mail: '', password: '', remember: false })
@@ -101,9 +109,9 @@ async function doRegister(): Promise<void> {
       <h2>{{ session.config.startTitle }}</h2>
 
       <!-- texts of the admin (page "Einstellungen"): HTML cleaned by the backend with a whitelist (HtmlSanitizer) -->
-      <div v-if="session.config.testMode" class="alert alert-warning mt-4" role="alert">
-        <AppIcon name="warning" :size="32" class="float-end ms-2" />
-        <div class="rich-text" v-html="session.config.testModeText" />
+      <div v-for="notice in notices" :key="notice.box" class="alert mt-4" :class="notice.box" role="alert">
+        <AppIcon :name="notice.icon" :size="32" class="float-end ms-2" />
+        <div class="rich-text" v-html="notice.html" />
       </div>
       <div class="rich-text" v-html="session.config.startText" />
 
