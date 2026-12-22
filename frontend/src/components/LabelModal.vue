@@ -243,7 +243,7 @@ const generate = () => run(async () => {
           <div class="input-group has-validation">
             <!-- text with inputmode instead of type="number": shows the comma and ",0" in every browser -->
             <input :id="field.key" v-model="form[field.key]" type="text" inputmode="decimal" autocomplete="off"
-                   class="form-control" :class="state(field.key)"
+                   class="form-control text-end" :class="state(field.key)"
                    :placeholder="`Wert zwischen ${formatMm(field.min)} mm und ${formatMm(field.max)} mm`"
                    @keydown.up.prevent="step(field.key, 0.1)" @keydown.down.prevent="step(field.key, -0.1)"
                    @wheel="wheel(field.key, $event)"
