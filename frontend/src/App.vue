@@ -5,6 +5,7 @@ import AppIcon from './components/AppIcon.vue'
 import GlobalDialogs from './components/GlobalDialogs.vue'
 import OfflineNotice from './components/OfflineNotice.vue'
 import { api } from './api'
+import { errorDialog } from './dialogs'
 import { homeOf, session, setRole } from './session'
 
 const router = useRouter()
@@ -33,6 +34,18 @@ const navItems = computed(() => {
       return []
   }
 })
+
+/** the admin logged in as a seller: back to the administration */
+async function backToAdmin(): Promise<void> {
+  navOpen.value = false
+  try {
+    await api.backToAdmin()
+    await setRole('admin')
+    await router.push(homeOf('admin'))
+  } catch {
+    errorDialog()
+  }
+}
 
 async function logout(): Promise<void> {
   navOpen.value = false
@@ -67,6 +80,9 @@ async function logout(): Promise<void> {
           </li>
         </ul>
         <ul v-if="session.role !== 'guest'" class="navbar-nav">
+          <li v-if="session.adminAsSeller" class="nav-item">
+            <a class="nav-link cursor-pointer" title="Zurück in den Administrationsbereich" @click="backToAdmin">Admin</a>
+          </li>
           <li class="nav-item">
             <a class="nav-link cursor-pointer" @click="logout">logout</a>
           </li>
@@ -76,8 +92,8 @@ async function logout(): Promise<void> {
   </nav>
 
   <main class="container">
-    <!-- offline: only a notice and the login for the admin, who can still use all pages -->
-    <RouterView v-if="session.config.online || session.role === 'admin'" />
+    <!-- offline: only a notice and the login for the admin, who can still use all pages (also logged in as a seller) -->
+    <RouterView v-if="session.config.online || session.role === 'admin' || session.adminAsSeller" />
     <OfflineNotice v-else />
   </main>
 

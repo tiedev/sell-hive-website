@@ -12,9 +12,11 @@ class AuthController
     private Config $config;
     private MailService $mail;
     private LoginTokenService $tokens;
+    private AuthService $auth;
 
-    public function __construct(Logger $logger, Config $config, MailService $mail, LoginTokenService $tokens)
+    public function __construct(Logger $logger, Config $config, MailService $mail, LoginTokenService $tokens, AuthService $auth)
     {
+        $this->auth = $auth;
         $this->tokens = $tokens;
         $this->logger = $logger;
         $this->config = $config;
@@ -33,6 +35,7 @@ class AuthController
      *         @OA\JsonContent(
      *             @OA\Property(property="authenticated", type="boolean"),
      *             @OA\Property(property="admin", type="boolean"),
+     *             @OA\Property(property="admin_as_seller", type="boolean", description="only for a seller: the admin is logged in as this seller (POST /backend/auth/seller/{id}) and can go back (DELETE /backend/auth/seller)"),
      *             @OA\Property(property="donation_enabled", type="boolean", description="only for a seller: may mark items that accept a donation"),
      *             @OA\Property(property="multi_sale_enabled", type="boolean", description="only for a seller: may mark items that can be sold more than once"),
      *             @OA\Property(property="profile_complete", type="boolean", description="only for a seller: name, address and IBAN are entered (page Meine Daten)")
@@ -55,6 +58,7 @@ class AuthController
             $out['donation_enabled'] = $seller?->getDonationEnabled() ?? false;
             $out['multi_sale_enabled'] = $seller?->getMultiSaleEnabled() ?? false;
             $out['profile_complete'] = $seller?->isProfileComplete() ?? false;
+            $out['admin_as_seller'] = AuthService::isAdminAsSeller();
         }
 
         $this->logger->debug('output', $out);
@@ -128,6 +132,7 @@ class AuthController
             if (v::equals($this->config->get('admin.password'))->validate($in['password'])) {
                 session_regenerate_id(true);
                 $_SESSION['user'] = LoginTokenService::ADMIN;
+                unset($_SESSION[AuthService::ADMIN_AS_SELLER]);
                 $this->logger->debug('admin login success');
             } else {
                 $out['login'] = false;
@@ -141,6 +146,7 @@ class AuthController
             } else {
                 session_regenerate_id(true);
                 $_SESSION['user'] = $seller->getId();
+                unset($_SESSION[AuthService::ADMIN_AS_SELLER]);
                 $this->logger->debug('user login success');
             }
         } else {
@@ -185,6 +191,71 @@ class AuthController
             $this->logger->debug('logout not required');
         }
         return $response->withStatus(200);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/backend/auth/seller/{id}",
+     *     tags={"auth"},
+     *     security={{"session": {}}},
+     *     summary="the admin logs in as this seller (admin only): the session is the one of the seller, the website looks the same as for the seller",
+     *     description="The saved login of the admin (angemeldet bleiben) stays. DELETE /backend/auth/seller goes back to the admin, the logout ends the session.",
+     *     @OA\Parameter(name="id", in="path", required=true, description="seller id", @OA\Schema(type="integer")),
+     *     @OA\Response(response="200", description="logged in as the seller", @OA\JsonContent(@OA\Property(property="login", type="boolean"))),
+     *     @OA\Response(response="403", description="no admin session"),
+     *     @OA\Response(response="404", description="seller not found")
+     * )
+     */
+    public function loginAsSeller(Request $request, Response $response, array $args): Response
+    {
+        $this->logger->debug('=== AuthController:loginAsSeller(...) ===');
+
+        if ($this->auth->isNoAdmin()) {
+            return $response->withStatus(403);
+        }
+
+        $seller = SellerQuery::create()->findPk((int)$args['id']);
+        if ($seller === null) {
+            $this->logger->debug('seller ' . $args['id'] . ' not found');
+            return $response->withStatus(404);
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['user'] = $seller->getId();
+        $_SESSION[AuthService::ADMIN_AS_SELLER] = true;
+        $this->logger->info('admin logged in as seller ' . $seller->getId());
+
+        $response->getBody()->write(json_encode(['login' => true], JSON_PRETTY_PRINT));
+        return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/backend/auth/seller",
+     *     tags={"auth"},
+     *     security={{"session": {}}},
+     *     summary="the admin logged in as a seller (POST /backend/auth/seller/{id}) goes back to the admin",
+     *     @OA\Response(response="200", description="the session is the one of the admin again", @OA\JsonContent(@OA\Property(property="admin", type="boolean"))),
+     *     @OA\Response(response="403", description="no session of the admin as a seller")
+     * )
+     */
+    public function backToAdmin(Request $request, Response $response): Response
+    {
+        $this->logger->debug('=== AuthController:backToAdmin(...) ===');
+
+        if (!AuthService::isAdminAsSeller()) {
+            $this->logger->info('back to the admin refused: no session of the admin as a seller');
+            return $response->withStatus(403);
+        }
+
+        $sellerId = $_SESSION['user'];
+        session_regenerate_id(true);
+        $_SESSION['user'] = LoginTokenService::ADMIN;
+        unset($_SESSION[AuthService::ADMIN_AS_SELLER]);
+        $this->logger->info('admin back from seller ' . $sellerId);
+
+        $response->getBody()->write(json_encode(['admin' => true], JSON_PRETTY_PRINT));
+        return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
     }
 
     /**

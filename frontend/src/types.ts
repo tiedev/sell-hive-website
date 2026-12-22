@@ -77,6 +77,7 @@ export interface AuthState {
   donation_enabled?: boolean // only for a seller
   multi_sale_enabled?: boolean // only for a seller
   profile_complete?: boolean // only for a seller: name, address and IBAN entered
+  admin_as_seller?: boolean // only for a seller: the admin is logged in as this seller (can go back to the admin)
 }
 
 export interface LoginResult {

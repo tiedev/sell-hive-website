@@ -6,12 +6,26 @@ import { api } from '../api'
 import { saveBlob } from '../download'
 import { errorDialog } from '../dialogs'
 import { formatPhpDate } from '../format'
+import { homeOf, setRole } from '../session'
+import { useRouter } from 'vue-router'
 import type { ItemCounts, SellerEditResult, SellerList } from '../types'
 
 const list = ref<SellerList | null>(null)
 const editSellerId = ref<number | null>(null)
 const pdfSellerId = ref<number | null>(null)
 const loading = ref(false)
+const router = useRouter()
+
+/** the admin logs in as the seller: the website looks the same as for the seller, "Admin" in the navbar goes back */
+async function loginAsSeller(sellerId: number): Promise<void> {
+  try {
+    await api.loginAsSeller(sellerId)
+    await setRole('seller')
+    await router.push(homeOf('seller'))
+  } catch {
+    errorDialog()
+  }
+}
 
 const atHome = (counts: ItemCounts) => counts.created + counts.labeled
 const total = (counts: ItemCounts) => atHome(counts) + counts.transfered + counts.sold
@@ -94,9 +108,12 @@ onMounted(load)
           <td>{{ seller.last_name }}</td>
           <td>{{ seller.first_name }}</td>
           <td>{{ seller.mail }}</td>
-          <td class="text-nowrap">
-            <span v-if="seller.donation_enabled" class="badge text-bg-info me-1" title="Spenden erlaubt">Spenden</span>
-            <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
+          <td>
+            <!-- below each other where the table is narrow -->
+            <div class="d-flex flex-wrap gap-1">
+              <span v-if="seller.donation_enabled" class="badge text-bg-info" title="Spenden erlaubt">Spenden</span>
+              <span v-if="seller.multi_sale_enabled" class="badge text-bg-info" title="Mehrfachverkauf erlaubt">mehrfach</span>
+            </div>
           </td>
           <td class="text-center">{{ atHome(seller.count_items) }}</td>
           <td class="text-center">{{ seller.count_items.transfered }}</td>
@@ -113,6 +130,10 @@ onMounted(load)
             </span>
           </td>
           <td class="text-center text-nowrap">
+            <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Als Verkäufer ${seller.id} anmelden`"
+                    :aria-label="`Als Verkäufer ${seller.id} anmelden`" @click="loginAsSeller(seller.id)">
+              <AppIcon name="login" :size="18" />
+            </button>
             <button type="button" class="btn btn-link btn-sm p-0 me-2" :title="`Abrechnung von Verkäufer ${seller.id} (PDF)`"
                     :aria-label="`Abrechnung von Verkäufer ${seller.id} (PDF)`" :disabled="pdfSellerId !== null"
                     @click="downloadSettlement(seller.id)">

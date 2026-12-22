@@ -123,6 +123,15 @@ default `PT2H`, and `login.rememberSeller`, default `P7D`, as ISO 8601 durations
 password or is deleted, and for the admin when `admin.active` is off. The table `login_token` keeps only the SHA-256
 hash of the secret part of the cookie. The session cookie itself is HttpOnly and SameSite=Lax as well.
 
+### Admin logged in as a seller
+
+On the page *Verkäufer* the admin logs in as a seller (icon with the arrow into a door, `POST
+/backend/auth/seller/{id}`): the session becomes the one of the seller, the website looks the same as for the seller,
+also when the website is offline. Left of *logout* the navbar shows *Admin*, which goes back to the administration
+(`DELETE /backend/auth/seller`); *logout* ends the session. Meanwhile the admin pages are closed (403), changes are
+made as the seller. Both steps are logged (`admin logged in as seller …`, `admin back from seller …`); a seller deleted
+meanwhile leads back to the admin. The saved login of the admin stays.
+
 ### Settings
 
 The admin manages on the page *Einstellungen* (stored in the table `config`, a setting never saved has the default

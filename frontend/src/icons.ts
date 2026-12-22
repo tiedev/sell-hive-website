@@ -26,6 +26,11 @@ export const icons = {
     color: '#0aa2c0',
     svg: '<circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
   },
+  // admin: log in as a seller (arrow into a door)
+  login: {
+    color: '#0d6efd',
+    svg: '<path d="M14 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/><path d="M3 12h11"/><path d="M10 8l4 4-4 4"/>',
+  },
   // item: progress label / handed over / sold
   tag: {
     color: '#0d6efd',

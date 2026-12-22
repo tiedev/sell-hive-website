@@ -88,6 +88,10 @@ export const api = {
     post<LoginResult>('backend/auth', { mail, password, remember }),
   logout: () => del<void>('backend/auth'),
   remind: (mail: string) => post<{ mailed: boolean }>('backend/auth/remind', { mail }),
+  /** the admin logs in as the seller (admin only) */
+  loginAsSeller: (sellerId: number) => post<{ login: boolean }>(`backend/auth/seller/${sellerId}`),
+  /** the admin logged in as a seller goes back to the admin */
+  backToAdmin: () => del<{ admin: boolean }>('backend/auth/seller'),
   register: (input: RegisterInput) => post<RegisterResult>('backend/seller', input),
 
   // items of the logged in seller
