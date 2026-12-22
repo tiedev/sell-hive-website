@@ -117,7 +117,9 @@ address and IBAN are entered), *Spiele eintragen* (at least one item), *Etiketti
 Sellers register with mail address, desired number of items and the contract only. After the login they enter first
 name, name, street, house number, postal code, city and IBAN on the page *Daten*. The mail address can not be changed there; the other fields can be changed until the
 first item of the seller is marked as handed over (`transfered`). Every field may be left empty and completed later.
-The IBAN is checked with its check digits and stored without spaces. The admin sees the data in the dialog
+The IBAN is checked with its check digits and stored without spaces. Optional is the *Kontoinhaber* (account holder),
+if the account is not the seller's own: the SEPA transfers and the Excel list use it as name, else first and last
+name. The admin sees the data in the dialog
 *Verkäufer bearbeiten* (read only). Until a seller has entered a name, mails greet without name and lists (sales
 log, item list, cashpoint export) show the mail address instead.
 
@@ -277,6 +279,17 @@ The button *Abrechnungen (PDF)* on the page *Verkaufslog* creates one PDF with
 The page *Verkäufer* creates the settlement of one seller (icon next to the pencil). The amounts are the same as on
 the page *Abrechnung* and in the SEPA export (`SettlementReportService`); the texts come from the settings. Endpoints
 `GET /backend/sales/settlements/pdf` and `GET /backend/seller/{id}/settlement/pdf` (admin); the PDF is not stored.
+
+### Excel list of the sellers
+
+The button *Excel-Export* on the page *Verkaufslog* creates an Excel file (xlsx) with one row per seller with items:
+seller number, first name, last name, address (one line, comma separated), mail, account holder (else first and
+last name), IBAN, number of handed over items (as for the listing fee: handed over, or sold without acceptance),
+number of sold items (every sale, an item sold more than once counts more than once), gross revenue (prices and
+donations of the sales), sale fees, listing fees, payout amount (revenue − fees, negative if the fees are higher) and
+the remittance information of the SEPA export. The amounts are the same as in the settlement PDF and the SEPA export.
+Endpoint `GET /backend/sales/excel` (admin); the file is written without libraries (`XlsxWriter`, uncompressed ZIP,
+no PHP extension needed) and not stored.
 
 ## Development
 

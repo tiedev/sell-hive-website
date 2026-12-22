@@ -88,7 +88,7 @@ use Slim\Routing\RouteContext;
  * )
  * @OA\Schema(
  *     schema="SellerProfile",
- *     description="name, address and IBAN of a seller, entered by the seller on the page Daten (empty fields are null)",
+ *     description="name, address, IBAN and account holder of a seller, entered by the seller on the page Daten (empty fields are null)",
  *     @OA\Property(property="mail", type="string", description="can not be changed"),
  *     @OA\Property(property="first_name", type="string", nullable=true),
  *     @OA\Property(property="last_name", type="string", nullable=true),
@@ -97,7 +97,8 @@ use Slim\Routing\RouteContext;
  *     @OA\Property(property="zip", type="string", nullable=true),
  *     @OA\Property(property="city", type="string", nullable=true),
  *     @OA\Property(property="iban", type="string", nullable=true, description="without spaces, upper case"),
- *     @OA\Property(property="complete", type="boolean", description="all fields are filled"),
+ *     @OA\Property(property="account_holder", type="string", nullable=true, description="optional: holder of the account if not the seller"),
+ *     @OA\Property(property="complete", type="boolean", description="all fields are filled (the account holder is optional)"),
  *     @OA\Property(property="locked", type="boolean", description="can not be changed anymore: an item of the seller is marked as handed over")
  * )
  * @OA\Schema(

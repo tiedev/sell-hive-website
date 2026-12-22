@@ -145,6 +145,7 @@ class SellerController
      *             @OA\Property(property="zip", type="string", nullable=true),
      *             @OA\Property(property="city", type="string", nullable=true),
      *             @OA\Property(property="iban", type="string", nullable=true, description="without spaces, upper case"),
+     *             @OA\Property(property="account_holder", type="string", nullable=true, description="optional: holder of the account if not the seller"),
      *             @OA\Property(property="profile_complete", type="boolean", description="name, address and IBAN are entered")
      *         )
      *     ),
@@ -181,7 +182,7 @@ class SellerController
         $out['listing_fee_percent'] = $seller->getListingFeePercent();
         // name, address and IBAN entered by the seller (page "Daten"), e.g. for the payout
         $profile = $seller->toProfileArray();
-        foreach (['street', 'house_number', 'zip', 'city', 'iban'] as $field) {
+        foreach (['street', 'house_number', 'zip', 'city', 'iban', 'account_holder'] as $field) {
             $out[$field] = $profile[$field];
         }
         $out['profile_complete'] = $profile['complete'];

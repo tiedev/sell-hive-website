@@ -25,7 +25,8 @@ class SettlementPdfTest extends TestCase
     {
         return [
             SettlementReportService::summarize(
-                ['seller_id' => 47, 'name' => 'Jörg Müller', 'mail' => 'j@example.org', 'iban' => 'DE89370400440532013000',
+                ['seller_id' => 47, 'name' => 'Jörg Müller', 'first_name' => 'Jörg', 'last_name' => 'Müller', 'payee' => 'Jörg Müller',
+                    'mail' => 'j@example.org', 'iban' => 'DE89370400440532013000',
                     'street' => 'Faulenstraße', 'house_number' => '69a', 'zip' => '28195', 'city' => 'Bremen'],
                 [
                     self::item('Spiel A', 800, 'verkauft', 800, 24, 80),
@@ -33,7 +34,8 @@ class SettlementPdfTest extends TestCase
                     self::item('Spiel E', 3000, 'verkauft', 3000, 90, 300, 200),
                 ]),
             SettlementReportService::summarize(
-                ['seller_id' => 5, 'name' => 'Anna Ohne-IBAN', 'mail' => 'a@example.org', 'iban' => null],
+                ['seller_id' => 5, 'name' => 'Anna Ohne-IBAN', 'first_name' => 'Anna', 'last_name' => 'Ohne-IBAN',
+                    'payee' => 'Anna Ohne-IBAN', 'mail' => 'a@example.org', 'iban' => null],
                 [self::item('Spiel F', 1000, 'verkauft', 1000, 30, 100)]),
         ];
     }

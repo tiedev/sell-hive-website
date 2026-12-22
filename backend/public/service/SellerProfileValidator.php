@@ -4,12 +4,12 @@ use Respect\Validation\Validatable;
 use Respect\Validation\Validator as v;
 
 /**
- * Checks the name, address and IBAN a seller enters on the page "Daten" (without HTTP and database, so that
+ * Checks the name, address, IBAN and account holder a seller enters on the page "Daten" (without HTTP and database, so that
  * it can be unit tested).
  */
 class SellerProfileValidator
 {
-    /** @var array<string, Validatable> field => rule, the fields of Seller::PROFILE_FIELDS */
+    /** @var array<string, Validatable> field => rule, the fields of Seller::PROFILE_FIELDS and the optional account holder */
     private array $rules;
 
     /**
@@ -35,6 +35,8 @@ class SellerProfileValidator
             'city' => self::pattern("{$oneLetter}[{$letters} .{$apostrophes}()\\/]{1,64}"),
             // own check: v::iban() needs the PHP extension bcmath
             'iban' => v::callback([self::class, 'isValidIban']),
+            // optional, if the account is not the seller's own: names, also of two persons ("Anna & Bernd Schmidt")
+            'account_holder' => self::pattern("{$oneLetter}[{$letters} .&{$apostrophes}]{1,70}"),
         ];
     }
 

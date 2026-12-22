@@ -148,6 +148,14 @@ class SepaServiceTest extends TestCase
         ], array_column($result['skipped'], 'reason', 'seller_id'));
     }
 
+    public function testPayeeIsTheNameOfTheTransfer(): void
+    {
+        $settlement = ['seller_id' => 3, 'name' => 'Anna Schmidt', 'payee' => 'Bernd Schmidt', 'mail' => 'a@example.org',
+            'iban' => 'DE02120300000000202051', 'amount' => 700, 'items' => []];
+        $this->assertSame(['name' => 'Bernd Schmidt', 'seller_id' => 3, 'mail' => 'a@example.org',
+            'iban' => 'DE02120300000000202051', 'amount' => 700], SepaService::payee($settlement));
+    }
+
     public function testExecutionDate(): void
     {
         $today = new DateTimeImmutable('2027-03-10');

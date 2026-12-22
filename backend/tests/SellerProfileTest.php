@@ -111,6 +111,10 @@ class SellerProfileTest extends TestCase
             'longest name' => ['first_name', str_repeat('a', 64)],
             'longest street' => ['street', str_repeat('a', 128)],
             'longest house number' => ['house_number', str_repeat('1', 16)],
+            'account holder' => ['account_holder', 'Bernd Schmidt'],
+            'account holder of two persons' => ['account_holder', 'Anna & Bernd Schmidt'],
+            'account holder with title' => ['account_holder', 'Dr. Anna Schmidt-Müller'],
+            'longest account holder' => ['account_holder', str_repeat('a', 70)],
         ];
     }
 
@@ -148,6 +152,9 @@ class SellerProfileTest extends TestCase
             'city too long' => ['city', str_repeat('a', 65)],
             'IBAN with wrong check digits' => ['iban', 'DE88370400440532013000'],
             'IBAN with special character' => ['iban', 'DE89-3704-0044-0532-0130-00'],
+            'account holder with digit' => ['account_holder', 'Konto 1'],
+            'account holder with markup' => ['account_holder', '<b>Bernd</b>'],
+            'account holder too long' => ['account_holder', str_repeat('a', 71)],
         ];
     }
 
@@ -202,6 +209,18 @@ class SellerProfileTest extends TestCase
     }
 
     // --- log -------------------------------------------------------------------------------------
+
+    public function testPayeeIsTheAccountHolderElseTheName(): void
+    {
+        $seller = new Seller();
+        $seller->setFirstName('Anna');
+        $seller->setLastName('Schmidt');
+        $this->assertSame('Anna Schmidt', $seller->getPayee());
+        $seller->setAccountHolder('Bernd Schmidt');
+        $this->assertSame('Bernd Schmidt', $seller->getPayee());
+        // optional: the profile is complete without it
+        $this->assertArrayNotHasKey('account_holder', Seller::PROFILE_FIELDS);
+    }
 
     public function testIbanIsMaskedInTheLog(): void
     {

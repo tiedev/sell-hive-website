@@ -92,8 +92,7 @@ class SettlementPdfController
     /** seller id => reason without transfer (as in the SEPA export) */
     public static function reasons(array $settlements): array
     {
-        $sellers = array_map(fn($s) => array_intersect_key($s, array_flip(['seller_id', 'name', 'mail', 'iban', 'amount'])),
-            $settlements);
+        $sellers = array_map([SepaService::class, 'payee'], $settlements);
         return array_column(SepaService::classify($sellers)['skipped'], 'reason', 'seller_id');
     }
 

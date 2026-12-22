@@ -168,6 +168,7 @@ export interface Seller {
   zip: string | null
   city: string | null
   iban: string | null
+  account_holder: string | null // optional: holder of the account if not the seller
   profile_complete: boolean
 }
 
@@ -286,11 +287,13 @@ export interface SellerProfile {
   zip: string | null
   city: string | null
   iban: string | null // without spaces, upper case
-  complete: boolean // all fields filled
+  account_holder: string | null // optional: holder of the account if not the seller
+  complete: boolean // all fields filled (the account holder is optional)
   locked: boolean // an item is handed over: no changes anymore
 }
 
-export type SellerProfileField = 'first_name' | 'last_name' | 'street' | 'house_number' | 'zip' | 'city' | 'iban'
+export type SellerProfileField =
+  'first_name' | 'last_name' | 'street' | 'house_number' | 'zip' | 'city' | 'iban' | 'account_holder'
 
 export type SellerProfileInput = Record<SellerProfileField, string | null>
 

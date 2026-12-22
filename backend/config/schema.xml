@@ -13,6 +13,8 @@
         <column name="city" type="varchar" size="64"/>
         <!-- without spaces, upper case -->
         <column name="iban" type="varchar" size="34"/>
+        <!-- optional: holder of the account if not the seller (else first and last name), max. length of a SEPA name -->
+        <column name="account_holder" type="varchar" size="70"/>
         <column name="mail" type="varchar" size="254" required="true"/>
         <column name="password" type="varchar" size="64" required="true"/>
         <column name="path_secret" type="varchar" size="64" required="true"/>
